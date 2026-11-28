@@ -198,3 +198,9 @@ body.order-workspace .om[data-surface=settings]>.om-head{display:none!important}
 .om .settings-redesign .account-composer .account-zone-title{display:block!important;position:static!important;flex:0 0 auto!important;height:auto!important;visibility:visible!important;opacity:1!important}
 .om .settings-redesign .account-composer .account-input-zone input{flex:0 0 37px!important;position:static!important}
 .om .settings-redesign .account-composer .account-composer-actions{height:100%!important;box-sizing:border-box;overflow:visible!important}
+
+/* Restore original Add/Update button treatment on the new composer too. */
+.om .settings-redesign .account-composer-actions .om-action:not(.account-composer-cancel){border:1px solid #dce0e5!important;background:linear-gradient(#fff,#f0f3f6)!important;box-shadow:0 1px 2px #25304412!important;color:#454c55!important;border-radius:5px!important;font:500 13px/20px Arial,sans-serif!important;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.om .settings-redesign .account-composer:not(.is-editing) .account-composer-actions .om-action:not(.account-composer-cancel){height:36px!important;min-height:36px!important;padding:0 12px!important}
+.om .settings-redesign .account-composer-actions .om-action:not(.account-composer-cancel):hover{background:#eef0f3!important;border-color:#cbd1d8!important}
+.om .settings-redesign .account-original-composer input[data-source="settings-account-name"],.om .settings-redesign .account-original-composer input[data-source="settings-account-note"]{border-left:1px solid #e2e6ea;border-radius:0}
