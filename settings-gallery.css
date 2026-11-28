@@ -214,3 +214,8 @@ body.order-workspace .om[data-surface=settings]>.om-head{display:none!important}
 .om .settings-redesign .account-composer:not(.is-editing) .account-composer-actions .om-action:not(.account-composer-cancel){width:70px!important;min-width:70px!important;height:36px!important;min-height:36px!important;background:linear-gradient(#fff,#f0f3f6)!important}
 .om .settings-redesign .account-composer-actions [data-add]>span{font-size:19px;line-height:1;font-weight:600}
 @media(max-width:480px){.om .settings-redesign .account-composer:not(.is-editing) .account-composer-actions .om-action:not(.account-composer-cancel){min-width:56px!important;width:56px!important;padding-inline:8px!important;gap:4px!important}}
+
+/* Original Add hover and Store Name focus behavior for composer fields. */
+.om .settings-redesign .account-composer:not(.is-editing) .account-composer-actions .om-action:not(.account-composer-cancel):hover{background:#eef0f3!important;border-color:#cbd1d8!important;box-shadow:0 1px 2px #202b3a10!important}
+.om .settings-redesign .account-composer .account-input-zone input:focus,.om .settings-redesign .account-composer .account-input-zone input:focus-visible{outline:0!important;border-color:#dce0e5!important;background:#f4f5f6!important;box-shadow:none!important}
+.om .settings-redesign .account-composer .account-input-zone:hover{background:transparent!important}
