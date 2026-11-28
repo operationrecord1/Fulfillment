@@ -51,7 +51,7 @@ begin
    if exists(select 1 from jsonb_each_text(payload#>'{snapshot,totals}') t where t.value::bigint<>(select count(*) from fulfillment_private.ebay_listing_stage st where st.store_id=target and st.scan_id=payload#>>'{snapshot,id}' and st.data->>'syncCategory'=t.key)) then raise exception 'Listing snapshot count mismatch';end if;
    insert into fulfillment_private.ebay_records(store_id,resource,external_id,data) select store_id,'listings',external_id,data from fulfillment_private.ebay_listing_stage where store_id=target and scan_id=payload#>>'{snapshot,id}' on conflict(store_id,resource,external_id) do update set data=excluded.data,updated_at=now();
    delete from fulfillment_private.ebay_listing_stage where store_id=target;
-   update fulfillment_private.ebay_notification_inbox set processed_at=now(),disposition='processed' where store_id=target and resource='listings' and disposition='pending' and processed_at is null and received_at<=(payload->>'watermark')::timestamptz;
+   update fulfillment_private.ebay_notification_inbox set processed_at=now(),disposition='processed' where store_id=target and resource='listings' and disposition='pending' and processed_at is null and received_at<=(ebay_sync_worker.payload->>'watermark')::timestamptz;
   end if;
   if j.resource='listings' and payload ? 'reconcile_active_before' then
    update fulfillment_private.ebay_records set data=data||'{"catalog_present":false}'::jsonb,updated_at=now() where store_id=target and resource='listings' and data#>>'{listing,listingTerms,lifecycleTerms,listingStatus}'='ACTIVE' and updated_at<(payload->>'reconcile_active_before')::timestamptz;
