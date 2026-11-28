@@ -171,3 +171,5 @@ body.order-workspace .om[data-surface=settings]>.om-head{display:none!important}
 .om-platform-option{align-items:center;gap:10px}.om-platform-option .platform-edit,.om-platform-option .platform-remove{flex:0 0 auto;margin:0}.om-platform-option .platform-option-label{flex:0 1 auto;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.om-platform-option .platform-account-name{flex:1;min-width:0;color:#5f6368;font-size:13px;overflow-wrap:anywhere}
 
 .om-platform-option .platform-edit{margin-left:auto}.om-platform-option .platform-account-name{flex:0 1 auto}.om-platform-option .platform-remove{margin-left:0}
+
+.settings-add #settings-account-note{min-width:100px;flex:1;border-left:1px solid #e2e6ea}.platform-account-note{font-size:12px;color:#64717c;overflow-wrap:anywhere;min-width:0}.platform-account-note:empty{display:none}@media(max-width:700px){.settings-add #settings-account-note{flex-basis:100%;border-left:0;border-top:1px solid #e2e6ea}.om-platform-option{flex-wrap:wrap}.platform-account-note{flex-basis:100%;order:5}}
