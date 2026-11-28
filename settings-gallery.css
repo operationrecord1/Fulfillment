@@ -204,3 +204,13 @@ body.order-workspace .om[data-surface=settings]>.om-head{display:none!important}
 .om .settings-redesign .account-composer:not(.is-editing) .account-composer-actions .om-action:not(.account-composer-cancel){height:36px!important;min-height:36px!important;padding:0 12px!important}
 .om .settings-redesign .account-composer-actions .om-action:not(.account-composer-cancel):hover{background:#eef0f3!important;border-color:#cbd1d8!important}
 .om .settings-redesign .account-original-composer input[data-source="settings-account-name"],.om .settings-redesign .account-original-composer input[data-source="settings-account-note"]{border-left:1px solid #e2e6ea;border-radius:0}
+
+/* Match original account controls and keep field headings on one baseline. */
+.om .settings-redesign .settings-add.account-composer{grid-template-columns:repeat(3,minmax(150px,1fr)) 88px 80px!important;height:78px!important;min-height:78px!important}
+.om .settings-redesign .account-composer .account-zone-title{box-sizing:border-box!important;display:flex!important;align-items:center!important;height:36px!important;min-height:36px!important;padding:0 10px!important;line-height:16px!important;font:500 11px/16px Arial,sans-serif!important;white-space:nowrap}
+.om .settings-redesign .account-composer .account-input-zone input{font:400 14px Arial,sans-serif!important;height:36px!important;min-height:36px!important;flex:0 0 36px!important;padding:0 10px!important;color:inherit}
+.om .settings-redesign .account-composer .account-input-zone:focus-within{background:transparent!important;box-shadow:none!important}
+.om .settings-redesign .account-composer .account-composer-actions .om-action:not(.account-composer-cancel){font:600 13px/20px Arial,sans-serif!important}
+.om .settings-redesign .account-composer:not(.is-editing) .account-composer-actions .om-action:not(.account-composer-cancel){width:70px!important;min-width:70px!important;height:36px!important;min-height:36px!important;background:linear-gradient(#fff,#f0f3f6)!important}
+.om .settings-redesign .account-composer-actions [data-add]>span{font-size:19px;line-height:1;font-weight:600}
+@media(max-width:480px){.om .settings-redesign .account-composer:not(.is-editing) .account-composer-actions .om-action:not(.account-composer-cancel){min-width:56px!important;width:56px!important;padding-inline:8px!important;gap:4px!important}}
