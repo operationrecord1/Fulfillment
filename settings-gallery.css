@@ -219,3 +219,8 @@ body.order-workspace .om[data-surface=settings]>.om-head{display:none!important}
 .om .settings-redesign .account-composer:not(.is-editing) .account-composer-actions .om-action:not(.account-composer-cancel):hover{background:#eef0f3!important;border-color:#cbd1d8!important;box-shadow:0 1px 2px #202b3a10!important}
 .om .settings-redesign .account-composer .account-input-zone input:focus,.om .settings-redesign .account-composer .account-input-zone input:focus-visible{outline:0!important;border-color:#dce0e5!important;background:#f4f5f6!important;box-shadow:none!important}
 .om .settings-redesign .account-composer .account-input-zone:hover{background:transparent!important}
+
+/* Fixed-size edit actions with three equal spacing intervals. */
+.om .settings-redesign .account-composer.is-editing .account-composer-actions{padding:6px 5px!important;gap:6px!important;justify-content:flex-start!important}
+.om .settings-redesign .account-composer .account-composer-actions .account-composer-cancel{border-radius:5px!important;font-weight:600!important}
+.om .settings-redesign .account-composer .account-input-zone input{flex:1 1 0!important;height:0!important;min-height:0!important;box-sizing:border-box!important;margin:0!important}
