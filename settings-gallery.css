@@ -173,3 +173,22 @@ body.order-workspace .om[data-surface=settings]>.om-head{display:none!important}
 .om-platform-option .platform-edit{margin-left:auto}.om-platform-option .platform-account-name{flex:0 1 auto}.om-platform-option .platform-remove{margin-left:0}
 
 .settings-add #settings-account-note{min-width:100px;flex:1;border-left:1px solid #e2e6ea}.platform-account-note{font-size:12px;color:#64717c;overflow-wrap:anywhere;min-width:0}.platform-account-note:empty{display:none}@media(max-width:700px){.settings-add #settings-account-note{flex-basis:100%;border-left:0;border-top:1px solid #e2e6ea}.om-platform-option{flex-wrap:wrap}.platform-account-note{flex-basis:100%;order:5}}
+
+/* Account input alternatives; saved account rows retain their existing layout. */
+.om .settings-redesign .account-composer{display:grid!important;grid-template-columns:minmax(130px,1fr) minmax(140px,1fr) minmax(150px,1.15fr) 88px 80px!important;gap:0!important;align-items:stretch!important;border:1px solid #dce0e5!important;border-radius:7px!important;background:#fff;min-width:610px;overflow:hidden}
+.om .settings-redesign .settings-option-columns>div{min-width:0;overflow-x:auto}
+.om .settings-redesign .account-input-zone,.om .settings-redesign .account-color-zone{display:flex;flex-direction:column;min-width:0;border-right:1px solid #dce0e5;margin:0!important;padding:0!important;transition:background .12s}
+.om .settings-redesign .account-input-zone:hover,.om .settings-redesign .account-color-zone:hover{background:#f5f7fa}
+.om .settings-redesign .account-input-zone:focus-within{background:#edf3fb;box-shadow:inset 0 -2px #758ba6}
+.om .settings-redesign .account-zone-title{display:block;font-size:11px;color:#626b78;padding:7px 10px;background:#f5f7fa;border-bottom:1px solid #e5e8ed;line-height:16px}
+.om .settings-redesign .account-input-zone input{width:100%!important;min-width:0!important;height:37px!important;border:0!important;box-shadow:none!important;border-radius:0!important;background:transparent!important;padding:7px 10px!important}
+.om .settings-redesign .account-color-zone .platform-new-colors{display:flex;align-items:center;justify-content:center;gap:4px;flex:1;padding:4px!important}
+.om .settings-redesign .account-color-zone .platform-color-control{width:30px!important;min-width:30px!important;height:29px!important;padding:3px!important;border-radius:4px!important}
+.om .settings-redesign .account-color-zone .platform-color-control i{left:5px;right:5px;bottom:2px}
+.om .settings-redesign .account-composer-actions{display:flex;flex-direction:column;justify-content:center;gap:3px;padding:5px}
+.om .settings-redesign .account-composer-actions .om-action{min-width:0!important;width:100%;height:29px!important;min-height:0!important;padding:3px 5px!important;line-height:20px;font-size:12px;justify-content:center}
+.om .settings-redesign .account-composer-actions .account-composer-cancel[hidden]{display:none!important}
+.om .settings-redesign .account-composer-option-title{font-size:12px;color:#626b78;margin:12px 0 6px}
+.om .settings-redesign .composer-inline .account-zone-title{background:transparent;border-bottom:0;padding-bottom:2px}
+.om .settings-redesign .composer-inline .account-input-zone input{height:40px!important;padding-top:2px!important}
+@media(prefers-reduced-motion:reduce){.om .settings-redesign .account-input-zone{transition:none}}
