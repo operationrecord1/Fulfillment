@@ -192,3 +192,9 @@ body.order-workspace .om[data-surface=settings]>.om-head{display:none!important}
 .om .settings-redesign .composer-inline .account-zone-title{background:transparent;border-bottom:0;padding-bottom:2px}
 .om .settings-redesign .composer-inline .account-input-zone input{height:40px!important;padding-top:2px!important}
 @media(prefers-reduced-motion:reduce){.om .settings-redesign .account-input-zone{transition:none}}
+
+.om .settings-redesign .settings-add.account-composer{height:74px!important;min-height:74px!important;padding:0!important;overflow:visible!important;margin-bottom:12px!important}
+.om .settings-redesign .account-composer .account-input-zone,.om .settings-redesign .account-composer .account-color-zone{display:flex!important;flex-direction:column!important;justify-content:flex-start!important;gap:0!important;height:100%!important;overflow:hidden;position:static!important}
+.om .settings-redesign .account-composer .account-zone-title{display:block!important;position:static!important;flex:0 0 auto!important;height:auto!important;visibility:visible!important;opacity:1!important}
+.om .settings-redesign .account-composer .account-input-zone input{flex:0 0 37px!important;position:static!important}
+.om .settings-redesign .account-composer .account-composer-actions{height:100%!important;box-sizing:border-box;overflow:visible!important}
