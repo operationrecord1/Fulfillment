@@ -268,3 +268,10 @@ body.order-workspace .om[data-surface=settings]>.om-head{display:none!important}
 .om .settings-redesign .account-preview-menu .sheet-chip{display:inline-flex;margin:0;max-width:180px;min-height:22px;height:22px;border-radius:8px;padding:0 8px;align-items:center;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:900px){.om .settings-redesign .settings-account-preview{grid-template-columns:auto minmax(0,1fr);gap:12px}.om .settings-redesign .account-preview-meta{grid-column:1/-1}}
 @media(max-width:480px){.om .settings-redesign .settings-account-preview{grid-template-columns:minmax(0,1fr)}.om .settings-redesign .account-preview-meta{justify-content:flex-start;flex-wrap:wrap}.om .settings-redesign .account-preview-menu{max-width:100%;width:100%}}
+
+/* Match the measured live Orders choice menu and composer column alignment. */
+.om .settings-redesign .account-preview-menu{padding:4px;border-radius:6px;box-sizing:border-box}
+.om .settings-redesign .account-preview-menu button{box-sizing:border-box;padding:5px 6px;gap:5px;border-radius:4px;justify-content:flex-start;white-space:normal;font:500 13px/1.4 CommerceInter,Inter,sans-serif}
+.om .settings-redesign .account-preview-menu .sheet-chip{display:block;flex:0 1 auto;min-height:0;height:auto;max-width:none;padding:3px 7px;border-radius:4px;font:inherit;white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip}
+.om .settings-redesign .account-composer .account-zone-title{font-weight:500!important}
+@media(min-width:901px){.om .settings-redesign .account-profile-directory .om-platform-option{grid-template-columns:repeat(3,minmax(150px,1fr)) 88px 80px;gap:0;padding:16px 0!important}.om .settings-redesign .account-profile-directory .account-directory-identity,.om .settings-redesign .account-profile-directory .platform-account-name,.om .settings-redesign .account-profile-directory .platform-account-note{padding-left:10px;padding-right:10px;text-align:left}.om .settings-redesign .account-profile-directory .platform-edit,.om .settings-redesign .account-profile-directory .platform-remove{justify-self:center}}
