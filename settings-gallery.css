@@ -233,3 +233,24 @@ body.order-workspace .om[data-surface=settings]>.om-head{display:none!important}
 .om .settings-redesign .account-composer .account-zone-title{font-size:13px!important;justify-content:center!important;text-align:center!important;align-items:center!important}
 .om .settings-redesign .settings-platform-label[hidden]{display:none!important}
 .om .settings-redesign .settings-option-columns{margin-top:0!important}
+
+/* Profile Directory below the selected account composer. */
+.om .settings-redesign .settings-account-preview{display:grid;grid-template-columns:auto minmax(130px,190px) minmax(100px,1fr) minmax(100px,1.2fr);gap:18px;align-items:center;padding:14px 16px;background:#f6f8fb;border-radius:7px;margin:18px 0;position:relative;z-index:3}
+.om .settings-redesign .account-preview-title{font-size:12px;color:#64717c;white-space:nowrap}
+.om .settings-redesign .account-preview-dropdown{position:relative;min-width:0}
+.om .settings-redesign .account-preview-trigger{position:relative;display:block;width:100%;height:36px;border:1px solid #dce0e5;border-radius:5px;padding:0 28px 0 12px;font:500 13px Arial,sans-serif;text-align:center;cursor:pointer}
+.om .settings-redesign .account-preview-trigger span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.om .settings-redesign .account-preview-trigger svg{position:absolute;right:10px;top:11px;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5}
+.om .settings-redesign .account-preview-menu{position:absolute;left:0;right:0;top:calc(100% + 5px);z-index:5;padding:4px;border:1px solid #dce0e5;border-radius:6px;background:#fff;box-shadow:0 4px 14px #26374c16;max-height:82px;overflow-y:auto}
+.om .settings-redesign .account-preview-menu[hidden]{display:none}
+.om .settings-redesign .account-preview-menu button{display:block;width:100%;height:34px;text-align:center;border:0;background:#fff;border-radius:4px;font:13px Arial;cursor:pointer}
+.om .settings-redesign .account-preview-menu button:hover{background:#f1f4f8}
+.om .settings-redesign .account-preview-meta{min-width:0;font-size:12px;overflow-wrap:anywhere}.om .settings-redesign .account-preview-meta>span{display:block;color:#75808b;font-size:11px;margin-bottom:4px}.om .settings-redesign .account-preview-meta strong{font-weight:400;color:#454c55}
+.om .settings-redesign .account-profile-directory{display:grid;gap:10px}
+.om .settings-redesign .account-profile-directory .om-platform-option{display:grid!important;grid-template-columns:minmax(110px,150px) minmax(100px,1fr) minmax(110px,1.3fr) auto auto;gap:14px;align-items:center;padding:16px 20px!important;margin:0!important;border:1px solid #e0e5eb;border-radius:7px;min-width:0}
+.om .settings-redesign .account-directory-identity{min-width:0}.om .settings-redesign .account-directory-identity .platform-option-label{display:inline-block;padding:6px 9px;border-radius:4px;max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.om .settings-redesign .account-profile-directory .platform-account-name,.om .settings-redesign .account-profile-directory .platform-account-note{display:block!important;min-width:0;overflow-wrap:anywhere;font-size:13px;color:#454c55;order:initial;flex-basis:auto}
+.om .settings-redesign .account-profile-directory [data-caption]::before{content:attr(data-caption);display:block;font-size:11px;color:#75808b;margin-bottom:5px}
+.om .settings-redesign .account-profile-directory .platform-edit{margin:0}
+@media(max-width:900px){.om .settings-redesign .settings-account-preview{grid-template-columns:auto minmax(0,1fr);gap:12px}.om .settings-redesign .account-profile-directory .om-platform-option{grid-template-columns:minmax(90px,1fr) minmax(0,1fr) auto auto;gap:10px;padding:14px!important}.om .settings-redesign .account-profile-directory .platform-account-note{grid-column:2;grid-row:2}.om .settings-redesign .account-profile-directory .platform-edit{grid-column:3;grid-row:1/3}.om .settings-redesign .account-profile-directory .platform-remove{grid-column:4;grid-row:1/3}}
+@media(max-width:480px){.om .settings-redesign .settings-account-preview{grid-template-columns:minmax(0,1fr);padding:12px}.om .settings-redesign .account-profile-directory .om-platform-option{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.om .settings-redesign .account-directory-identity{grid-column:1/-1}.om .settings-redesign .account-profile-directory .platform-account-name{grid-column:1;grid-row:2}.om .settings-redesign .account-profile-directory .platform-account-note{grid-column:2;grid-row:2}.om .settings-redesign .account-profile-directory .platform-edit{grid-column:1;grid-row:3;justify-self:start}.om .settings-redesign .account-profile-directory .platform-remove{grid-column:2;grid-row:3;justify-self:end}}
