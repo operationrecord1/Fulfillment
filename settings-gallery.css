@@ -295,3 +295,8 @@ body.order-workspace .om[data-surface=settings]>.om-head{display:none!important}
 /* Compact horizontal action spacing; preserve 30px button height. */
 
 .om .settings-redesign .account-composer .account-zone-title{font-weight:600!important}
+
+/* Align the action pair with the Add button's 6px right inset. */
+.om .settings-redesign .account-directory-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;padding-right:5px;grid-column:4/6;min-width:0}
+.om .settings-redesign .account-profile-directory .account-directory-actions .platform-edit,.om .settings-redesign .account-profile-directory .account-directory-actions .platform-remove{grid-column:auto;grid-row:auto;justify-self:auto;margin:0}
+@media(max-width:900px){.om .settings-redesign .account-directory-actions{grid-column:1/-1;grid-row:3;padding-right:0}.om .settings-redesign .account-profile-directory .om-platform-option{padding-right:5px!important}}
