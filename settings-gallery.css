@@ -224,3 +224,12 @@ body.order-workspace .om[data-surface=settings]>.om-head{display:none!important}
 .om .settings-redesign .account-composer.is-editing .account-composer-actions{padding:6px 5px!important;gap:6px!important;justify-content:flex-start!important}
 .om .settings-redesign .account-composer .account-composer-actions .account-composer-cancel{border-radius:5px!important;font-weight:600!important}
 .om .settings-redesign .account-composer .account-input-zone input{flex:1 1 0!important;height:0!important;min-height:0!important;box-sizing:border-box!important;margin:0!important}
+
+/* Selected Fine Border treatment and centered composer headings. */
+.om .settings-redesign .account-composer .account-composer-actions .account-composer-cancel{background:#fff!important;border:1px solid #cbd2db!important;box-shadow:none!important;color:#454c55!important}
+.om .settings-redesign .account-composer .account-composer-actions .account-composer-cancel:hover{background:#f8f9fa!important;border-color:#929eac!important;box-shadow:none!important}
+.om .settings-redesign .account-composer .account-color-zone:hover{background:transparent!important}
+.om .settings-redesign .account-composer .account-color-zone .platform-color-control,.om .settings-redesign .account-composer .account-color-zone .platform-color-control:hover{background:#f5f7f9!important;border-color:#e2e6ea!important;box-shadow:0 1px 3px #2530441a,inset 0 1px 0 #fff!important}
+.om .settings-redesign .account-composer .account-zone-title{font-size:13px!important;justify-content:center!important;text-align:center!important;align-items:center!important}
+.om .settings-redesign .settings-platform-label[hidden]{display:none!important}
+.om .settings-redesign .settings-option-columns{margin-top:0!important}

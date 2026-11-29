@@ -21,7 +21,7 @@ window.openWorkspaceSettings=function({options,storeName,renameStore,container,s
 
  // Two composer alternatives share the existing account persistence path.
  const composer=container.querySelector('.settings-add'),originalComposer=composer.cloneNode(true);composer.classList.add('account-composer','composer-banded');
- container.querySelector('.settings-platform-label').textContent='Option 1';
+ container.querySelector('.settings-platform-label').hidden=true;
  for(const [id,title] of [['settings-add-0','Account Label'],['settings-account-name','Account Name'],['settings-account-note','Note']]){const input=container.querySelector('#'+id),zone=document.createElement('label');zone.className='account-input-zone';const caption=document.createElement('span');caption.className='account-zone-title';caption.textContent=title;input.before(zone);zone.append(caption,input);}
  const colorBox=composer.querySelector('.platform-new-colors'),colorZone=document.createElement('div');colorZone.className='account-color-zone';colorBox.before(colorZone);colorZone.innerHTML='<span class="account-zone-title">Colors</span>';colorZone.append(colorBox);
  const action=document.createElement('div');action.className='account-composer-actions';const addButton=composer.querySelector('[data-add]');addButton.before(action);action.append(addButton);const cancelButton=document.createElement('button');cancelButton.type='button';cancelButton.className='om-action account-composer-cancel';cancelButton.textContent='Cancel';cancelButton.hidden=true;action.append(cancelButton);
