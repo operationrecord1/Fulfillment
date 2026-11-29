@@ -291,3 +291,7 @@ body.order-workspace .om[data-surface=settings]>.om-head{display:none!important}
 @media(max-width:300px){.om .settings-redesign .account-profile-directory .om-platform-option{padding:10px!important;column-gap:4px}.om .settings-redesign .account-profile-directory .platform-edit{min-width:56px!important;padding-right:5px!important}.om .settings-redesign .account-profile-directory .platform-remove{min-width:74px!important;padding-inline:4px!important;gap:3px}}
 
 .om .settings-redesign .account-profile-directory .platform-edit svg,.om .settings-redesign .account-profile-directory .platform-remove svg{border-right:0!important;padding-right:0!important}
+
+/* Compact horizontal action spacing; preserve 30px button height. */
+.om .settings-redesign .account-profile-directory .platform-edit,.om .settings-redesign .account-profile-directory .platform-remove{width:max-content!important;min-width:0!important;padding-left:2px!important;padding-right:2px!important;gap:2px!important;height:30px!important}
+.om .settings-redesign .account-composer .account-zone-title{font-weight:600!important}
