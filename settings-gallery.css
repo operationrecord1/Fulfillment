@@ -282,3 +282,5 @@ body.order-workspace .om[data-surface=settings]>.om-head{display:none!important}
 .om .settings-redesign .account-profile-directory .platform-edit:hover{background:#f1f3f5}.om .settings-redesign .account-profile-directory .platform-remove:hover{background:#fcf0f1}
 .om .settings-redesign .account-profile-directory .platform-edit svg,.om .settings-redesign .account-profile-directory .platform-remove svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;padding-right:4px;box-sizing:content-box;border-right:1px solid #dce0e5;flex:none}
 .om .settings-redesign .account-profile-directory .platform-edit:focus-visible,.om .settings-redesign .account-profile-directory .platform-remove:focus-visible{outline:2px solid #8299b6;outline-offset:2px}
+
+.om .settings-redesign .account-profile-directory .platform-remove{min-width:78px!important;padding-right:5px!important;white-space:nowrap!important}.om .settings-redesign .account-profile-directory .platform-edit span,.om .settings-redesign .account-profile-directory .platform-remove span{white-space:nowrap;flex-shrink:0}
