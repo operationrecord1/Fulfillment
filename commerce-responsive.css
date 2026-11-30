@@ -1405,3 +1405,7 @@
     transform:none;
   }
 }
+
+@media (1025px <= width < 1200px) {
+  .om .commerce-orders .ebay-table :is(th,td):nth-child(4) {padding-right:10px}
+}
