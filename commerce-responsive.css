@@ -1013,6 +1013,8 @@
     white-space:nowrap;
     vertical-align:middle;
     flex:none;
+    width:max-content;
+    max-width:none;
     padding-inline-end:0;
     letter-spacing:-.35px;
   }
