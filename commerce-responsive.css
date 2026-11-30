@@ -1039,7 +1039,9 @@
   .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field:last-child {grid-area:3/3/4/4}
   .om .commerce-orders .ebay-table tbody td:nth-child(5) {grid-area:2/4/3/5}
   .om .commerce-orders .ebay-table tbody td:nth-child(8) {grid-area:3/4/4/5}
-  .om .commerce-orders :is(.order-date-full,.order-date-compact) {user-select:text;-webkit-user-select:text}
+  .om .commerce-orders .order-detail-date::after {content:none!important}
+  .om .commerce-orders .order-detail-date .order-date-full {display:none!important}
+  .om .commerce-orders .order-detail-date .order-date-compact {display:inline!important;user-select:text;-webkit-user-select:text}
   .om .commerce-orders .ebay-table tbody td:nth-child(6),
   .om .commerce-orders .ebay-table tbody td.order-platform-cell {
     grid-area:2/5/4/6;
