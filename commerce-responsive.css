@@ -1347,6 +1347,12 @@
 }
 
 @media (1025px <= width < 1200px) {
+  .om .commerce-orders .ebay-table :is(th,td):nth-child(-n+6) {position:sticky}
+  .om .commerce-orders .ebay-table td:nth-child(-n+6) {z-index:2}
+  .om .commerce-orders .ebay-table th:nth-child(-n+6) {z-index:5}
+  .om .commerce-orders .ebay-table :is(th,td):nth-child(1) {left:0}
+  .om .commerce-orders .ebay-table :is(th,td):nth-child(2) {left:286px}
+  .om .commerce-orders .ebay-table :is(th,td):nth-child(3) {left:359px}
   .om .commerce-orders .ebay-table :is(th,td):nth-child(4) {left:var(--order-price-left)}
   .om .commerce-orders .ebay-table :is(th,td):nth-child(5) {left:var(--order-profit-left)}
   .om .commerce-orders .ebay-table :is(th,td):nth-child(6) {
