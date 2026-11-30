@@ -624,7 +624,7 @@
   }
   .om .commerce-orders .commerce-status-edit .sheet-selected-value {
     flex:1 1 auto;
-    justify-content:center;
+    justify-content:flex-start;
   }
   .om .commerce-orders .commerce-status-edit .sheet-selected-value > span {
     flex:0 1 auto;
