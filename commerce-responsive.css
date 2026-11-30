@@ -758,3 +758,11 @@
     justify-content:flex-start;
   }
 }
+
+@media (320px <= width < 700px) {
+  .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field {
+    align-items:baseline;
+    align-content:center;
+    align-self:center;
+  }
+}
