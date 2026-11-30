@@ -13,7 +13,22 @@ window.OrderTitleTooltip={mount(container){
  };
  const cancel=()=>{clearTimeout(timer);timer=null;};
  function hide(){cancel();active?.removeAttribute('aria-describedby');active=null;tip.hidden=true;bridge.hidden=true;}
- function show(el){if(window.matchMedia("(240px <= width <= 1024px)").matches)return;cancel();if(active!==el)active?.removeAttribute('aria-describedby');active=el;titleText.textContent=el.dataset.fullTitle;tip.hidden=false;el.setAttribute('aria-describedby',tip.id);const r=el.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;const left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2));const above=r.top-h-12>=70;tip.style.left=left+'px';tip.style.top=(above?r.top-h-12:Math.min(innerHeight-h-8,r.bottom+12))+'px';tip.dataset.placement=above?'top':'bottom';const tr=tip.getBoundingClientRect();bridge.style.cssText='position:fixed;z-index:9999;left:'+Math.min(r.left,tr.left)+'px;width:'+(Math.max(r.right,tr.right)-Math.min(r.left,tr.left))+'px;top:'+(above?tr.bottom:r.bottom)+'px;height:'+Math.max(0,above?r.top-tr.bottom:tr.top-r.bottom)+'px';bridge.hidden=false;tip.style.setProperty('--arrow-left',Math.max(12,Math.min(w-12,r.left+r.width/2-left))+'px');}
+ function show(el){if(window.matchMedia("(240px <= width <= 1024px)").matches)return;cancel();if(active!==el)active?.removeAttribute('aria-describedby');active=el;titleText.textContent=el.dataset.fullTitle;tip.hidden=false;el.setAttribute('aria-describedby',tip.id);const r=el.getBoundingClientRect();
+ tip.style.width='';
+ if(window.matchMedia('(1025px <= width < 1200px)').matches){
+  const base=tip.offsetWidth,center=r.left+r.width/2;
+  let low=base,high=Math.max(base,Math.floor(2*Math.min(center-8,innerWidth-center-8)));
+  const fits=()=>titleText.scrollHeight<=titleText.clientHeight;
+  if(!fits()&&high>low){
+   while(low<high){
+    const candidate=Math.floor((low+high)/2);
+    tip.style.width=candidate+'px';
+    if(fits())high=candidate;else low=candidate+1;
+   }
+   tip.style.width=low+'px';
+  }
+ }
+ const w=tip.offsetWidth,h=tip.offsetHeight;const left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2));const above=r.top-h-12>=70;tip.style.left=left+'px';tip.style.top=(above?r.top-h-12:Math.min(innerHeight-h-8,r.bottom+12))+'px';tip.dataset.placement=above?'top':'bottom';const tr=tip.getBoundingClientRect();bridge.style.cssText='position:fixed;z-index:9999;left:'+Math.min(r.left,tr.left)+'px;width:'+(Math.max(r.right,tr.right)-Math.min(r.left,tr.left))+'px;top:'+(above?tr.bottom:r.bottom)+'px;height:'+Math.max(0,above?r.top-tr.bottom:tr.top-r.bottom)+'px';bridge.hidden=false;tip.style.setProperty('--arrow-left',Math.max(12,Math.min(w-12,r.left+r.width/2-left))+'px');}
  const later=()=>{cancel();timer=setTimeout(hide,400);};
  const noRowTips=window.matchMedia("(240px <= width <= 1024px)");
  const suppressNativeTip=e=>{
