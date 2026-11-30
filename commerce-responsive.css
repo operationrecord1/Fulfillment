@@ -1189,3 +1189,38 @@
 .om .commerce-orders .order-detail-date :is(.order-date-full,.order-date-compact) {
   line-height:1.1!important;
 }
+
+.om .commerce-orders .commerce-order-identities .commerce-add-product[data-edit-order] {
+  column-gap:4px;
+}
+.om .commerce-orders .commerce-order-identities .commerce-add-product[data-edit-order] > span:first-child {
+  position:relative;
+}
+.om .commerce-orders .commerce-order-identities .commerce-add-product[data-edit-order] > span:first-child::after {
+  content:"";
+  position:absolute;
+  inset-inline-start:calc(100% + .5px);
+  top:50%;
+  width:3px;
+  height:1px;
+  background:currentColor;
+  pointer-events:none;
+}
+
+@media (700px <= width <= 1024px) {
+  .om .commerce-orders .commerce-item-identities .commerce-field > div {
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+  }
+  .om .commerce-orders .commerce-item-identities .commerce-field > div > br {
+    display:none;
+  }
+  .om .commerce-orders .commerce-order-identities .commerce-field > div {
+    align-items:center;
+  }
+  .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field {
+    align-self:center;
+    margin-block:0;
+  }
+}
