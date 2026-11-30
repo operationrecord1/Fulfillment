@@ -1303,7 +1303,7 @@
 
 .order-row-popup[role=menu] .order-menu-icon {display:none}
 
-@media (901px <= width <= 1024px) {
+@media (901px <= width < 1200px) {
   .order-row-popup[role=menu] {
     width:max-content;
     padding:6px;
@@ -1336,7 +1336,7 @@
   }
 }
 
-@media (901px <= width <= 1024px) {
+@media (901px <= width < 1200px) {
   .order-row-popup[role=menu] button {font-weight:700}
   .order-edit-dialog.order-edit-tracking-anchored {
     position:fixed;
@@ -1370,4 +1370,38 @@
   .om .commerce-orders .ebay-table td:nth-child(7) {position:static}
   .om .commerce-orders .ebay-table th:nth-child(7) {z-index:3}
   .om .commerce-orders .ebay-table th:nth-child(7) .commerce-header-label {margin-left:9px}
+}
+
+@media (1025px <= width < 1200px) {
+  .order-title-tooltip-text {
+    display:-webkit-box;
+    -webkit-box-orient:vertical;
+    -webkit-line-clamp:2;
+    overflow:hidden;
+  }
+  .om .commerce-orders .ebay-table tbody td:nth-child(5) {
+    padding-right:0;
+  }
+  .om .commerce-orders .commerce-profit-stack {
+    display:grid;
+    grid-template-rows:32px 32px;
+    justify-items:start;
+    align-items:center;
+    gap:0;
+  }
+  .om .commerce-orders .commerce-profit-stack .commerce-profit {grid-row:1}
+  .om .commerce-orders .commerce-profit-stack .commerce-profit-margin {grid-row:2}
+  .om .commerce-orders .commerce-profit-stack .commerce-profit-divider {display:none}
+  .om .commerce-orders .commerce-profit-stack:has(.commerce-profit.neutral) .commerce-profit-divider {
+    display:block;
+    grid-row:1;
+    grid-column:1;
+  }
+  .om .commerce-orders .commerce-profit-stack:has(.commerce-profit.neutral) .commerce-profit {
+    grid-column:1;
+  }
+  .om .commerce-orders .ebay-table th:nth-child(5) .commerce-header-label {
+    left:auto;
+    transform:none;
+  }
 }
