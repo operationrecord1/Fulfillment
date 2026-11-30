@@ -22,7 +22,8 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
  {const canvas=document.createElement('div');canvas.className=view==='orders'?'orders-page-canvas':'listings-page-canvas';while(container.firstChild)canvas.append(container.firstChild);container.append(canvas);}
 
  function sizeScrollCanvas(){
-  const available=Math.max(260,container.clientWidth-20),mobile=window.innerWidth<=700,all=false,limit=2200;
+  const widthFloor=view==='orders'&&window.matchMedia("(240px <= width < 320px)").matches?0:260;
+  const available=Math.max(widthFloor,container.clientWidth-20),mobile=window.innerWidth<=700,all=false,limit=2200;
   const referenceWidth=Math.min(limit,window.innerWidth>=1600?available:Math.max(2000,available));
   const kpi=window.innerWidth<600?available*3+8:referenceWidth;
   const charts=referenceWidth;

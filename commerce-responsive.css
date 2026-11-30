@@ -397,7 +397,7 @@
 /* Orders cards for viewport widths from 240px up to 320px. */
 @media (240px <= width < 320px) {
   .om .commerce-orders .ebay-table tbody tr {
-    grid-template-columns:minmax(0,1fr) minmax(0,128px) 24px;
+    grid-template-columns:minmax(0,1fr) minmax(0,120px) 24px;
     grid-template-rows:auto 24px 24px;
     gap:4px 5px;
   }
