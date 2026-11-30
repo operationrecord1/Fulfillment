@@ -203,10 +203,10 @@ body.focused-auth .auth-submit:focus-visible,body.focused-auth .password-toggle:
 }
 .om .commerce-orders :is(.commerce-product-dash,.commerce-id-separator)::after {
   content:""; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
-  width:9px; height:2px; background:#2678d9;
+  width:9px; height:2px; background:var(--tablet-dash-color,#2678d9);
 }
-.om .commerce-orders .commerce-add-product:is(:hover,:focus-visible) :is(.commerce-product-dash,.commerce-id-separator)::after {
-  background:#174780;
+.om .commerce-orders .commerce-add-product:is(:hover,:focus-visible) {
+  --tablet-dash-color:#174780;
 }
 .om .commerce-orders .commerce-product-dash::after {left:calc(50% + 2px)}
 </style>
