@@ -642,3 +642,68 @@
     user-select:text;
   }
 }
+
+@media (240px <= width < 768px) {
+  .om .commerce-orders .ebay-table tbody > tr .commerce-title {
+    overflow-wrap:normal;
+    word-break:normal;
+    hyphens:none;
+  }
+  .om .commerce-orders .commerce-title-item-id > span {
+    font-size:12px;
+    line-height:16px;
+  }
+}
+@media (320px <= width < 768px) {
+  .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field > div,
+  .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field :is(.commerce-sell-amount,.commerce-buy-placeholder),
+  .om .commerce-orders .commerce-profit-stack :is(.commerce-profit,.commerce-profit-margin),
+  .om .commerce-orders .order-date-compact {
+    font-size:clamp(12px,calc(10.55px + .45vw),14px)!important;
+    line-height:18px!important;
+  }
+}
+@media (700px <= width < 768px) {
+  .om .commerce-orders .ebay-table tbody tr {
+    grid-template-columns:minmax(185px,1.5fr) minmax(94px,.8fr) minmax(100px,1fr) 128px 18px;
+    grid-template-rows:auto 28px 28px;
+    padding-bottom:19px;
+  }
+  .om .commerce-orders .commerce-title {
+    font-size:14px;
+    line-height:18px;
+    max-height:54px;
+  }
+  .om .commerce-orders .commerce-order-identities .commerce-field {
+    display:grid!important;
+    grid-template-columns:37px minmax(0,1fr);
+    gap:5px;
+    align-items:center;
+    height:28px;
+  }
+  .om .commerce-orders .commerce-order-identities .commerce-field > span {
+    width:37px;
+    box-sizing:border-box;
+    padding-inline:2px;
+    text-align:center;
+    background:#f0f1f2;
+  }
+  .om .commerce-orders .commerce-order-identities :is(.commerce-field > span,.commerce-brand-link,.commerce-buy-text,.commerce-add-product) {
+    font-size:13px!important;
+    line-height:18px!important;
+  }
+  .om .commerce-orders .ebay-table tbody td:nth-child(6),
+  .om .commerce-orders .ebay-table tbody td.order-platform-cell {
+    grid-area:2/4/4/5;
+    align-self:center;
+  }
+  .om .commerce-orders .ebay-table tbody td:nth-child(6) {transform:translateY(-18.5px)}
+  .om .commerce-orders .ebay-table tbody td.order-platform-cell {transform:translateY(18.5px)}
+  .om .commerce-orders .ebay-table :is(.commerce-status-edit,.commerce-platform-edit).sheet-chip {
+    height:30px!important;
+    min-height:30px!important;
+    font-size:12px!important;
+  }
+  .om .commerce-orders .commerce-platform-edit:has(>span:not(:empty)):hover {border-color:transparent}
+  .om .commerce-orders .commerce-platform-edit:has(>span:empty):hover {border-color:#989fa6}
+}
