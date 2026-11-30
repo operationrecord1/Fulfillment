@@ -583,3 +583,16 @@
     transform:translateX(clamp(-12px,calc(8px - 3vw),0px));
   }
 }
+
+@media (240px <= width < 700px) {
+  .om .commerce-orders .ebay-table tbody > tr:hover > td {
+    background:transparent;
+  }
+  .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field > div,
+  .om .commerce-orders .commerce-buy-placeholder,
+  .om .commerce-orders .commerce-profit-stack :is(.commerce-profit,.commerce-profit-margin),
+  .om .commerce-orders .order-date-compact,
+  .om .commerce-orders .order-detail-date::after {
+    font-size:calc(var(--compact-detail-size, 11px) + .75px)!important;
+  }
+}
