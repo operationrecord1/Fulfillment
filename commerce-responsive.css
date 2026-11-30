@@ -869,6 +869,15 @@
     margin-inline:2px;
   }
   .om .commerce-orders .commerce-item-identities .commerce-product-dash::after {
-    height:3px;
+    content:"–";
+    position:static;
+    display:block;
+    width:auto;
+    height:auto;
+    transform:none;
+    background:none;
+    font:inherit;
+    text-align:center;
+    color:var(--tablet-dash-color,#7ba4ce);
   }
 }
