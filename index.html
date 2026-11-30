@@ -125,9 +125,9 @@ body.focused-auth .auth-submit:focus-visible,body.focused-auth .password-toggle:
 <script src="platform-accounts.js?v=scoped-rename-1"></script>
 <script src="order-editor.js?v=accounts2"></script>
 <script src="order-product-page.js?v=2"></script>
-<script src="order-row-actions.js?v=order-actions-1"></script>
+<script src="order-row-actions.js?v=customer-popup-speed-1"></script>
 <script src="commerce-refresh.js?v=1"></script>
-<script src="ebay-workspace.js?v=dropdown-toggle-1"></script><link rel="stylesheet" href="sandbox-workspace.css?v=5"><script src="sandbox-rules.js?v=1"></script><script src="sandbox-live.js?v=8"></script>
+<script src="ebay-workspace.js?v=customer-popup-speed-1"></script><link rel="stylesheet" href="sandbox-workspace.css?v=5"><script src="sandbox-rules.js?v=1"></script><script src="sandbox-live.js?v=8"></script>
 <script src="sandbox-workspace.js?v=3"></script><script src="dashboard.js?v=scoped-rename-1"></script>
 <link rel="stylesheet" href="dashboard-cards.css?v=shared-overview-1">
 <link rel="stylesheet" href="workspace-pages.css?v=target-layout-111">
@@ -164,6 +164,29 @@ body.focused-auth .auth-submit:focus-visible,body.focused-auth .password-toggle:
   text-overflow: ellipsis;
   vertical-align: top;
 }
+</style>
+<style>
+.om .commerce-orders .order-customer-lines > button {
+  width:100%; min-width:0; border:0; padding:0; background:none; text-align:left;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  font:500 13px/21px CommerceInter,Inter,sans-serif; color:#787b80; cursor:pointer;
+}
+.order-row-popup.order-customer-popup {
+  width:max-content; max-width:min(320px,calc(100vw - 16px)); padding:5px 8px;
+  border-radius:4px; background:#090e35; color:white;
+  font:400 11px/18px CommerceInter,Inter,sans-serif; overflow-wrap:anywhere;
+}
+.order-customer-popup::after {
+  content:""; position:absolute; left:var(--arrow-x); bottom:-4px;
+  width:8px; height:8px; background:inherit; transform:translateX(-50%) rotate(45deg);
+}
+.om .commerce-orders .commerce-choice-menu.commerce-choice-measure {
+  width:max-content!important; max-width:none!important; max-height:none!important;
+}
+.om .commerce-choice-measure input {width:0!important; padding-inline:0!important}
+.om .commerce-choice-measure button {width:max-content!important; max-width:none!important}
+.om .commerce-choice-measure button > span,
+.om .commerce-choice-measure button .sheet-chip {white-space:nowrap!important}
 </style>
 </head>
 <body>
