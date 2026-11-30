@@ -9,7 +9,17 @@ const api={carrier,trackingFormat,trackingList,supplierUrl,phoneDisplay,mount({c
  const dialog=document.createElement('dialog');dialog.className='order-edit-dialog';container.append(dialog);let row=null,initial={},busy=false,dirty=false,actions=null,accountPicker=null;
  const field=(label,name,type='text')=>'<label>'+label+'<input name="'+name+'" type="'+type+'" '+(type==='number'?(name==='buy_price'?'':'min="0" ')+'step="0.01"':'maxlength="2000"')+'></label>';
  const select=(label,name,options)=>'<label>'+label+'<select aria-label="'+label+'" name="'+name+'">'+options.map(x=>'<option value="'+esc(x)+'">'+esc(x||'Select '+label)+'</option>').join('')+'</select></label>';
- function open(r,asin,startTab='Order'){accountPicker?.dispose();actions?.dispose();row=r;const m=root.EbayPresentation.order(r),d=r.data||{},contact=d.fulfillmentStartInstructions?.[0]?.shippingStep?.shipTo||{},a=contact.contactAddress||{},name=(contact.fullName||'').trim().split(/\s+/),edit=r.edit?.data||{};
+ function open(r,asin,startTab='Order',trackingAnchor=null){
+ dialog.classList.toggle('order-edit-tracking-anchored',Boolean(trackingAnchor));
+ if(trackingAnchor){
+  const gap=1.5, edge=8, below=trackingAnchor.bottom+gap, roomBelow=innerHeight-edge-below;
+  const above=Math.max(0,trackingAnchor.top-gap-edge);
+  const openBelow=roomBelow>=260||roomBelow>=above;
+  dialog.style.setProperty('--tracking-right',Math.max(edge,innerWidth-trackingAnchor.right)+'px');
+  dialog.style.setProperty('--tracking-top',openBelow?below+'px':'auto');
+  dialog.style.setProperty('--tracking-bottom',openBelow?'auto':(innerHeight-trackingAnchor.top+gap)+'px');
+  dialog.style.setProperty('--tracking-height',Math.max(0,openBelow?roomBelow:above)+'px');
+ }accountPicker?.dispose();actions?.dispose();row=r;const m=root.EbayPresentation.order(r),d=r.data||{},contact=d.fulfillmentStartInstructions?.[0]?.shippingStep?.shipTo||{},a=contact.contactAddress||{},name=(contact.fullName||'').trim().split(/\s+/),edit=r.edit?.data||{};
  initial={status:m.localStatus[0]||'Pending',tags:'',note:m.note.join('\n'),purchase_id:m.purchase.join(', '),buyer_account:'',buy_price:m.cost??'',shipping_cost:m.shipping??'',additional_cost:m.extra??'',tracking:m.tracking.join(', '),carrier:'',carrier_2:'',carrier_3:'',supplier:'Amazon',buy_url:asin?'https://www.amazon.com/dp/'+asin:'',first_name:name.shift()||'',last_name:name.join(' '),address1:a.addressLine1||'',address2:a.addressLine2||'',city:a.city||'',state:a.stateOrProvince||'',zip:a.postalCode||'',country:a.countryCode||'',phone:contact.primaryPhone?.phoneNumber||'',...edit};initial.status=root.EbayPresentation.orderStatus(r);const accountSelection=root.PlatformAccounts?.resolve(r,getPlatformOptions());if(accountSelection)initial.buyer_account=accountSelection.label;
  dirty=false;busy=false;
  const sold=new Date(d.creationDate),validSold=Number.isFinite(sold.getTime()),soldDate=validSold?sold.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'America/Los_Angeles'}):'Not Available',soldTime=validSold?sold.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',second:'2-digit',timeZone:'America/Los_Angeles',timeZoneName:'short'}):'Not Available';
