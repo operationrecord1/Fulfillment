@@ -1171,7 +1171,17 @@
 }
 
 @media (700px <= width <= 1024px) {
+  .om .commerce-orders .ebay-table tbody td .commerce-field > [data-orders-side-label] {
+    background:transparent;
+  }
   .om .commerce-orders .ebay-table tbody td .commerce-field > [data-orders-side-label] > span {
+    inset:50% auto auto 50%;
+    transform:translate(-50%,-50%);
+    width:max-content;
+    padding-inline:0;
+    background:#f2f2f2;
+    border-radius:inherit;
     font-size:10px!important;
+    white-space:nowrap;
   }
 }
