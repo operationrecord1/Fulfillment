@@ -745,3 +745,16 @@
   .om .commerce-orders .order-row-tools [data-more-order] {display:none}
   .om .commerce-orders .commerce-title-item-id > span {font-size:12px;line-height:16px}
 }
+
+@media (700px <= width <= 900px) {
+  .om .commerce-orders .status-choice-menu button[role="option"] {
+    display:flex;
+    justify-content:flex-start;
+    text-align:left;
+  }
+  .om .commerce-orders .status-choice-menu button[role="option"] > .sheet-chip {
+    margin-inline:0 auto;
+    text-align:left;
+    justify-content:flex-start;
+  }
+}
