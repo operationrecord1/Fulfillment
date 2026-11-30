@@ -1427,3 +1427,19 @@
     background:linear-gradient(#2678d9,#2678d9) center / 100% 1.75px no-repeat;
   }
 }
+
+@media (1025px <= width < 1200px) {
+  .om .commerce-orders .ebay-table :is(th,td):nth-child(7) {
+    padding-inline:15px 0;
+  }
+  .om .commerce-orders .ebay-table .commerce-platform-edit {
+    height:auto;
+  }
+  .om .commerce-orders .ebay-table .commerce-platform-edit > span:first-child {
+    min-width:0;
+    white-space:normal;
+    overflow-wrap:anywhere;
+    overflow:visible;
+    text-overflow:clip;
+  }
+}
