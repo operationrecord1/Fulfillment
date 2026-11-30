@@ -876,7 +876,20 @@
 }
 
 @media (700px <= width <= 900px) and (hover:hover) {
-  .om .commerce-orders .ebay-table :is(.commerce-status-edit,.commerce-platform-edit):hover {
+  .om .commerce-orders .ebay-table :is(.commerce-status-edit,.commerce-platform-edit)[aria-expanded="true"]:hover {
     border:1px solid #78848f!important;
+  }
+}
+
+@media (700px <= width <= 900px) {
+  .om .commerce-orders .ebay-table .commerce-status-edit[aria-expanded="false"]:hover {
+    border-color:transparent;
+  }
+}
+@media (320px <= width < 700px) {
+  .om .commerce-orders .ebay-table .commerce-status-edit[aria-expanded="false"] {
+    --status-extra-width:clamp(2px, calc(1.05vw - 1.36px), 6px);
+    min-width:calc(100% + var(--status-extra-width))!important;
+    margin-inline-start:calc(0px - var(--status-extra-width));
   }
 }
