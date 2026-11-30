@@ -712,3 +712,17 @@
   .om .commerce-orders .order-customer-popup {display:none}
   .om .commerce-orders .commerce-choice-menu button:hover:not(:focus-visible) {background:transparent}
 }
+
+@media (700px <= width < 768px) {
+  .om .commerce-orders .commerce-order-identities .commerce-field {
+    grid-template-rows:28px;
+  }
+  .om .commerce-orders .commerce-order-identities .commerce-field > div {
+    height:28px;
+  }
+  .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field > span,
+  .om .commerce-orders .commerce-order-identities .commerce-field > span {
+    font-size:13px!important;
+    line-height:18px!important;
+  }
+}
