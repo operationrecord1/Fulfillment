@@ -1417,6 +1417,7 @@
     visibility:hidden;
   }
   .om .commerce-orders .commerce-order-article {display:inline}
+  .om .commerce-orders .commerce-order-na-short {display:none}
   .om .commerce-orders .commerce-order-identities .commerce-add-product[data-edit-order] {
     column-gap:15px;
   }
