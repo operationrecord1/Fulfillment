@@ -210,6 +210,33 @@ body.focused-auth .auth-submit:focus-visible,body.focused-auth .password-toggle:
 }
 .om .commerce-orders .commerce-product-dash::after {left:calc(50% + 2px)}
 </style>
+<style id="commerce-checkbox-static">
+/* Static states adapted from KhaledMatalkah's MIT-licensed Tame Owl 66. */
+.om :is(.commerce-orders,.commerce-listings) :is(.commerce-select-row,.commerce-select-all):not(:indeterminate) {
+  appearance:none;
+  inline-size:16px;
+  block-size:16px;
+  box-sizing:border-box;
+  flex-shrink:0;
+  border:2px solid #333;
+  border-radius:4px;
+  background:transparent;
+  transition:none;
+  animation:none;
+}
+.om :is(.commerce-orders,.commerce-listings) :is(.commerce-select-row,.commerce-select-all):checked:not(:indeterminate) {
+  background:#333 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m2.4 6 2.3 2.3 4.9-5' fill='none' stroke='white' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px 12px no-repeat;
+}
+.om :is(.commerce-orders,.commerce-listings) :is(.commerce-select-row,.commerce-select-all):focus-visible {
+  outline:2px solid #466a97;
+  outline-offset:2px;
+}
+@media (forced-colors: active) {
+  .om :is(.commerce-orders,.commerce-listings) :is(.commerce-select-row,.commerce-select-all):not(:indeterminate) {
+    appearance:auto;
+  }
+}
+</style>
 </head>
 <body>
 <header><div class="wrap nav"><a class="brand" href="#" aria-label="Fulfilment home"><span class="mark">F</span>Fulfilment</a><nav class="links" aria-label="Main navigation"><a href="#workflow">How it works</a><a href="#workspace">Workspace</a><a href="#about">About</a></nav><div class="actions"><a class="btn" href="#sign-in">Sign In <span class="arrow">↗</span></a><a class="btn btn-secondary" href="#request-access">Request Access</a></div></div></header>
