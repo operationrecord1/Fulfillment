@@ -1337,7 +1337,7 @@
 }
 
 @media (901px <= width <= 1024px) {
-  .order-row-popup[role=menu] button {font-weight:500}
+  .order-row-popup[role=menu] button {font-weight:700}
   .order-edit-dialog.order-edit-tracking-anchored {
     position:fixed;
     inset:var(--tracking-top) var(--tracking-right) var(--tracking-bottom) auto;
