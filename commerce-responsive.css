@@ -1169,3 +1169,9 @@
     line-height:inherit!important;
   }
 }
+
+@media (700px <= width <= 1024px) {
+  .om .commerce-orders .ebay-table tbody td .commerce-field > [data-orders-side-label] > span {
+    font-size:10px!important;
+  }
+}
