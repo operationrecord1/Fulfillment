@@ -127,7 +127,7 @@ body.focused-auth .auth-submit:focus-visible,body.focused-auth .password-toggle:
 <script src="order-product-page.js?v=2"></script>
 <script src="order-row-actions.js?v=order-actions-1"></script>
 <script src="commerce-refresh.js?v=1"></script>
-<script src="ebay-workspace.js?v=listings-live-2"></script><link rel="stylesheet" href="sandbox-workspace.css?v=5"><script src="sandbox-rules.js?v=1"></script><script src="sandbox-live.js?v=8"></script>
+<script src="ebay-workspace.js?v=whole-words-1"></script><link rel="stylesheet" href="sandbox-workspace.css?v=5"><script src="sandbox-rules.js?v=1"></script><script src="sandbox-live.js?v=8"></script>
 <script src="sandbox-workspace.js?v=3"></script><script src="dashboard.js?v=scoped-rename-1"></script>
 <link rel="stylesheet" href="dashboard-cards.css?v=shared-overview-1">
 <link rel="stylesheet" href="workspace-pages.css?v=target-layout-111">
@@ -153,6 +153,16 @@ body.focused-auth .auth-submit:focus-visible,body.focused-auth .password-toggle:
 .om .commerce-orders .ebay-table tbody > tr:hover > td {
   background-color: #fafbfc;
   background-image: none;
+}
+</style>
+<style id="orders-whole-title-words">
+.om .commerce-orders .commerce-title-word {
+  display: inline-block;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: top;
 }
 </style>
 </head>
@@ -326,7 +336,7 @@ body.info-open .info-view{display:block}
 .om .commerce-orders .ebay-table th:nth-child(-n+6){z-index:5}
 .om .commerce-orders .ebay-table :is(td,th):nth-child(1){left:0px}
 .om .commerce-orders .ebay-table :is(td,th):nth-child(2){left:286px}
-.om .commerce-orders .ebay-table :is(td,th):nth-child(3){left:362px}
+.om .commerce-orders .ebay-table :is(td,th):nth-child(3){left:359px}
 .om .commerce-orders .ebay-table :is(td,th):nth-child(4){left:612px}
 .om .commerce-orders .ebay-table :is(td,th):nth-child(5){left:757px}
 .om .commerce-orders .ebay-table :is(td,th):nth-child(6){left:857px;box-shadow:3px 0 4px -4px #24372f}
