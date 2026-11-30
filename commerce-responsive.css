@@ -973,10 +973,51 @@
     margin:0;
   }
   .om .commerce-orders .commerce-item-identities:has(.commerce-add-product) {grid-template-columns:max-content max-content}
-  .om .commerce-orders .commerce-item-identities .commerce-platform-logo[alt="eBay"] {
-    content:url("assets/ebay-commerce-compact.svg");
+  .om .commerce-orders .commerce-item-identities .commerce-brand-link:has(> .commerce-platform-logo[alt="eBay"])::before {
+    content:"";
+    flex:0 0 24px;
+    height:24px;
+    background:currentColor;
+    mask:url("assets/ebay-commerce-compact.svg") center / contain no-repeat;
   }
-  .om .commerce-orders .commerce-order-identities .commerce-field {grid-template-columns:34px minmax(0,1fr)}
+  .om .commerce-orders .commerce-item-identities .commerce-platform-logo[alt="eBay"] {display:none}
+  .om .commerce-orders .commerce-order-identities .commerce-field {
+    grid-template-columns:max-content minmax(0,1fr);
+  }
+  .om .commerce-orders .commerce-order-identities:has(.commerce-add-product) {
+    display:grid!important;
+    grid-area:2/2/4/3;
+    grid-template-columns:max-content max-content;
+    grid-template-rows:subgrid;
+    column-gap:5px;
+    align-items:center;
+  }
+  .om .commerce-orders .commerce-order-identities:has(.commerce-add-product) .commerce-field {display:contents}
+  .om .commerce-orders .commerce-order-identities:has(.commerce-add-product) .commerce-field > div {
+    justify-self:end;
+    text-align:right;
+  }
+  .om .commerce-orders .commerce-order-identities .commerce-add-product {
+    display:inline-flex;
+    align-items:center;
+    gap:3px;
+    font-family:CommerceAction,CommerceInter,sans-serif;
+    font-weight:400;
+    line-height:18px;
+    white-space:nowrap;
+    vertical-align:middle;
+    padding-inline-end:1px;
+  }
+  .om .commerce-orders .commerce-order-identities .commerce-add-product > .commerce-id-separator {
+    display:inline-block;
+    width:8px;
+    margin-inline:2px;
+    color:transparent!important;
+    background:linear-gradient(var(--tablet-dash-color,#2678d9),var(--tablet-dash-color,#2678d9)) center / 100% 1.75px no-repeat;
+  }
+  .om .commerce-orders .commerce-order-identities .commerce-add-product:is(:hover,:focus-visible) {
+    --tablet-dash-color:#174780;
+  }
   .om .commerce-orders :is(.commerce-item-identities,.commerce-order-identities) .commerce-field > span {
     justify-self:start;
     width:max-content;
@@ -998,6 +1039,7 @@
   .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field:last-child {grid-area:3/3/4/4}
   .om .commerce-orders .ebay-table tbody td:nth-child(5) {grid-area:2/4/3/5}
   .om .commerce-orders .ebay-table tbody td:nth-child(8) {grid-area:3/4/4/5}
+  .om .commerce-orders :is(.order-date-full,.order-date-compact) {user-select:text;-webkit-user-select:text}
   .om .commerce-orders .ebay-table tbody td:nth-child(6),
   .om .commerce-orders .ebay-table tbody td.order-platform-cell {
     grid-area:2/5/4/6;
