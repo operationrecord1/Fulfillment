@@ -1052,6 +1052,8 @@
     padding:0;
     flex:0 0 26px;
   }
+  .om .commerce-orders .order-row-tools [data-note-order] svg {position:relative;left:3.5px}
+  .om .commerce-orders .order-row-tools [data-more-order] svg {position:relative;left:-3.5px}
   .om .commerce-orders .order-row-tools [data-note-tooltip]::before,
   .om .commerce-orders .order-row-tools [data-note-tooltip]::after,
   .om .commerce-orders .order-row-tools .note-tooltip-arrow,
