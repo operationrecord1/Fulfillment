@@ -1275,4 +1275,8 @@
   .om .commerce-orders .ebay-table tbody td:nth-child(8) .order-date-compact {
     line-height:20px!important;
   }
+  .om .commerce-orders .commerce-profit .commerce-missing-amount {
+    vertical-align:baseline;
+    line-height:inherit;
+  }
 }
