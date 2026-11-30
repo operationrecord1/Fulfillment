@@ -28,7 +28,39 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
   syncOrderToolsColumn();
  }
  function resizeOrderToolsColumn(){syncOrderToolsColumn();sizeOrderColumns();}
- function sizeOrderColumns(){if(disposed||view!=='orders')return;const table=$('.ebay-table'),probe=document.createElement('span');probe.style.cssText='position:absolute;visibility:hidden;white-space:nowrap;font-family:CommerceInter,Inter,sans-serif;font-size:13px;font-variant-numeric:tabular-nums;pointer-events:none';container.append(probe);const measure=(text,weight,size=13)=>{probe.style.fontSize=size+'px';probe.style.fontWeight=weight;probe.textContent=text;return probe.getBoundingClientRect().width;};const id=measure('888-8888888-8888888','500'),money=toolsFirst.matches?Math.max(measure('$999.99','500'),...rows.flatMap(row=>{const order=P.order(row);return [[order.totalCost,'USD'],[order.earning,order.currency]].filter(([value])=>value!==null).map(([value,currency])=>measure(formatAmount({value:Math.abs(value),currency}),'500'));})):measure('-$9,999.99','500'),profit=measure('$999.99','600'),margin=measure('· -100.00%','500',12)+8;const profitColumn=toolsFirst.matches?Math.max(profit,measure('-100.00%','500',12))+6:profit+margin+15;const dateColumn=toolsFirst.matches?151.5625:180;probe.remove();const widths=[286,73,8+30+5+24+5+id+10,30+4+money+(toolsFirst.matches?10:15),profitColumn,toolsFirst.matches?213:168,44.5,dateColumn,toolsFirst.matches?179:160,toolsFirst.matches?193.09375:220,toolsFirst.matches?196:190,toolsFirst.matches?286:280,toolsFirst.matches?208:220];table.querySelectorAll('col').forEach((col,i)=>col.style.width=widths[toolsFirst.matches&&(i===5||i===6)?11-i:i]+'px');table.style.width=table.style.minWidth=widths.reduce((a,b)=>a+b,0)+'px';container.style.setProperty('--order-price-left',(widths[0]+widths[1]+widths[2])+'px');container.style.setProperty('--order-profit-left',(widths[0]+widths[1]+widths[2]+widths[3])+'px');container.style.setProperty('--order-status-left',(widths[0]+widths[1]+widths[2]+widths[3]+widths[4])+'px');container.style.setProperty('--order-money-width',money+'px');container.style.setProperty('--order-profit-width',profit+'px');sizeScrollCanvas();}
+ function sizeOrderColumns(){
+  if(disposed||view!=='orders')return;
+  const table=$('.ebay-table'),compact=toolsFirst.matches,probe=document.createElement('div');
+  probe.style.cssText='position:absolute;visibility:hidden;white-space:nowrap;font-family:CommerceInter,Inter,sans-serif;font-size:13px;font-variant-numeric:tabular-nums;pointer-events:none';
+  const samples=new Map();
+  const sample=(text,weight,size=13)=>{
+   const key=JSON.stringify([text,weight,size]);
+   if(!samples.has(key)){
+    const element=document.createElement('span');
+    element.style.cssText='display:inline-block;font-size:'+size+'px;font-weight:'+weight;
+    element.textContent=text;
+    probe.append(element);
+    samples.set(key,element);
+   }
+   return samples.get(key);
+  };
+  const idSample=sample('888-8888888-8888888','500');
+  const priceSamples=[sample(compact?'$999.99':'-$9,999.99','500')];
+  if(compact)for(const row of rows){
+   const order=P.order(row);
+   for(const [value,currency] of [[order.totalCost,'USD'],[order.earning,order.currency]]){
+    if(value!==null)priceSamples.push(sample(formatAmount({value:Math.abs(value),currency}),'500'));
+   }
+  }
+  const profitSample=sample('$999.99','600');
+  const marginSample=sample(compact?'-100.00%':'· -100.00%','500',12);
+  container.append(probe);
+  const width=element=>element.getBoundingClientRect().width;
+  const id=width(idSample),money=Math.max(...priceSamples.map(width)),profit=width(profitSample),margin=width(marginSample);
+  const profitColumn=compact?Math.max(profit,margin)+6:profit+margin+23;
+  const dateColumn=compact?151.5625:180;
+  probe.remove();
+  const widths=[286,73,8+30+5+24+5+id+10,30+4+money+(toolsFirst.matches?10:15),profitColumn,toolsFirst.matches?213:168,44.5,dateColumn,toolsFirst.matches?179:160,toolsFirst.matches?193.09375:220,toolsFirst.matches?196:190,toolsFirst.matches?286:280,toolsFirst.matches?208:220];table.querySelectorAll('col').forEach((col,i)=>col.style.width=widths[toolsFirst.matches&&(i===5||i===6)?11-i:i]+'px');table.style.width=table.style.minWidth=widths.reduce((a,b)=>a+b,0)+'px';container.style.setProperty('--order-price-left',(widths[0]+widths[1]+widths[2])+'px');container.style.setProperty('--order-profit-left',(widths[0]+widths[1]+widths[2]+widths[3])+'px');container.style.setProperty('--order-status-left',(widths[0]+widths[1]+widths[2]+widths[3]+widths[4])+'px');container.style.setProperty('--order-money-width',money+'px');container.style.setProperty('--order-profit-width',profit+'px');sizeScrollCanvas();}
  if(view==='orders')Promise.all(['400','500','600'].map(weight=>document.fonts.load(weight+' 13px CommerceInter'))).then(sizeOrderColumns);
 
  if(view==='orders'){$('.ebay-sync-time').classList.add('orders-sync-history');container.prepend($('.ebay-sync-time'));}

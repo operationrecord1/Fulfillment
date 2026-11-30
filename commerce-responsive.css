@@ -1455,3 +1455,21 @@
   .om .commerce-orders .ebay-table :is(th,td):nth-child(8) {text-align:center!important}
   .om .commerce-orders .ebay-table td:nth-child(8) .order-detail-date {white-space:nowrap}
 }
+
+@media (1025px <= width < 1200px) {
+  .om .commerce-orders .ebay-table :is(th,td):first-child {
+    background-color:#fff;
+  }
+  .om .commerce-orders .ebay-table :is(th,td):first-child::before {
+    content:"";
+    position:absolute;
+    inset-block:0;
+    inset-inline-end:100%;
+    width:12px;
+    background-color:inherit;
+    pointer-events:none;
+  }
+  .om .commerce-orders .ebay-table tbody tr:hover > td:first-child {
+    background-color:#fafbfc;
+  }
+}
