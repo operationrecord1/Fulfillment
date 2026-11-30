@@ -1172,7 +1172,7 @@
 
 @media (700px <= width <= 1024px) {
   .om .commerce-orders .ebay-table tbody td .commerce-field > [data-orders-side-label] {
-    background:transparent;
+    background:transparent!important;
   }
   .om .commerce-orders .ebay-table tbody td .commerce-field > [data-orders-side-label] > span {
     inset:50% auto auto 50%;
