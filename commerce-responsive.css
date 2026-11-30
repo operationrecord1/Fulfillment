@@ -1345,3 +1345,23 @@
     max-height:var(--tracking-height);
   }
 }
+
+@media (1025px <= width < 1200px) {
+  .om .commerce-orders .ebay-table :is(th,td):nth-child(4) {left:var(--order-price-left)}
+  .om .commerce-orders .ebay-table :is(th,td):nth-child(5) {left:var(--order-profit-left)}
+  .om .commerce-orders .ebay-table :is(th,td):nth-child(6) {
+    left:var(--order-status-left);
+    padding-inline:0;
+    border-right:1px solid #dfe5e2;
+    box-shadow:3px 0 4px -4px #24372f;
+  }
+  .om .commerce-orders .ebay-table :is(th,td):nth-child(7) {
+    left:auto;
+    padding-inline:0 12px;
+    border-right:0;
+    box-shadow:none;
+  }
+  .om .commerce-orders .ebay-table td:nth-child(7) {position:static}
+  .om .commerce-orders .ebay-table th:nth-child(7) {z-index:3}
+  .om .commerce-orders .ebay-table th:nth-child(7) .commerce-header-label {margin-left:9px}
+}
