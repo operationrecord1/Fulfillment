@@ -860,3 +860,15 @@
     margin-inline:3px;
   }
 }
+
+@media (700px <= width <= 900px) {
+  .om .commerce-orders .commerce-item-identities:has(.commerce-add-product) .commerce-add-product {
+    padding-inline-end:1px;
+  }
+  .om .commerce-orders .commerce-item-identities .commerce-product-dash {
+    margin-inline:2px;
+  }
+  .om .commerce-orders .commerce-item-identities .commerce-product-dash::after {
+    height:3px;
+  }
+}
