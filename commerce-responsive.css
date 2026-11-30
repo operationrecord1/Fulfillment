@@ -1452,6 +1452,6 @@
     padding-inline:0 30px;
   }
   .om .commerce-orders .ebay-table :is(th,td):nth-child(13) {padding-inline-start:0}
-  .om .commerce-orders .ebay-table :is(th,td):nth-child(8) {text-align:center}
+  .om .commerce-orders .ebay-table :is(th,td):nth-child(8) {text-align:center!important}
   .om .commerce-orders .ebay-table td:nth-child(8) .order-detail-date {white-space:nowrap}
 }
