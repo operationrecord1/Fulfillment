@@ -7,27 +7,28 @@ function open(button,note){close();anchor=button;const row=getRow(button.dataset
 if(note){popup.innerHTML='<form><label>Note<textarea aria-label="Internal Note" placeholder="Enter note" maxlength="255" rows="3"></textarea></label><p role="alert"></p><button type="submit" aria-label="Save Note">✓</button></form>';const form=popup.querySelector('form'),input=form.querySelector('textarea');input.value=window.EbayPresentation.order(row).note.join('\n');form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;const save=form.querySelector('button');save.disabled=true;try{const {data,error}=await client.rpc('ebay_order_edit_save',{target:storeId,order_id:row.id,changes:{note:input.value.trim()},expected_revision:row.edit?.revision||0});if(error)throw error;row.edit=data;busy=false;close();await onSave(row);}catch(err){form.querySelector('[role=alert]').textContent=err.message||'Could Not Save Note';}finally{busy=false;save.disabled=false;}};
 }else{popup.innerHTML='<button type="button" role="menuitem">Edit Order</button><button type="button" role="menuitem" disabled title="Not available yet">Edit Product</button><button type="button" role="menuitem">Add Tracking</button>';popup.firstElementChild.onclick=()=>{close();onEdit(row);};popup.lastElementChild.onclick=()=>{close();onTracking(row);};}
 container.append(popup);position();(popup.querySelector('textarea')||popup.querySelector('button')).focus();}
-const click=e=>{
+const customerOver=e=>{
  const customer=e.target.closest('.order-customer-lines > button');
  if(customer){
-  if(busy)return;
-  if(anchor===customer){close();return;}
+  if(busy||anchor===customer||(popup&&!popup.classList.contains('order-customer-popup')))return;
   close();
   if(customer.scrollWidth<=customer.clientWidth)return;
   anchor=customer;
   popup=document.createElement('div');
   popup.className='order-row-popup order-customer-popup';
-  popup.setAttribute('role','status');
+  popup.setAttribute('role','tooltip');
   popup.textContent=customer.textContent;
   container.append(popup);
   position();
   return;
  }
- const b=e.target.closest('[data-note-order],[data-more-order]');if(b&&!busy){if(anchor===b){close();return;}open(b,b.hasAttribute('data-note-order'));}};
+};
+const customerOut=e=>{if(popup?.classList.contains('order-customer-popup')&&anchor?.contains(e.target)&&!anchor.contains(e.relatedTarget))close();};
+const click=e=>{const b=e.target.closest('[data-note-order],[data-more-order]');if(b&&!busy){if(anchor===b){close();return;}open(b,b.hasAttribute('data-note-order'));}};
 const tipPlacement=e=>{const b=e.target.closest('[data-note-tooltip]');if(b)b.dataset.tipPlacement=b.getBoundingClientRect().top<48?'bottom':'top';};
 const outside=e=>{if(popup&&!popup.contains(e.target)&&!anchor?.contains(e.target))close();};
 const key=e=>{if(!popup)return;if(e.key==='Escape'){e.preventDefault();const target=anchor;close();target?.focus();}if(popup.getAttribute('role')==='menu'&&['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();const items=Array.from(popup.querySelectorAll('button:not(:disabled)')),i=items.indexOf(document.activeElement);items[(i+(e.key==='ArrowDown'?1:items.length-1))%items.length]?.focus();}};
-container.addEventListener('pointerover',tipPlacement);container.addEventListener('focusin',tipPlacement);container.addEventListener('click',click);document.addEventListener('pointerdown',outside);document.addEventListener('keydown',key);window.addEventListener('resize',position);window.addEventListener('scroll',position,true);
-return {isOpen:()=>!!popup,dispose(){busy=false;close();container.removeEventListener('pointerover',tipPlacement);container.removeEventListener('focusin',tipPlacement);container.removeEventListener('click',click);document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',key);window.removeEventListener('resize',position);window.removeEventListener('scroll',position,true);}};
+container.addEventListener('pointerover',tipPlacement);container.addEventListener('pointerover',customerOver);container.addEventListener('pointerout',customerOut);container.addEventListener('focusin',tipPlacement);container.addEventListener('click',click);document.addEventListener('pointerdown',outside);document.addEventListener('keydown',key);window.addEventListener('resize',position);window.addEventListener('scroll',position,true);
+return {isOpen:()=>!!popup,dispose(){busy=false;close();container.removeEventListener('pointerover',tipPlacement);container.removeEventListener('pointerover',customerOver);container.removeEventListener('pointerout',customerOut);container.removeEventListener('focusin',tipPlacement);container.removeEventListener('click',click);document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',key);window.removeEventListener('resize',position);window.removeEventListener('scroll',position,true);}};
 }};
 })();

@@ -125,9 +125,9 @@ body.focused-auth .auth-submit:focus-visible,body.focused-auth .password-toggle:
 <script src="platform-accounts.js?v=scoped-rename-1"></script>
 <script src="order-editor.js?v=accounts2"></script>
 <script src="order-product-page.js?v=2"></script>
-<script src="order-row-actions.js?v=customer-popup-speed-1"></script>
+<script src="order-row-actions.js?v=orders-hover-insets-1"></script>
 <script src="commerce-refresh.js?v=1"></script>
-<script src="ebay-workspace.js?v=customer-popup-speed-2"></script><link rel="stylesheet" href="sandbox-workspace.css?v=5"><script src="sandbox-rules.js?v=1"></script><script src="sandbox-live.js?v=8"></script>
+<script src="ebay-workspace.js?v=orders-hover-insets-1"></script><link rel="stylesheet" href="sandbox-workspace.css?v=5"><script src="sandbox-rules.js?v=1"></script><script src="sandbox-live.js?v=8"></script>
 <script src="sandbox-workspace.js?v=3"></script><script src="dashboard.js?v=scoped-rename-1"></script>
 <link rel="stylesheet" href="dashboard-cards.css?v=shared-overview-1">
 <link rel="stylesheet" href="workspace-pages.css?v=target-layout-111">
@@ -187,6 +187,26 @@ body.focused-auth .auth-submit:focus-visible,body.focused-auth .password-toggle:
 .om .commerce-choice-measure button {width:max-content!important; max-width:none!important}
 .om .commerce-choice-measure button > span,
 .om .commerce-choice-measure button .sheet-chip {white-space:nowrap!important}
+</style>
+<style>
+.om .commerce-orders .order-customer-lines > :is(button, span) {color:#787b80!important}
+.order-customer-popup {pointer-events:none}
+.om .commerce-orders .commerce-platform-options [role=listbox] > button {
+  width:100%; margin-inline:0; padding-inline:6px;
+}
+.om .commerce-orders .commerce-platform-options.commerce-choice-measure [role=listbox] > button {
+  width:max-content;
+}
+.om .commerce-orders .commerce-product-dash {
+  position:relative; display:inline-block; color:transparent;
+}
+.om .commerce-orders .commerce-product-dash::after {
+  content:"-"; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  font:400 26px/21px CommerceInter,Inter,sans-serif; color:#2678d9;
+}
+.om .commerce-orders .commerce-add-product:is(:hover,:focus-visible) .commerce-product-dash::after {
+  color:#174780;
+}
 </style>
 </head>
 <body>
