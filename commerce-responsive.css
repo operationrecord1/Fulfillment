@@ -1445,10 +1445,13 @@
 }
 
 @media (1025px <= width < 1200px) {
-  .om .commerce-orders .ebay-table :is(th,td):nth-child(n+7):nth-child(-n+12) {
+  .om .commerce-orders .ebay-table :is(th,td):nth-child(7) {
+    padding-inline:15px 30px;
+  }
+  .om .commerce-orders .ebay-table :is(th,td):nth-child(n+8):nth-child(-n+12) {
     padding-inline:0 30px;
   }
-  .om .commerce-orders .ebay-table :is(th,td):nth-child(7) {padding-inline-start:15px}
   .om .commerce-orders .ebay-table :is(th,td):nth-child(13) {padding-inline-start:0}
-  .om .commerce-orders .ebay-table td:nth-child(8) .order-detail-date {white-space:normal}
+  .om .commerce-orders .ebay-table :is(th,td):nth-child(8) {text-align:center}
+  .om .commerce-orders .ebay-table td:nth-child(8) .order-detail-date {white-space:nowrap}
 }
