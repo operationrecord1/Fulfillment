@@ -1495,10 +1495,6 @@
 .om .commerce-orders .order-row-tools .note-tooltip-arrow {
   display:none!important;
 }
-.om .commerce-orders .commerce-item-identities .commerce-add-product:hover:not(:focus-visible) {
-  color:#2678d9!important;
-  --tablet-dash-color:#2678d9;
-}
 @media (700px <= width < 1200px) {
   .om .commerce-orders .commerce-order-identities .commerce-add-product[data-edit-order] > span:first-child::after {
     background-image:linear-gradient(currentColor,currentColor);
