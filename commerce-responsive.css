@@ -1001,8 +1001,8 @@
     display:inline-flex;
     align-items:center;
     gap:3px;
-    font-family:CommerceAction,CommerceInter,sans-serif;
-    font-weight:400;
+    font-family:CommerceAction,CommerceInter,sans-serif!important;
+    font-weight:400!important;
     line-height:18px;
     white-space:nowrap;
     vertical-align:middle;
@@ -1190,4 +1190,4 @@
   line-height:1.1!important;
 }
 
-.om .commerce-orders .commerce-order-identities .commerce-id-separator {color:var(--order-action-dot,#2678d9)}
+.om .commerce-orders .commerce-order-identities .commerce-id-separator {color:var(--order-action-dot,#2678d9)!important}
