@@ -736,7 +736,7 @@
   .om .commerce-orders .commerce-order-identities .commerce-add-product > .commerce-id-separator {
     display:none;
   }
-  .om .commerce-orders .commerce-order-identities .commerce-add-product > span:first-child {
-    font-size:12px;
+  .om .commerce-orders .commerce-order-identities .commerce-add-product > span:not(.commerce-id-separator) {
+    font:inherit;
   }
 }
