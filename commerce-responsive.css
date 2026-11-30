@@ -1443,3 +1443,11 @@
     text-overflow:clip;
   }
 }
+
+@media (1025px <= width < 1200px) {
+  .om .commerce-orders .ebay-table :is(th,td):nth-child(n+7):nth-child(-n+12) {
+    padding-inline:0 30px;
+  }
+  .om .commerce-orders .ebay-table :is(th,td):nth-child(7) {padding-inline-start:15px}
+  .om .commerce-orders .ebay-table :is(th,td):nth-child(13) {padding-inline-start:0}
+}
