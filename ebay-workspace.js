@@ -74,8 +74,7 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
    const height=pop.scrollHeight+borderY,below=Math.max(0,bottomLimit-a.bottom-4),above=Math.max(0,a.top-topLimit-4),down=height<=below||below>=above;
    pop.style.maxHeight=Math.max(1,down?below:above)+'px';
    if(pop.scrollHeight>pop.clientHeight){width=Math.min(cap,width+Math.max(0,pop.offsetWidth-pop.clientWidth-borderX));pop.style.width=width+'px';}
-   const alignStatusLeft=anchor.hasAttribute('data-status-order')&&matchMedia('(700px <= width <= 900px)').matches;
-   const idealLeft=alignStatusLeft?a.left:a.left+(a.width-width)/2;
+   const idealLeft=a.left+(a.width-width)/2;
    pop.style.left=Math.max(leftEdge+8,Math.min(idealLeft,rightEdge-width-8))+'px';
    pop.style.top=Math.max(topLimit,Math.min(down?a.bottom+4:a.top-pop.offsetHeight-4,bottomLimit-pop.offsetHeight))+'px';
    pop.scrollTop=scrollTop;

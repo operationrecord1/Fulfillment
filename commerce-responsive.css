@@ -584,7 +584,7 @@
   }
 }
 
-@media (240px <= width < 768px) {
+@media (240px <= width <= 900px) {
   .om .commerce-orders .ebay-table tbody > tr:hover > td {
     background:transparent;
   }
@@ -597,7 +597,7 @@
   }
 }
 
-@media (240px <= width < 768px) {
+@media (240px <= width <= 900px) {
   .om .commerce-orders .order-row-tools [data-note-tooltip]::before,
   .om .commerce-orders .order-row-tools [data-note-tooltip]::after,
   .om .commerce-orders .order-row-tools .note-tooltip-arrow {display:none}
@@ -643,7 +643,7 @@
   }
 }
 
-@media (240px <= width < 768px) {
+@media (240px <= width <= 900px) {
   .om .commerce-orders .ebay-table tbody > tr .commerce-title {
     overflow-wrap:normal;
     word-break:normal;
@@ -708,7 +708,7 @@
   .om .commerce-orders .commerce-platform-edit:has(>span:empty):hover {border-color:#989fa6}
 }
 
-@media (240px <= width < 768px) {
+@media (240px <= width <= 900px) {
   .om .commerce-orders .order-customer-popup {display:none}
   .om .commerce-orders .commerce-choice-menu button:hover:not(:focus-visible) {background:transparent}
 }
