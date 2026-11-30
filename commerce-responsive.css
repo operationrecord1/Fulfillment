@@ -808,6 +808,25 @@
     font:inherit;
     white-space:nowrap;
   }
-  .om .commerce-orders .commerce-item-identities .commerce-add-product > span:last-child {font-weight:700}
-  .om .commerce-orders .commerce-item-identities .commerce-product-dash {display:none}
+  .om .commerce-orders .commerce-item-identities .commerce-add-product {
+    gap:3px;
+    font-weight:700;
+    line-height:18px;
+    flex-wrap:nowrap;
+  }
+  .om .commerce-orders .commerce-item-identities .commerce-product-dash {
+    display:inline;
+    color:inherit!important;
+  }
+  .om .commerce-orders .commerce-item-identities .commerce-product-dash::after {content:none}
+  .om .commerce-orders .commerce-item-identities .commerce-brand-link,
+  .om .commerce-orders .commerce-item-identities .commerce-add-product {
+    vertical-align:middle;
+  }
+  .om .commerce-orders .commerce-item-identities .commerce-platform-logo[alt="eBay"] {
+    width:32px;
+    height:24px;
+    opacity:1;
+    filter:none;
+  }
 }
