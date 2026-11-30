@@ -964,13 +964,17 @@
   }
   .om .commerce-orders :is(.commerce-item-identities,.commerce-order-identities) .commerce-field {
     display:grid;
-    grid-template-columns:50px minmax(0,1fr);
+    grid-template-columns:max-content minmax(0,1fr);
     align-items:center;
     gap:5px;
     width:100%;
     min-height:28px;
     height:auto;
     margin:0;
+  }
+  .om .commerce-orders .commerce-item-identities:has(.commerce-add-product) {grid-template-columns:max-content max-content}
+  .om .commerce-orders .commerce-item-identities .commerce-platform-logo[alt="eBay"] {
+    content:url("assets/ebay-commerce-compact.svg");
   }
   .om .commerce-orders .commerce-order-identities .commerce-field {grid-template-columns:34px minmax(0,1fr)}
   .om .commerce-orders :is(.commerce-item-identities,.commerce-order-identities) .commerce-field > span {
