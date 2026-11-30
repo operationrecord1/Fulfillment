@@ -998,7 +998,10 @@
     text-align:left;
   }
   .om .commerce-orders .commerce-order-identities:has(.commerce-add-product) .commerce-field:first-child > div {
-    justify-self:end;
+    contain:inline-size;
+    justify-self:stretch;
+    display:flex;
+    justify-content:flex-end;
   }
   .om .commerce-orders .commerce-order-identities .commerce-add-product {
     display:inline-flex;
@@ -1009,7 +1012,9 @@
     line-height:18px;
     white-space:nowrap;
     vertical-align:middle;
-    padding-inline-end:1px;
+    flex:none;
+    padding-inline-end:0;
+    letter-spacing:-.35px;
   }
   .om .commerce-orders :is(.commerce-item-identities,.commerce-order-identities) .commerce-field > span {
     justify-self:start;
