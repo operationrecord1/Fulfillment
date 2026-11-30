@@ -832,7 +832,7 @@
     background:var(--tablet-dash-color,#7ba4ce);
   }
   .om .commerce-orders .commerce-item-identities .commerce-add-product:is(:hover,:focus-visible) {
-    --tablet-dash-color:#6388af;
+    --tablet-dash-color:#174780;
   }
   .om .commerce-orders .commerce-item-identities .commerce-add-product,
   .om .commerce-orders .commerce-item-identities .commerce-brand-link:has(.commerce-platform-logo[alt="Amazon"]) {
@@ -869,15 +869,18 @@
     margin-inline:2px;
   }
   .om .commerce-orders .commerce-item-identities .commerce-product-dash::after {
-    content:"–";
+    content:"";
     position:absolute;
     inset:0;
     width:100%;
     height:auto;
     transform:none;
-    background:none;
-    font:inherit;
-    text-align:center;
-    color:var(--tablet-dash-color,#7ba4ce);
+    background:linear-gradient(var(--tablet-dash-color,#2678d9),var(--tablet-dash-color,#2678d9)) center / 100% 1.75px no-repeat;
+  }
+}
+
+@media (700px <= width <= 900px) and (hover:hover) {
+  .om .commerce-orders .ebay-table :is(.commerce-status-edit,.commerce-platform-edit):hover {
+    border:1px solid #78848f;
   }
 }
