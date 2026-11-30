@@ -432,9 +432,6 @@
   .om .commerce-orders .commerce-status-edit:hover {
     border-color:transparent;
   }
-  .om .commerce-orders .status-choice-menu button:hover:not(:focus-visible) {
-    background:transparent;
-  }
   .om .commerce-orders .order-row-tools [data-note-tooltip]::before,
   .om .commerce-orders .order-row-tools [data-note-tooltip]::after,
   .om .commerce-orders .order-row-tools .note-tooltip-arrow,
@@ -710,7 +707,6 @@
 
 @media (240px <= width <= 900px) {
   .om .commerce-orders .order-customer-popup {display:none}
-  .om .commerce-orders .commerce-choice-menu button:hover:not(:focus-visible) {background:transparent}
 }
 
 @media (700px <= width <= 900px) {
