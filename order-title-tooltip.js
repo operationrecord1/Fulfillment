@@ -32,9 +32,8 @@ window.OrderTitleTooltip={mount(container){
  const later=()=>{cancel();timer=setTimeout(hide,400);};
  const noRowTips=window.matchMedia("(240px <= width <= 1024px)");
  const suppressNativeTip=e=>{
-  if(!noRowTips.matches)return;
   const row=e.target.closest(".ebay-table tbody tr");
-  if(!row)return;
+  if(!row||(!noRowTips.matches&&!(e.target.closest("td")?.cellIndex>0)))return;
   for(let el=e.target;el&&el!==row;el=el.parentElement){
    if(!el.hasAttribute("title"))continue;
    el.dataset.compactHiddenTitle=el.getAttribute("title");

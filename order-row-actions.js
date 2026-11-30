@@ -15,7 +15,7 @@ if(note){popup.innerHTML='<form><label>Note<textarea aria-label="Internal Note" 
 }else{popup.innerHTML='<button type="button" role="menuitem">'+orderIcon+'Edit Order</button><button type="button" role="menuitem" disabled title="Not available yet">'+productIcon+'Edit Product</button><button type="button" role="menuitem">'+trackingIcon+'Add Tracking</button>';popup.firstElementChild.onclick=()=>{close();onEdit(row);};popup.lastElementChild.onclick=()=>{const trackingAnchor=tabletOrderMenu.matches?button.getBoundingClientRect():null;close();onTracking(row,trackingAnchor);};}
 (note?container:document.body).append(popup);position();(popup.querySelector('textarea')||popup.querySelector('button')).focus({preventScroll:true});}
 const customerOver=e=>{
- const customer=e.target.closest('.order-customer-lines > span');
+ const customer=e.target.closest('.order-customer-lines > .order-customer-username');
  if(customer){
   if(busy||anchor===customer||(popup&&!popup.classList.contains('order-customer-popup')))return;
   close();

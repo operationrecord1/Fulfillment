@@ -1469,7 +1469,38 @@
     background-color:inherit;
     pointer-events:none;
   }
-  .om .commerce-orders .ebay-table tbody tr:hover > td:first-child {
-    background-color:#fafbfc;
+}
+
+.om .commerce-orders .ebay-table [data-more-order]:hover {
+  color:#8a8a8a;
+  background:transparent;
+}
+.om .commerce-orders .ebay-table :is(.commerce-brand-link,.order-customer-name,.order-customer-username,.order-shipping-address):hover {
+  color:#787b80!important;
+  text-decoration:none;
+}
+.om .commerce-orders .ebay-table [data-status-order]:hover {
+  border-color:transparent!important;
+}
+.om .commerce-orders .ebay-table [data-platform-order]:hover {
+  border-color:#b8bec5!important;
+}
+.om .commerce-orders .ebay-table [data-platform-order]:has(>span:not(:empty)):hover {
+  border-color:transparent!important;
+}
+.om .commerce-orders .ebay-table [data-platform-order]::before,
+.om .commerce-orders .ebay-table [data-platform-order]::after,
+.om .commerce-orders .order-row-tools [data-note-tooltip]::before,
+.om .commerce-orders .order-row-tools [data-note-tooltip]::after,
+.om .commerce-orders .order-row-tools .note-tooltip-arrow {
+  display:none!important;
+}
+.om .commerce-orders .commerce-item-identities .commerce-add-product:hover:not(:focus-visible) {
+  color:#2678d9!important;
+  --tablet-dash-color:#2678d9;
+}
+@media (700px <= width < 1200px) {
+  .om .commerce-orders .commerce-order-identities .commerce-add-product[data-edit-order] > span:first-child::after {
+    background-image:linear-gradient(currentColor,currentColor);
   }
 }
