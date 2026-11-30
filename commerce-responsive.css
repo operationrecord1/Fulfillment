@@ -1303,7 +1303,7 @@
 
 .order-row-popup[role=menu] .order-menu-icon {display:none}
 
-@media (901px <= width <= 1300px) {
+@media (901px <= width <= 1250px) {
   .order-row-popup[role=menu] {
     width:max-content;
     padding:6px;
@@ -1336,7 +1336,7 @@
   }
 }
 
-@media (901px <= width <= 1300px) {
+@media (901px <= width <= 1250px) {
   .order-row-popup[role=menu] button {font-weight:700}
   .order-edit-dialog.order-edit-tracking-anchored {
     position:fixed;
@@ -1346,7 +1346,7 @@
   }
 }
 
-@media (1025px <= width <= 1300px) {
+@media (1025px <= width <= 1250px) {
   .om .commerce-orders .ebay-table :is(th,td):nth-child(-n+6) {position:sticky}
   .om .commerce-orders .ebay-table td:nth-child(-n+6) {z-index:2}
   .om .commerce-orders .ebay-table th:nth-child(-n+6) {z-index:5}
@@ -1372,7 +1372,7 @@
   .om .commerce-orders .ebay-table th:nth-child(7) .commerce-header-label {margin-left:9px}
 }
 
-@media (1025px <= width <= 1300px) {
+@media (1025px <= width <= 1250px) {
   .order-title-tooltip-text {
     display:-webkit-box;
     -webkit-box-orient:vertical;
@@ -1406,13 +1406,13 @@
   }
 }
 
-@media (1025px <= width <= 1300px) {
+@media (1025px <= width <= 1250px) {
   .om .commerce-orders .ebay-table :is(th,td):nth-child(4) {padding-right:10px}
 }
 
 .commerce-order-article {display:none}
 
-@media (1025px <= width <= 1300px) {
+@media (1025px <= width <= 1250px) {
   .om .commerce-orders .ebay-table tbody tr:has(.commerce-buy-placeholder) .commerce-profit-divider {
     visibility:hidden;
   }
@@ -1428,7 +1428,7 @@
   }
 }
 
-@media (1025px <= width <= 1300px) {
+@media (1025px <= width <= 1250px) {
   .om .commerce-orders .ebay-table :is(th,td):nth-child(7) {
     padding-inline:15px 0;
   }
@@ -1444,7 +1444,7 @@
   }
 }
 
-@media (1025px <= width <= 1300px) {
+@media (1025px <= width <= 1250px) {
   .om .commerce-orders .ebay-table :is(th,td):nth-child(7) {
     padding-inline:15px 30px;
   }
@@ -1456,7 +1456,7 @@
   .om .commerce-orders .ebay-table td:nth-child(8) .order-detail-date {white-space:nowrap}
 }
 
-@media (1025px <= width <= 1300px) {
+@media (1025px <= width <= 1250px) {
   .om .commerce-orders .ebay-table :is(th,td):first-child {
     background-color:#fff;
   }
@@ -1495,7 +1495,7 @@
 .om .commerce-orders .order-row-tools .note-tooltip-arrow {
   display:none!important;
 }
-@media (700px <= width <= 1300px) {
+@media (700px <= width <= 1250px) {
   .om .commerce-orders .commerce-order-identities .commerce-add-product[data-edit-order] > span:first-child::after {
     background-image:linear-gradient(currentColor,currentColor);
   }
