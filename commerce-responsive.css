@@ -1283,3 +1283,20 @@
     font:inherit!important;
   }
 }
+
+@media (901px <= width <= 1024px) {
+  .om .commerce-orders .commerce-order-identities .commerce-add-product[data-edit-order] {
+    column-gap:15px;
+    letter-spacing:-.6px;
+  }
+  .om .commerce-orders .commerce-order-identities .commerce-add-product[data-edit-order] > span:first-child::after {
+    inset-inline-start:calc(100% + 2px);
+    inset-block:0;
+    width:8px;
+    height:auto;
+    background:linear-gradient(var(--tablet-dash-color,#2678d9),var(--tablet-dash-color,#2678d9)) center / 100% 1.75px no-repeat;
+  }
+  .om .commerce-orders .commerce-order-identities .commerce-add-product[data-edit-order]:is(:hover,:focus-visible) {
+    --tablet-dash-color:#174780;
+  }
+}
