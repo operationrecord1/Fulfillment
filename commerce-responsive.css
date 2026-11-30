@@ -515,7 +515,7 @@
   }
 }
 
-@media (320px <= width < 700px) {
+@media (320px <= width < 768px) {
   .om .commerce-orders .ebay-product > div {
     display:flex;
     flex-direction:column;
@@ -543,12 +543,12 @@
     -webkit-user-select:text;
   }
 }
-@media (600px < width < 700px) {
+@media (600px < width < 768px) {
   .om .commerce-orders .ebay-product > div {min-height:72px}
 }
 
 .om .commerce-orders .order-date-compact {display:none}
-@media (320px <= width < 700px) {
+@media (320px <= width < 768px) {
   .om .commerce-orders .order-detail-date::after {content:none}
   .om .commerce-orders .order-date-full {display:none}
   .om .commerce-orders .order-date-compact {
@@ -560,7 +560,7 @@
   }
 }
 
-@media (320px <= width < 700px) {
+@media (320px <= width < 768px) {
   .om .commerce-orders {--compact-detail-size:clamp(11px,calc(10.15px + .265vw),12px)}
   .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field {
     grid-template-columns:34px minmax(0,1fr);
@@ -584,7 +584,7 @@
   }
 }
 
-@media (240px <= width < 700px) {
+@media (240px <= width < 768px) {
   .om .commerce-orders .ebay-table tbody > tr:hover > td {
     background:transparent;
   }
@@ -594,5 +594,51 @@
   .om .commerce-orders .order-date-compact,
   .om .commerce-orders .order-detail-date::after {
     font-size:calc(var(--compact-detail-size, 11px) + .75px)!important;
+  }
+}
+
+@media (240px <= width < 768px) {
+  .om .commerce-orders .order-row-tools [data-note-tooltip]::before,
+  .om .commerce-orders .order-row-tools [data-note-tooltip]::after,
+  .om .commerce-orders .order-row-tools .note-tooltip-arrow {display:none}
+}
+@media (700px <= width < 768px) {
+  .om .commerce-orders .ebay-table tbody tr {grid-template-rows:auto 28px 28px 28px}
+  .om .commerce-orders .ebay-table tbody td.order-platform-cell {
+    grid-area:4/4/5/5;
+    width:128px;
+    justify-content:center;
+    align-items:center;
+    padding:0!important;
+  }
+  .om .commerce-orders .ebay-table :is(.commerce-status-edit,.commerce-platform-edit).sheet-chip {
+    width:128px!important;
+    min-width:0!important;
+    max-width:128px!important;
+    height:28px!important;
+    min-height:28px!important;
+    margin:0;
+    padding-inline:10px!important;
+    justify-content:center;
+    font-size:11px!important;
+  }
+  .om .commerce-orders .commerce-status-edit .sheet-selected-value {
+    flex:1 1 auto;
+    justify-content:center;
+  }
+  .om .commerce-orders .commerce-status-edit .sheet-selected-value > span {
+    flex:0 1 auto;
+    white-space:nowrap;
+  }
+  .om .commerce-orders .commerce-platform-edit > span:first-child {max-width:100%}
+  .om .commerce-orders :is(.commerce-status-edit,.commerce-platform-edit):hover {
+    filter:none;
+    box-shadow:none;
+  }
+  .om .commerce-orders .commerce-platform-edit[data-account-tooltip]::before,
+  .om .commerce-orders .commerce-platform-edit[data-account-tooltip]::after {display:none}
+  .om .commerce-orders .commerce-order-identities :is(.commerce-link,.commerce-buy-text,.commerce-add-product) {
+    font-size:clamp(11px,calc(6px + .72vw),11.6px)!important;
+    user-select:text;
   }
 }
