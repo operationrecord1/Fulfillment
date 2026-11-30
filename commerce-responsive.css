@@ -828,13 +828,34 @@
     top:50%;
     height:2px;
     transform:translateY(-50%);
-    background:var(--tablet-dash-color,#2678d9);
+    background:var(--tablet-dash-color,#7ba4ce);
   }
   .om .commerce-orders .commerce-item-identities .commerce-add-product:is(:hover,:focus-visible) {
-    --tablet-dash-color:#174780;
+    --tablet-dash-color:#6388af;
   }
   .om .commerce-orders .commerce-item-identities .commerce-add-product,
   .om .commerce-orders .commerce-item-identities .commerce-brand-link:has(.commerce-platform-logo[alt="Amazon"]) {
     vertical-align:middle;
+  }
+}
+
+@media (700px <= width <= 900px) {
+  .om .commerce-orders .commerce-item-identities:has(.commerce-add-product) {
+    display:grid!important;
+    grid-area:2/1/4/2;
+    grid-template-columns:50px max-content;
+    grid-template-rows:subgrid;
+    column-gap:5px;
+    align-items:center;
+  }
+  .om .commerce-orders .commerce-item-identities:has(.commerce-add-product) .commerce-field {
+    display:contents;
+  }
+  .om .commerce-orders .commerce-item-identities:has(.commerce-add-product) .commerce-field > div {
+    justify-self:end;
+    text-align:right;
+  }
+  .om .commerce-orders .commerce-item-identities .commerce-product-dash {
+    margin-inline:3px;
   }
 }
