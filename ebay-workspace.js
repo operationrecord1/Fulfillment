@@ -14,6 +14,8 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
  container.innerHTML=`<div class="ebay-page-head"><div><span class="ebay-kicker">CONNECTED COMMERCE</span><h1><span class="ebay-page-name">${human(view)}</span></h1><p>${view==='orders'?'From sale to fulfillment. Every order, clearly organized.':'Your live catalog. Inventory, performance and product details.'}</p></div><div class="ebay-store-tools"><span class="ebay-store-pill"><i></i><span id="ebay-seller-name">Connected store</span></span><button class="ebay-resync" type="button">${icon}Resync store</button><a class="ebay-connect-link" href="#connect-ebay">Manage connection ↗</a></div></div><nav class="ebay-tabs" aria-label="eBay pages"><a href="#workspace/orders" ${view==='orders'?'aria-current="page"':''}>Orders</a><a href="#workspace/listings" ${view==='listings'?'aria-current="page"':''}>Listings</a></nav><p class="ebay-event-status" role="status"></p><div class="ebay-metrics" aria-label="Store summary"></div><section class="ebay-data-panel"><div class="ebay-toolbar"><div><h2>${view==='listings'?'Active listings':human(view)} <span class="ebay-count"></span></h2><p class="ebay-sync-time">Checking your store…</p></div><div class="ebay-filters"><input type="search" aria-label="Search eBay ${view}" placeholder="${view==='orders'?'Search order ID, product or buyer':'Search listing ID or product'}"><select aria-label="${view==='orders'?'Order':'Listing'} status"><option value="">All statuses</option>${(view==='listings'?['ACTIVE','ENDED','SCHEDULED','UNAVAILABLE']:['NOT_STARTED','IN_PROGRESS','FULFILLED','CANCELLED']).map(x=>`<option value="${x}" ${filter===x?'selected':''}>${human(x)}</option>`).join('')}</select></div></div><div class="ebay-notice" role="status" aria-live="polite"></div><div class="ebay-table-scroll"><table class="ebay-table">${view==='orders'?'<colgroup>'+[286,73,234,145,115,168,44.5,180,160,220,190,280,220].map(w=>'<col style="width:'+w+'px">').join('')+'</colgroup>':''}<thead><tr>${(view==='orders'?['Product','Quantity','Order ID','Price','Profit','Order Status','','Date','Platform','Item ID','Customer Name','Address','Tracking']:['Product','Item / Buy ID','Buy / Sell Price','Product Links','Expected Profit','Total Sold','Total Views','Total Impressions','Listed','Last Sale','Listing Status','Quantity']).map(x=>`<th scope="col">${x==='Product'?'<input type="checkbox" class="commerce-select-all" aria-label="Select all rows on this page"> ':''}<span class="commerce-header-label">${x}</span></th>`).join('')}</tr></thead><tbody></tbody></table><div class="ebay-empty" hidden></div></div><nav class="sheet-pagination commerce-pagination" aria-label="Commerce pages"></nav></section><p class="ebay-footnote">${view==='orders'?'eBay orders with matching Dashboard records · Buy information is shown only when recorded. Profit uses recorded earnings and costs; missing costs are not estimated.':'Active listings are shown by default. Ended listings are kept separately. Traffic metrics reflect eBay reporting availability.'}</p><dialog class="ebay-detail"><button class="ebay-close" aria-label="Close details">×</button><div class="ebay-detail-body"></div></dialog>`;
  const $=s=>container.querySelector(s),notice=$('.ebay-notice');
  const toolsFirst=window.matchMedia('(1025px <= width <= 1250px)');
+ const sharedDesktop=window.matchMedia('(1025px <= width <= 1440px)');
+ const insetDate=window.matchMedia('(1250px < width <= 1414px)');
  function syncOrderToolsColumn(){
   if(view!=='orders')return;
   const table=$('.ebay-table'),first=toolsFirst.matches;
@@ -24,13 +26,13 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
   }
  }
  if(view==='orders'){
-  toolsFirst.addEventListener('change',resizeOrderToolsColumn);
+  for(const breakpoint of [toolsFirst,sharedDesktop,insetDate])breakpoint.addEventListener('change',resizeOrderToolsColumn);
   syncOrderToolsColumn();
  }
  function resizeOrderToolsColumn(){syncOrderToolsColumn();sizeOrderColumns();}
  function sizeOrderColumns(){
   if(disposed||view!=='orders')return;
-  const table=$('.ebay-table'),compact=toolsFirst.matches,probe=document.createElement('div');
+  const table=$('.ebay-table'),compact=sharedDesktop.matches,probe=document.createElement('div');
   probe.style.cssText='position:absolute;visibility:hidden;white-space:nowrap;font-family:CommerceInter,Inter,sans-serif;font-size:13px;font-variant-numeric:tabular-nums;pointer-events:none';
   const samples=new Map();
   const sample=(text,weight,size=13)=>{
@@ -58,9 +60,9 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
   const width=element=>element.getBoundingClientRect().width;
   const id=width(idSample),money=Math.max(...priceSamples.map(width)),profit=width(profitSample),margin=width(marginSample);
   const profitColumn=compact?Math.max(profit,margin)+6:profit+margin+23;
-  const dateColumn=compact?151.5625:180;
+  const dateColumn=compact?151.5625+(insetDate.matches?15:0):180;
   probe.remove();
-  const widths=[286,73,8+30+5+24+5+id+10,30+4+money+(toolsFirst.matches?10:15),profitColumn,toolsFirst.matches?213:168,44.5,dateColumn,toolsFirst.matches?179:160,toolsFirst.matches?193.09375:220,toolsFirst.matches?196:190,toolsFirst.matches?286:280,toolsFirst.matches?208:220];table.querySelectorAll('col').forEach((col,i)=>col.style.width=widths[toolsFirst.matches&&(i===5||i===6)?11-i:i]+'px');table.style.width=table.style.minWidth=widths.reduce((a,b)=>a+b,0)+'px';container.style.setProperty('--order-price-left',(widths[0]+widths[1]+widths[2])+'px');container.style.setProperty('--order-profit-left',(widths[0]+widths[1]+widths[2]+widths[3])+'px');container.style.setProperty('--order-status-left',(widths[0]+widths[1]+widths[2]+widths[3]+widths[4])+'px');container.style.setProperty('--order-money-width',money+'px');container.style.setProperty('--order-profit-width',profit+'px');sizeScrollCanvas();}
+  const widths=[286,73,8+30+5+24+5+id+10,30+4+money+(compact?10:15),profitColumn,toolsFirst.matches?213:compact?184:168,44.5,dateColumn,compact?179:160,compact?193.09375:220,compact?196:190,compact?286:280,compact?208:220];table.querySelectorAll('col').forEach((col,i)=>col.style.width=widths[toolsFirst.matches&&(i===5||i===6)?11-i:i]+'px');table.style.width=table.style.minWidth=widths.reduce((a,b)=>a+b,0)+'px';container.style.setProperty('--order-price-left',(widths[0]+widths[1]+widths[2])+'px');container.style.setProperty('--order-profit-left',(widths[0]+widths[1]+widths[2]+widths[3])+'px');container.style.setProperty('--order-status-left',(widths[0]+widths[1]+widths[2]+widths[3]+widths[4])+'px');container.style.setProperty('--order-money-width',money+'px');container.style.setProperty('--order-profit-width',profit+'px');sizeScrollCanvas();}
  if(view==='orders')Promise.all(['400','500','600'].map(weight=>document.fonts.load(weight+' 13px CommerceInter'))).then(sizeOrderColumns);
 
  if(view==='orders'){$('.ebay-sync-time').classList.add('orders-sync-history');container.prepend($('.ebay-sync-time'));}
@@ -171,7 +173,7 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
    return '<tr>'+cells.map(c=>'<td>'+c+'</td>').join('')+`<td><button class="ebay-detail-button" data-row="${i}" aria-label="View ${view==='orders'?'order':'listing'} ${esc(row.id)}" title="View details and more">⋯</button></td></tr>`;
   }).join('');
   syncOrderToolsColumn();
-  if(view==='orders'&&toolsFirst.matches)sizeOrderColumns();
+  if(view==='orders'&&sharedDesktop.matches)sizeOrderColumns();
   body.querySelectorAll('img').forEach(img=>img.addEventListener('error',()=>{img.hidden=true;},{once:true}));}
   syncSelection();
   $('.ebay-empty').hidden=rows.length>0;$('.ebay-empty').textContent=query||filter?'No '+view+' match these filters.':'No imported '+view+' yet.';
@@ -207,6 +209,6 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
  $('.ebay-resync').onclick=async()=>{const b=$('.ebay-resync');b.disabled=true;try{const {error}=await client.rpc('ebay_resync_store',{target:storeId});if(error)throw error;notice.textContent='Resync started. Recent changes will be collected automatically; you can keep working.';load(true);}catch(e){notice.textContent='Could not start resync: '+e.message;}finally{setTimeout(()=>{if(!disposed)b.disabled=false;},60000);}};
  const refreshGate=window.CommerceRefresh.create({revision:async()=>{const r=await client.rpc('ebay_workspace_revision',{target:storeId});if(r.error)throw r.error;return r.data;},refresh:async()=>{const ok=await load(true);if(ok)overview?.refresh();return ok;}});
  load();timer=setInterval(()=>{if(!inflight&&!document.hidden&&!rowActions?.isOpen()&&!statusMenu?.popup&&!pager.popup&&!statusSaving&&!$('.ebay-detail').open&&!productDialog.open)refreshGate.tick();},15000);
- return {dispose(){toolsFirst.removeEventListener('change',resizeOrderToolsColumn);canvasResize.disconnect();pager.closePopup();document.removeEventListener('pointerdown',pagerOutside);container.removeEventListener('scroll',pagerScroll);refreshGate.dispose();rowActions?.dispose();closeStatus();document.removeEventListener('pointerdown',statusOutside);editor?.dispose();titleTooltip?.dispose();overview?.dispose();disposed=true;request++;clearInterval(timer);clearTimeout(debounce);container.remove();}};
+ return {dispose(){for(const breakpoint of [toolsFirst,sharedDesktop,insetDate])breakpoint.removeEventListener('change',resizeOrderToolsColumn);canvasResize.disconnect();pager.closePopup();document.removeEventListener('pointerdown',pagerOutside);container.removeEventListener('scroll',pagerScroll);refreshGate.dispose();rowActions?.dispose();closeStatus();document.removeEventListener('pointerdown',statusOutside);editor?.dispose();titleTooltip?.dispose();overview?.dispose();disposed=true;request++;clearInterval(timer);clearTimeout(debounce);container.remove();}};
 }};
 })();
