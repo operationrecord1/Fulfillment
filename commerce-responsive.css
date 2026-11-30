@@ -994,8 +994,8 @@
   }
   .om .commerce-orders .commerce-order-identities:has(.commerce-add-product) .commerce-field {display:contents}
   .om .commerce-orders .commerce-order-identities:has(.commerce-add-product) .commerce-field > div {
-    justify-self:start;
-    text-align:left;
+    justify-self:end;
+    text-align:right;
   }
   .om .commerce-orders .commerce-order-identities .commerce-add-product {
     display:inline-flex;
@@ -1009,14 +1009,20 @@
     padding-inline-end:1px;
   }
   .om .commerce-orders .commerce-order-identities .commerce-add-product > .commerce-id-separator {
-    display:inline-block;
-    width:8px;
+    display:inline-grid;
+    place-items:center;
+    font-size:0;
     margin-inline:2px;
-    color:transparent!important;
-    background:linear-gradient(var(--tablet-dash-color,#2678d9),var(--tablet-dash-color,#2678d9)) center / 100% 1.75px no-repeat;
+  }
+  .om .commerce-orders .commerce-order-identities .commerce-add-product > .commerce-id-separator::before {
+    content:"·" / "";
+    font-size:13px;
+    font-weight:700;
+    line-height:1;
+    color:var(--order-action-dot,#2678d9);
   }
   .om .commerce-orders .commerce-order-identities .commerce-add-product:is(:hover,:focus-visible) {
-    --tablet-dash-color:#174780;
+    --order-action-dot:#174780;
   }
   .om .commerce-orders :is(.commerce-item-identities,.commerce-order-identities) .commerce-field > span {
     justify-self:start;
@@ -1184,4 +1190,8 @@
     font-size:10px!important;
     white-space:nowrap;
   }
+}
+
+.om .commerce-orders .order-detail-date :is(.order-date-full,.order-date-compact) {
+  line-height:1.1!important;
 }
