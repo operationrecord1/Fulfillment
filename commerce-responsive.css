@@ -1511,3 +1511,10 @@
 @media (1250px < width <= 1414px) {
   .om .commerce-orders .ebay-table :is(th,td):nth-child(8):nth-child(n) {padding-inline-start:15px}
 }
+
+@media (1025px <= width <= 1440px) and (hover:hover) {
+  .om .commerce-orders .ebay-table tbody > tr:hover > td {
+    background-color:#fafbfc;
+    background-image:none;
+  }
+}
