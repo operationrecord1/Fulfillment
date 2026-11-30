@@ -125,9 +125,9 @@ body.focused-auth .auth-submit:focus-visible,body.focused-auth .password-toggle:
 <script src="platform-accounts.js?v=scoped-rename-1"></script>
 <script src="order-editor.js?v=accounts2"></script>
 <script src="order-product-page.js?v=2"></script>
-<script src="order-row-actions.js?v=orders-hover-insets-1"></script>
+<script src="order-row-actions.js?v=orders-selection-dash-1"></script>
 <script src="commerce-refresh.js?v=1"></script>
-<script src="ebay-workspace.js?v=orders-hover-insets-1"></script><link rel="stylesheet" href="sandbox-workspace.css?v=5"><script src="sandbox-rules.js?v=1"></script><script src="sandbox-live.js?v=8"></script>
+<script src="ebay-workspace.js?v=orders-selection-dash-1"></script><link rel="stylesheet" href="sandbox-workspace.css?v=5"><script src="sandbox-rules.js?v=1"></script><script src="sandbox-live.js?v=8"></script>
 <script src="sandbox-workspace.js?v=3"></script><script src="dashboard.js?v=scoped-rename-1"></script>
 <link rel="stylesheet" href="dashboard-cards.css?v=shared-overview-1">
 <link rel="stylesheet" href="workspace-pages.css?v=target-layout-111">
@@ -202,12 +202,13 @@ body.focused-auth .auth-submit:focus-visible,body.focused-auth .password-toggle:
   position:relative; display:inline-block; color:transparent!important;
 }
 .om .commerce-orders :is(.commerce-product-dash,.commerce-id-separator)::after {
-  content:"-"; position:absolute; top:50%; left:calc(50% + 1px); transform:translate(-50%,-50%);
-  font:400 26px/21px CommerceInter,Inter,sans-serif; color:#2678d9;
+  content:""; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  width:9px; height:2px; background:#2678d9;
 }
 .om .commerce-orders .commerce-add-product:is(:hover,:focus-visible) :is(.commerce-product-dash,.commerce-id-separator)::after {
-  color:#174780;
+  background:#174780;
 }
+.om .commerce-orders .commerce-product-dash::after {left:calc(50% + 2px)}
 </style>
 </head>
 <body>

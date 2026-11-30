@@ -8,7 +8,7 @@ if(note){popup.innerHTML='<form><label>Note<textarea aria-label="Internal Note" 
 }else{popup.innerHTML='<button type="button" role="menuitem">Edit Order</button><button type="button" role="menuitem" disabled title="Not available yet">Edit Product</button><button type="button" role="menuitem">Add Tracking</button>';popup.firstElementChild.onclick=()=>{close();onEdit(row);};popup.lastElementChild.onclick=()=>{close();onTracking(row);};}
 container.append(popup);position();(popup.querySelector('textarea')||popup.querySelector('button')).focus();}
 const customerOver=e=>{
- const customer=e.target.closest('.order-customer-lines > button');
+ const customer=e.target.closest('.order-customer-lines > span');
  if(customer){
   if(busy||anchor===customer||(popup&&!popup.classList.contains('order-customer-popup')))return;
   close();
@@ -24,7 +24,21 @@ const customerOver=e=>{
  }
 };
 const customerOut=e=>{if(popup?.classList.contains('order-customer-popup')&&anchor?.contains(e.target)&&!anchor.contains(e.relatedTarget))close();};
-const click=e=>{const b=e.target.closest('[data-note-order],[data-more-order]');if(b&&!busy){if(anchor===b){close();return;}open(b,b.hasAttribute('data-note-order'));}};
+const click=e=>{
+ const username=e.target.closest('.order-customer-username');
+ if(username&&e.detail>=2){
+  const text=username.firstChild, selection=window.getSelection();
+  if(text?.nodeType===Node.TEXT_NODE&&selection){
+   const value=text.textContent;
+   const inner=e.detail===2&&value.startsWith('(')&&value.endsWith(')');
+   const range=document.createRange();
+   range.setStart(text,inner?1:0);
+   range.setEnd(text,value.length-(inner?1:0));
+   selection.removeAllRanges();
+   selection.addRange(range);
+  }
+ }
+ const b=e.target.closest('[data-note-order],[data-more-order]');if(b&&!busy){if(anchor===b){close();return;}open(b,b.hasAttribute('data-note-order'));}};
 const tipPlacement=e=>{const b=e.target.closest('[data-note-tooltip]');if(b)b.dataset.tipPlacement=b.getBoundingClientRect().top<48?'bottom':'top';};
 const outside=e=>{if(popup&&!popup.contains(e.target)&&!anchor?.contains(e.target))close();};
 const key=e=>{if(!popup)return;if(e.key==='Escape'){e.preventDefault();const target=anchor;close();target?.focus();}if(popup.getAttribute('role')==='menu'&&['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();const items=Array.from(popup.querySelectorAll('button:not(:disabled)')),i=items.indexOf(document.activeElement);items[(i+(e.key==='ArrowDown'?1:items.length-1))%items.length]?.focus();}};
