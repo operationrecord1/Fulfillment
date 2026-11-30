@@ -516,38 +516,6 @@
 }
 
 @media (320px <= width < 700px) {
-  .om .commerce-orders {--compact-status-width:112px}
-  .om .commerce-orders .ebay-table tbody tr {
-    grid-template-columns:minmax(0,1fr) 78px var(--compact-status-width) 14px;
-    grid-template-rows:auto 24px 24px 28px;
-    gap:4px;
-  }
-  .om .commerce-orders .ebay-table tbody td:nth-child(3),
-  .om .commerce-orders .commerce-order-identities {display:contents!important}
-  .om .commerce-orders .commerce-order-identities .commerce-field,
-  .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field {
-    display:grid!important;
-    grid-template-columns:29px minmax(0,1fr);
-    align-items:center;
-    width:100%;
-    height:24px!important;
-    gap:3px;
-  }
-  .om .commerce-orders .commerce-order-identities .commerce-field:first-child {grid-area:2/1/3/3}
-  .om .commerce-orders .commerce-order-identities .commerce-field:last-child {grid-area:3/1/4/3}
-  .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field:first-child {grid-area:2/3/3/5}
-  .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field:last-child {grid-area:3/3/4/5}
-  .om .commerce-orders .ebay-table tbody td:nth-child(5) {grid-area:4/1/5/2;justify-self:start}
-  .om .commerce-orders .ebay-table tbody td:nth-child(8) {grid-area:4/2/5/3;justify-self:start}
-  .om .commerce-orders .ebay-table tbody td:nth-child(6) {grid-area:4/3/5/4;width:100%!important}
-  .om .commerce-orders .ebay-table tbody td:nth-child(7) {grid-area:4/4/5/5;justify-self:end}
-  .om .commerce-orders .commerce-status-edit {width:100%!important;max-width:100%!important;margin-inline:0}
-  .om .commerce-orders .commerce-status-edit .sheet-selected-value {flex:1 1 auto}
-  .om .commerce-orders .commerce-status-edit .sheet-selected-value > span {white-space:nowrap}
-  .om .commerce-orders .ebay-table-scroll {
-    width:calc(var(--commerce-visible-width) + 6px);
-    max-width:calc(var(--commerce-visible-width) + 6px);
-  }
   .om .commerce-orders .ebay-product > div {
     display:flex;
     flex-direction:column;
@@ -574,9 +542,6 @@
     user-select:text;
     -webkit-user-select:text;
   }
-}
-@media (320px <= width <= 360px) {
-  .om .commerce-orders {--compact-status-width:106px}
 }
 @media (600px < width < 700px) {
   .om .commerce-orders .ebay-product > div {min-height:72px}
