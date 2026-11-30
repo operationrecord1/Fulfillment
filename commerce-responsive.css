@@ -1276,7 +1276,7 @@
     line-height:20px!important;
   }
   .om .commerce-orders .commerce-profit .commerce-missing-amount {
-    vertical-align:baseline;
+    display:block;
     line-height:inherit;
   }
 }
