@@ -792,19 +792,22 @@
   .om .commerce-orders .commerce-item-identities .commerce-field:last-child {grid-area:3/1/4/2}
   .om .commerce-orders .commerce-item-identities .commerce-tablet-item-label {
     display:block;
+    font-size:13px!important;
+    line-height:18px!important;
     width:auto;
     text-align:center;
     white-space:nowrap;
     background:#f0f1f2;
   }
-  .om .commerce-orders .commerce-item-identities .commerce-field > div {text-align:right}
+  .om .commerce-orders .commerce-item-identities .commerce-field > div {text-align:left}
   .om .commerce-orders .commerce-item-identities :is(.commerce-brand-link,.commerce-add-product) {
     display:inline-flex;
     width:auto;
-    justify-content:flex-end;
+    justify-content:flex-start;
     align-items:center;
     font:inherit;
     white-space:nowrap;
   }
+  .om .commerce-orders .commerce-item-identities .commerce-add-product > span:last-child {font-weight:700}
   .om .commerce-orders .commerce-item-identities .commerce-product-dash {display:none}
 }
