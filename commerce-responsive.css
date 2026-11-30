@@ -870,9 +870,9 @@
   }
   .om .commerce-orders .commerce-item-identities .commerce-product-dash::after {
     content:"–";
-    position:static;
-    display:block;
-    width:auto;
+    position:absolute;
+    inset:0;
+    width:100%;
     height:auto;
     transform:none;
     background:none;
