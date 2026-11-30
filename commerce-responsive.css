@@ -994,8 +994,8 @@
   }
   .om .commerce-orders .commerce-order-identities:has(.commerce-add-product) .commerce-field {display:contents}
   .om .commerce-orders .commerce-order-identities:has(.commerce-add-product) .commerce-field > div {
-    justify-self:end;
-    text-align:right;
+    justify-self:start;
+    text-align:left;
   }
   .om .commerce-orders .commerce-order-identities .commerce-add-product {
     display:inline-flex;
@@ -1041,7 +1041,14 @@
   .om .commerce-orders .ebay-table tbody td:nth-child(8) {grid-area:3/4/4/5}
   .om .commerce-orders .order-detail-date::after {content:none!important}
   .om .commerce-orders .order-detail-date .order-date-full {display:none!important}
-  .om .commerce-orders .order-detail-date .order-date-compact {display:inline!important;user-select:text;-webkit-user-select:text}
+  .om .commerce-orders .order-detail-date .order-date-compact {
+    display:inline!important;
+    font:500 12px/20px CommerceInter,Inter,sans-serif;
+    font-variant-numeric:tabular-nums;
+    white-space:nowrap;
+    user-select:text;
+    -webkit-user-select:text;
+  }
   .om .commerce-orders .ebay-table tbody td:nth-child(6),
   .om .commerce-orders .ebay-table tbody td.order-platform-cell {
     grid-area:2/5/4/6;
