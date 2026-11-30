@@ -1275,6 +1275,9 @@
   .om .commerce-orders .ebay-table tbody td:nth-child(8) .order-date-compact {
     line-height:20px!important;
   }
+}
+
+@media (700px <= width <= 1024px) {
   .om .commerce-orders .commerce-profit .commerce-missing-amount {
     display:block;
     font:inherit!important;
