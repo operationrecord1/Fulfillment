@@ -1261,10 +1261,9 @@
   }
 }
 
-@media (width:799px) {
-  /* The missing-product subgrid places the SELL Item ID text 1.25px higher. */
-  .om .commerce-orders .ebay-table tbody tr:has(.commerce-item-identities .commerce-add-product) :is(.commerce-sell-amount,.order-date-compact) {
-    position:relative;
-    inset-block-start:-1.25px;
+@media (700px <= width <= 900px) {
+  .om .commerce-orders .commerce-item-identities:has(.commerce-add-product) {
+    grid-template-rows:subgrid!important;
+    row-gap:normal;
   }
 }
