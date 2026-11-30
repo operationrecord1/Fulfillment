@@ -726,3 +726,17 @@
     line-height:18px!important;
   }
 }
+
+@media (700px <= width < 768px) {
+  .om .commerce-orders .commerce-order-identities .commerce-add-product {
+    width:auto;
+    justify-content:flex-start;
+    gap:2px;
+  }
+  .om .commerce-orders .commerce-order-identities .commerce-add-product > .commerce-id-separator {
+    display:none;
+  }
+  .om .commerce-orders .commerce-order-identities .commerce-add-product > span:first-child {
+    font-size:12px;
+  }
+}
