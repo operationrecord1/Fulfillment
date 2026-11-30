@@ -581,3 +581,16 @@
 @media (600px < width < 700px) {
   .om .commerce-orders .ebay-product > div {min-height:72px}
 }
+
+.om .commerce-orders .order-date-compact {display:none}
+@media (320px <= width < 700px) {
+  .om .commerce-orders .order-detail-date::after {content:none}
+  .om .commerce-orders .order-date-full {display:none}
+  .om .commerce-orders .order-date-compact {
+    display:inline;
+    font:500 11px/16px CommerceInter,Inter,sans-serif;
+    white-space:nowrap;
+    user-select:text;
+    -webkit-user-select:text;
+  }
+}
