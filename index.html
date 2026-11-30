@@ -144,6 +144,11 @@ body.focused-auth .auth-submit:focus-visible,body.focused-auth .password-toggle:
 .om .commerce-orders .order-shipping-address:hover{color:#787b80!important}
 .om .commerce-orders .order-tracking-lines:hover,.om .commerce-orders .order-tracking-lines:hover>span,.om .commerce-orders .order-tracking-lines>span:hover{color:#787b80!important}
 </style>
+<style id="orders-date-platform-states">
+.om .commerce-orders .order-detail-date{color:#787b80!important}
+.om .commerce-orders .commerce-platform-edit:has(>span:empty){border-color:#989fa6;box-shadow:none}
+.om .commerce-orders .commerce-platform-edit:has(>span:not(:empty)){border-color:transparent;box-shadow:none}
+</style>
 </head>
 <body>
 <header><div class="wrap nav"><a class="brand" href="#" aria-label="Fulfilment home"><span class="mark">F</span>Fulfilment</a><nav class="links" aria-label="Main navigation"><a href="#workflow">How it works</a><a href="#workspace">Workspace</a><a href="#about">About</a></nav><div class="actions"><a class="btn" href="#sign-in">Sign In <span class="arrow">↗</span></a><a class="btn btn-secondary" href="#request-access">Request Access</a></div></div></header>
@@ -529,7 +534,7 @@ body.info-open .info-view{display:block}
 .om .commerce-orders .ebay-table td:nth-child(n+8) .commerce-brand-link{text-decoration:none;transition:color .18s}
 .om .commerce-orders .ebay-table td:nth-child(n+8) :is(.commerce-brand-link,.commerce-add-product):is(:hover,:focus-visible){color:#253746;background:transparent;text-decoration:none}
 .om .commerce-orders .ebay-table td:nth-child(n+8) .commerce-add-product{color:rgb(38,120,217)}
-.om .commerce-orders :is(.order-detail-date,.order-customer-name,.order-shipping-address):hover{color:#253746}
+.om .commerce-orders :is(.order-customer-name,.order-shipping-address):hover{color:#253746}
 .om .commerce-orders .ebay-table td:nth-child(13):hover{color:#253746}
 
 /* Listings share the Orders typography and selection language. */
