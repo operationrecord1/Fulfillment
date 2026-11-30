@@ -1151,3 +1151,21 @@
   .om .commerce-orders .status-choice-menu button[role="option"],
   .om .commerce-orders .status-choice-menu button[role="option"] > .sheet-chip {font-weight:600!important}
 }
+
+@media (240px <= width <= 1024px) {
+  .om .commerce-orders .ebay-table tbody .commerce-field > [data-orders-side-label] {
+    position:relative;
+  }
+  .om .commerce-orders .ebay-table tbody .commerce-field > [data-orders-side-label]::before {
+    content:attr(data-orders-side-label) / "";
+    visibility:hidden;
+  }
+  .om .commerce-orders .ebay-table tbody td .commerce-field > [data-orders-side-label] > span {
+    position:absolute;
+    inset:0;
+    display:grid;
+    place-items:center;
+    font-size:calc(1em - 1px)!important;
+    line-height:inherit!important;
+  }
+}
