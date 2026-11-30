@@ -819,14 +819,8 @@
     color:inherit!important;
   }
   .om .commerce-orders .commerce-item-identities .commerce-product-dash::after {content:none}
-  .om .commerce-orders .commerce-item-identities .commerce-brand-link,
-  .om .commerce-orders .commerce-item-identities .commerce-add-product {
+  .om .commerce-orders .commerce-item-identities .commerce-add-product,
+  .om .commerce-orders .commerce-item-identities .commerce-brand-link:has(.commerce-platform-logo[alt="Amazon"]) {
     vertical-align:middle;
-  }
-  .om .commerce-orders .commerce-item-identities .commerce-platform-logo[alt="eBay"] {
-    width:32px;
-    height:24px;
-    opacity:1;
-    filter:none;
   }
 }
