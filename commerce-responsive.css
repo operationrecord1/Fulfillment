@@ -881,6 +881,6 @@
 
 @media (700px <= width <= 900px) and (hover:hover) {
   .om .commerce-orders .ebay-table :is(.commerce-status-edit,.commerce-platform-edit):hover {
-    border:1px solid #78848f;
+    border:1px solid #78848f!important;
   }
 }
