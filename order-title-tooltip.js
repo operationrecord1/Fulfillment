@@ -15,7 +15,7 @@ window.OrderTitleTooltip={mount(container){
  function hide(){cancel();active?.removeAttribute('aria-describedby');active=null;tip.hidden=true;bridge.hidden=true;}
  function show(el){if(window.matchMedia("(240px <= width <= 1024px)").matches)return;cancel();if(active!==el)active?.removeAttribute('aria-describedby');active=el;titleText.textContent=el.dataset.fullTitle;tip.hidden=false;el.setAttribute('aria-describedby',tip.id);const r=el.getBoundingClientRect();
  tip.style.width='';
- if(window.matchMedia('(1025px <= width < 1200px)').matches){
+ if(window.matchMedia('(1025px <= width <= 1300px)').matches){
   const base=tip.offsetWidth,center=r.left+r.width/2;
   let low=base,high=Math.max(base,Math.floor(2*Math.min(center-8,innerWidth-center-8)));
   const fits=()=>titleText.scrollHeight<=titleText.clientHeight;

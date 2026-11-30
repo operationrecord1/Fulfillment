@@ -1,6 +1,6 @@
 (function(){'use strict';
 window.OrderRowActions={mount({container,client,storeId,getRow,onSave,onEdit,onProduct,onTracking}){
-const tabletOrderMenu=window.matchMedia('(901px <= width < 1200px)');
+const tabletOrderMenu=window.matchMedia('(901px <= width <= 1300px)');
 const menuIcon=path=>'<svg class="order-menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="'+path+'"/></svg>';
 const orderIcon=menuIcon('M8 5H6v15h12v-5M9 4h6v3H9zM9 11h4M9 15h2m4 1 5-5-2-2-5 5-.5 2.5z');
 const productIcon=menuIcon('m3 7 9-4 9 4-9 4-9-4v10l9 4 3-1m-3 1V11m6.5 8.5 3-3-2-2-3 3-.5 2.5z');
