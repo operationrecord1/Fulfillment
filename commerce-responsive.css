@@ -1261,12 +1261,18 @@
   }
 }
 
-@media (700px <= width <= 900px) {
+@media (700px <= width <= 1024px) {
   .om .commerce-orders .ebay-table tbody tr {
     --orders-detail-row-gap:5px;
     row-gap:var(--orders-detail-row-gap);
   }
-  .om .commerce-orders .commerce-item-identities:has(.commerce-add-product) {
+  .om .commerce-orders :is(.commerce-item-identities,.commerce-order-identities):has(.commerce-add-product) {
     row-gap:var(--orders-detail-row-gap)!important;
+  }
+}
+
+@media (900px < width <= 1024px) {
+  .om .commerce-orders .ebay-table tbody td:nth-child(8) .order-date-compact {
+    line-height:20px!important;
   }
 }
