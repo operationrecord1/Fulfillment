@@ -393,3 +393,51 @@
 .om .commerce-orders .commerce-platform-edit{border:1px solid #b8bec5;min-height:30px;box-sizing:border-box}.om .commerce-orders .commerce-platform-edit:hover{border-color:#78848f}.om .commerce-orders .commerce-platform-edit:focus-visible{outline:2px solid #4285f4;outline-offset:2px}
 
 .om .commerce-orders .ebay-table thead th:nth-child(9){text-align:center;padding-left:12px;padding-right:12px}.om .commerce-orders .ebay-table thead th:nth-child(9) .commerce-header-label{display:block;width:100%;text-align:center}
+
+/* Orders cards for viewport widths from 240px up to 320px. */
+@media (240px <= width < 320px) {
+  .om .commerce-orders .ebay-table tbody tr {
+    grid-template-columns:minmax(0,1fr) minmax(0,128px) 24px;
+    grid-template-rows:auto 24px 24px;
+    gap:4px 5px;
+  }
+  .om .commerce-orders .ebay-table tbody td:not(:is(:first-child,:nth-child(4),:nth-child(6),:nth-child(7))) {
+    display:none!important;
+  }
+  .om .commerce-orders .ebay-table tbody td:nth-child(6) {
+    grid-area:2/2/4/3;
+    width:100%!important;
+    min-width:0;
+  }
+  .om .commerce-orders .ebay-table tbody td:nth-child(7) {
+    grid-area:2/3/4/4;
+    justify-self:center;
+  }
+  .om .commerce-orders .commerce-status-edit {
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    margin-inline:0;
+    transition:none;
+  }
+  .om .commerce-orders .commerce-status-edit .sheet-selected-value {
+    flex:1 1 auto;
+  }
+  .om .commerce-orders .commerce-status-edit .sheet-selected-value > span,
+  .om .commerce-orders .status-choice-menu button > .sheet-chip {
+    white-space:nowrap;
+    overflow-wrap:normal;
+    word-break:normal;
+  }
+  .om .commerce-orders .commerce-status-edit:hover {
+    border-color:transparent;
+  }
+  .om .commerce-orders .status-choice-menu button:hover:not(:focus-visible) {
+    background:transparent;
+  }
+  .om .commerce-orders .order-row-tools [data-note-tooltip]::before,
+  .om .commerce-orders .order-row-tools [data-note-tooltip]::after,
+  .om .commerce-orders .order-row-tools .note-tooltip-arrow,
+  body .order-title-tooltip,
+  body .order-title-hover-bridge {display:none}
+}
