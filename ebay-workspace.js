@@ -104,18 +104,20 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
  let statusMenu=null,statusSaving=false;
  function positionOrderDropdown(adapter,anchor){
   const pop=adapter.popup;if(!pop)return;adapter.popupPositionCleanup?.();pop.classList.add('commerce-choice-menu');
-  const viewport=window.visualViewport;let naturalWidth=0,frame=0,closed=false;
+  const viewport=window.visualViewport;let naturalWidth=0,frame=0,resizeFrame=0,settlingResize=false,closed=false;
   const measure=()=>{
    pop.classList.add('commerce-choice-measure');
    const width=Math.ceil(pop.getBoundingClientRect().width);
    pop.classList.remove('commerce-choice-measure');
    return width;
   };
-  const position=()=>{
+  const position=(dismissOffscreen=false)=>{
    if(closed||adapter.popup!==pop)return;
    if(!anchor.isConnected||!anchor.getClientRects().length){adapter.closePopup();return;}
    const a=anchor.getBoundingClientRect(),leftEdge=viewport?.offsetLeft||0,rightEdge=leftEdge+(viewport?.width||document.documentElement.clientWidth),topLimit=Math.max(70,(viewport?.offsetTop||0)+8),bottomLimit=(viewport?.offsetTop||0)+(viewport?.height||innerHeight)-8;
-   if(bottomLimit<=topLimit||a.width<=0||a.height<=0||a.bottom<topLimit||a.top>bottomLimit||a.right<=leftEdge||a.left>=rightEdge){adapter.closePopup();return;}
+   if(a.width<=0||a.height<=0){adapter.closePopup();return;}
+   if(bottomLimit<=topLimit)return;
+   if(dismissOffscreen&&(a.bottom<topLimit||a.top>bottomLimit||a.right<=leftEdge||a.left>=rightEdge)){adapter.closePopup();return;}
    if(!naturalWidth)naturalWidth=measure();
    const cap=Math.max(1,rightEdge-leftEdge-16),appearance=getComputedStyle(pop),borderX=(parseFloat(appearance.borderLeftWidth)||0)+(parseFloat(appearance.borderRightWidth)||0),borderY=(parseFloat(appearance.borderTopWidth)||0)+(parseFloat(appearance.borderBottomWidth)||0);
    const scrollTop=pop.scrollTop;let width=Math.min(cap,Math.max(a.width,naturalWidth));pop.style.width=width+'px';pop.style.maxWidth=cap+'px';pop.style.maxHeight='none';
@@ -127,8 +129,16 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
    pop.style.top=Math.max(topLimit,Math.min(down?a.bottom+4:a.top-pop.offsetHeight-4,bottomLimit-pop.offsetHeight))+'px';
    pop.scrollTop=scrollTop;
   };
-  const schedule=()=>{if(!closed&&!frame)frame=requestAnimationFrame(()=>{frame=0;position();});},resize=()=>{naturalWidth=0;schedule();},scroll=e=>{if(e.target===pop||(e.target?.nodeType&&pop.contains(e.target)))return;schedule();};
-  adapter.popupPositionCleanup=()=>{closed=true;if(frame)cancelAnimationFrame(frame);pop.removeEventListener('input',schedule);window.removeEventListener('scroll',scroll,true);window.removeEventListener('resize',resize);viewport?.removeEventListener('scroll',scroll);viewport?.removeEventListener('resize',resize);};
+  const schedule=()=>{if(!closed&&!frame)frame=requestAnimationFrame(()=>{frame=0;position();});};
+  const resize=()=>{
+   naturalWidth=0;settlingResize=true;schedule();cancelAnimationFrame(resizeFrame);
+   resizeFrame=requestAnimationFrame(()=>{resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;settlingResize=false;position();});});
+  };
+  const scroll=e=>{
+   if(e.target===pop||(e.target?.nodeType&&pop.contains(e.target)))return;
+   if(!closed&&!frame)frame=requestAnimationFrame(()=>{frame=0;position(!settlingResize);});
+  };
+  adapter.popupPositionCleanup=()=>{closed=true;if(frame)cancelAnimationFrame(frame);cancelAnimationFrame(resizeFrame);pop.removeEventListener('input',schedule);window.removeEventListener('scroll',scroll,true);window.removeEventListener('resize',resize);viewport?.removeEventListener('scroll',scroll);viewport?.removeEventListener('resize',resize);};
   pop.addEventListener('input',schedule);window.addEventListener('scroll',scroll,true);window.addEventListener('resize',resize);viewport?.addEventListener('scroll',scroll);viewport?.addEventListener('resize',resize);
   position();if(document.fonts?.status==='loading')document.fonts.ready.then(()=>{if(!closed)resize();});
  }
