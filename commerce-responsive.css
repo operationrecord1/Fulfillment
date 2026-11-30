@@ -1039,6 +1039,18 @@
   .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field:last-child {grid-area:3/3/4/4}
   .om .commerce-orders .ebay-table tbody td:nth-child(5) {grid-area:2/4/3/5}
   .om .commerce-orders .ebay-table tbody td:nth-child(8) {grid-area:3/4/4/5}
+  .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field {
+    align-self:center;
+    margin-block:0;
+  }
+  .om .commerce-orders .ebay-table tbody :is(td:nth-child(5),td:nth-child(8)) {
+    align-self:center;
+    margin-block:0;
+  }
+  .om .commerce-orders .order-detail-date {
+    display:block;
+    font:500 12px/20px CommerceInter,Inter,sans-serif;
+  }
   .om .commerce-orders .order-detail-date::after {content:none!important}
   .om .commerce-orders .order-detail-date .order-date-full {display:none!important}
   .om .commerce-orders .order-detail-date .order-date-compact {
