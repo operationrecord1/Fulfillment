@@ -1421,7 +1421,7 @@
     column-gap:15px;
   }
   .om .commerce-orders .commerce-order-identities .commerce-add-product[data-edit-order] > span:first-child::after {
-    inset:0 auto 0 calc(100% + 2px);
+    inset:0 auto 0 calc(100% + 3.5px);
     width:8px;
     height:auto;
     background:linear-gradient(#2678d9,#2678d9) center / 100% 1.75px no-repeat;
