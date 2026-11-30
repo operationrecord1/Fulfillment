@@ -5,7 +5,7 @@ window.OrderTitleTooltip={mount(container){
  let active=null,timer=null,expanded=null;
  const compact=window.matchMedia("(240px <= width < 320px)");
  const selectCompact=e=>{
-  if(e.detail!==3||!window.matchMedia("(240px <= width < 768px)").matches)return;
+  if(e.detail!==3||!window.matchMedia("(240px <= width <= 900px)").matches)return;
   const target=e.target.closest(".commerce-title,.commerce-title-item-id");
   if(!target)return;
   if(compact.matches&&target.matches(".commerce-title")){expanded?.classList.remove("is-expanded");target.classList.add("is-expanded");expanded=target;}
