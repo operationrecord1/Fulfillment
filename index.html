@@ -142,12 +142,18 @@ body.focused-auth .auth-submit:focus-visible,body.focused-auth .password-toggle:
 <style id="order-contact-static-hover">
 .om .commerce-orders .order-customer-lines>span:hover{color:#787b80!important}
 .om .commerce-orders .order-shipping-address:hover{color:#787b80!important}
-.om .commerce-orders .order-tracking-lines:hover,.om .commerce-orders .order-tracking-lines:hover>span,.om .commerce-orders .order-tracking-lines>span:hover{color:#787b80!important}
+.om .commerce-orders .order-tracking-lines{color:#787b80}
 </style>
 <style id="orders-date-platform-states">
 .om .commerce-orders .order-detail-date{color:#787b80!important}
 .om .commerce-orders .commerce-platform-edit:has(>span:empty){border-color:#989fa6;box-shadow:none}
 .om .commerce-orders .commerce-platform-edit:has(>span:not(:empty)){border-color:transparent;box-shadow:none}
+</style>
+<style id="orders-soft-white-hover">
+.om .commerce-orders .ebay-table tbody > tr:hover > td {
+  background-color: #fafbfc;
+  background-image: none;
+}
 </style>
 </head>
 <body>
@@ -535,7 +541,7 @@ body.info-open .info-view{display:block}
 .om .commerce-orders .ebay-table td:nth-child(n+8) :is(.commerce-brand-link,.commerce-add-product):is(:hover,:focus-visible){color:#253746;background:transparent;text-decoration:none}
 .om .commerce-orders .ebay-table td:nth-child(n+8) .commerce-add-product{color:rgb(38,120,217)}
 .om .commerce-orders :is(.order-customer-name,.order-shipping-address):hover{color:#253746}
-.om .commerce-orders .ebay-table td:nth-child(13):hover{color:#253746}
+
 
 /* Listings share the Orders typography and selection language. */
 .om .commerce-listings .ebay-table{width:2110px;min-width:2110px;table-layout:fixed;font-family:CommerceInter,Inter,sans-serif}
