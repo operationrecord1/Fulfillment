@@ -1001,7 +1001,7 @@
     contain:inline-size;
     justify-self:stretch;
     display:flex;
-    justify-content:flex-end;
+    justify-content:flex-start;
   }
   .om .commerce-orders .commerce-order-identities .commerce-add-product {
     display:inline-flex;
@@ -1287,7 +1287,7 @@
 @media (901px <= width <= 1024px) {
   .om .commerce-orders .commerce-order-identities .commerce-add-product[data-edit-order] {
     column-gap:15px;
-    letter-spacing:-.8px;
+    letter-spacing:normal;
   }
   .om .commerce-orders .commerce-order-identities .commerce-add-product[data-edit-order] > span:first-child::after {
     inset-inline-start:calc(100% + 2px);
