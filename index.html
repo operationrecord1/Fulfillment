@@ -191,20 +191,21 @@ body.focused-auth .auth-submit:focus-visible,body.focused-auth .password-toggle:
 <style>
 .om .commerce-orders .order-customer-lines > :is(button, span) {color:#787b80!important}
 .order-customer-popup {pointer-events:none}
+.om .commerce-orders .commerce-platform-options [role=listbox] {padding-inline:0}
 .om .commerce-orders .commerce-platform-options [role=listbox] > button {
   width:100%; margin-inline:0; padding-inline:6px;
 }
 .om .commerce-orders .commerce-platform-options.commerce-choice-measure [role=listbox] > button {
   width:max-content;
 }
-.om .commerce-orders .commerce-product-dash {
-  position:relative; display:inline-block; color:transparent;
+.om .commerce-orders :is(.commerce-product-dash,.commerce-id-separator) {
+  position:relative; display:inline-block; color:transparent!important;
 }
-.om .commerce-orders .commerce-product-dash::after {
-  content:"-"; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+.om .commerce-orders :is(.commerce-product-dash,.commerce-id-separator)::after {
+  content:"-"; position:absolute; top:50%; left:calc(50% + 1px); transform:translate(-50%,-50%);
   font:400 26px/21px CommerceInter,Inter,sans-serif; color:#2678d9;
 }
-.om .commerce-orders .commerce-add-product:is(:hover,:focus-visible) .commerce-product-dash::after {
+.om .commerce-orders .commerce-add-product:is(:hover,:focus-visible) :is(.commerce-product-dash,.commerce-id-separator)::after {
   color:#174780;
 }
 </style>
