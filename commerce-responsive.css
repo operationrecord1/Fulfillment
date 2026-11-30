@@ -455,7 +455,7 @@
   .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field {
     grid-template-columns:30px minmax(0,1fr);
     height:24px!important;
-    align-items:center;
+    align-items:baseline;
     gap:3px;
   }
   .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field > :is(span,div) {
