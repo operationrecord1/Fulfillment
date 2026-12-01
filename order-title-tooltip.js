@@ -18,7 +18,7 @@ window.OrderTitleTooltip={mount(container){
  delete tip.dataset.unclipped;
  const center=r.left+r.width/2;
  let minLeft=8;
- if(window.matchMedia('(1025px <= width <= 1440px)').matches){
+ if(window.matchMedia('(1025px <= width <= 2560px)').matches){
   const image=el.closest('.ebay-product')?.querySelector('.commerce-image,.ebay-image-empty');
   if(image)minLeft=Math.max(8,Math.ceil(image.getBoundingClientRect().left));
   const maxWidth=Math.max(1,Math.floor(innerWidth-8-minLeft));

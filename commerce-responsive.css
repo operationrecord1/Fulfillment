@@ -1574,7 +1574,7 @@
   .om .commerce-orders .commerce-title {font-size:clamp(11px,calc(5px + 1.875vw),14px)}
 }
 
-@media (1025px <= width <= 1440px) {
+@media (1025px <= width <= 2560px) {
   .om .commerce-orders .commerce-title {
     display:block;
     max-height:2lh;
@@ -1596,4 +1596,8 @@
     -webkit-line-clamp:unset;
   }
   .order-title-tooltip[data-unclipped] .order-title-tooltip-text {max-height:none}
+}
+
+@media (1441px <= width <= 2560px) {
+  .order-title-tooltip-text {max-height:3lh}
 }
