@@ -1540,6 +1540,7 @@
   background:
     linear-gradient(#edf0f3 0 0) 84px 18px / 46% 8px no-repeat,
     linear-gradient(#edf0f3 0 0) 84px 33px / 31% 8px no-repeat,
+    linear-gradient(#edf0f3 0 0) 84px 49px / 72px 6px no-repeat,
     #fff;
 }
 
@@ -1624,3 +1625,10 @@
 .om .commerce-orders .commerce-order-thumbnail:is([data-thumbnail-state="missing"],[data-thumbnail-state="failed"]) > .commerce-thumbnail-fallback {
   display:block;
 }
+
+.om .commerce-orders .commerce-title-item-id,
+.om .commerce-orders .commerce-title-item-id > span {
+  font-size:12px;
+  line-height:16px;
+}
+.om .commerce-orders .commerce-title-item-id-unavailable {color:#6b7280}
