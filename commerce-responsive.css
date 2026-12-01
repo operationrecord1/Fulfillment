@@ -1601,3 +1601,26 @@
 @media (1441px <= width <= 2560px) {
   .order-title-tooltip-text {max-height:3lh}
 }
+
+.om .commerce-orders .commerce-order-thumbnail {
+  position:relative;
+  padding:0;
+  overflow:hidden;
+}
+.om .commerce-orders .commerce-order-thumbnail[data-thumbnail-state="loading"] {
+  background:#edf0f3;
+  border-radius:8px;
+}
+.om .commerce-orders .commerce-order-thumbnail:not([data-thumbnail-state="ready"]) > img {
+  visibility:hidden;
+}
+.om .commerce-orders .commerce-thumbnail-fallback {
+  position:absolute;
+  inset:0;
+  display:none;
+  background:#f3f4f6 url("assets/orders-image-unavailable.svg") center / contain no-repeat;
+  border-radius:8px;
+}
+.om .commerce-orders .commerce-order-thumbnail:is([data-thumbnail-state="missing"],[data-thumbnail-state="failed"]) > .commerce-thumbnail-fallback {
+  display:block;
+}

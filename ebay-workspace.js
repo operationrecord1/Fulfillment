@@ -162,7 +162,33 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
  const field=(label,value)=>'<div class="commerce-field"><span'+(/^(BUY|SELL)$/.test(label)?' data-orders-side-label="'+label+'"':'')+'>'+(/^(BUY|SELL)$/.test(label)?'<span>'+esc(label)+'</span>':esc(label))+'</span><div>'+value+'</div></div>';
  const list=(items,empty='Not recorded')=>items?.length?items.map(esc).join('<br>'):muted(empty);
  const amount=(value,currency='USD')=>value===null?'<span class="commerce-unlinked commerce-missing-amount">-</span>':esc(formatAmount({value,currency}));
- function product(row){const d=row.data,l=view==='orders'?d.lineItems?.[0]:null,title=l?.title?.trim()||(view==='listings'?d.listing?.sellerProduct?.title||'Untitled product':''),image=safeImage(row.image),id=l?.legacyItemId||row.id;return '<div class="ebay-product"><input type="checkbox" class="commerce-select-row" data-select-id="'+esc(row.id)+'" aria-label="Select '+(view==='orders'?'order ':'listing ')+esc(row.id)+'" '+(isSelected(row.id)?'checked':'')+'>'+(image?(view==='orders'?'<button type="button" class="commerce-image" data-edit-order="'+esc(row.id)+'" aria-label="Edit order '+esc(row.id)+'">':'<a class="commerce-image" href="https://www.ebay.com/itm/'+encodeURIComponent(id)+'" target="_blank" rel="noopener noreferrer">')+'<img loading="lazy" decoding="async" src="'+esc(image)+'" alt="'+esc(title)+'">'+(view==='orders'?'</button>':'</a>'):'<span class="ebay-image-empty" aria-label="Image unavailable">▧</span>')+'<div>'+(view==='orders'?'<button class="commerce-title" data-full-title="'+esc(title)+'"'+(title?' aria-label="'+esc(title)+'"':'')+'>'+(title?title.split(/\s+/u).map(word=>'<span class="commerce-title-word">'+esc(word)+'</span>').join(' ')+'<span class="commerce-title-ellipsis" hidden>...</span>':'<span class="commerce-title-unavailable">Title unavailable</span>')+'</button><span class="commerce-title-item-id"><span>'+esc(l?.legacyItemId||'—')+'</span></span>':'<span class="commerce-title">'+esc(title)+'</span>')+'<small>eBay · '+esc(d.buyer?.username||d.listing?.marketplace||'Connected store')+'</small>'+(view==='orders'&&d.lineItems?.length>1?'<small class="commerce-multi">'+d.lineItems.length+' items · View all in details</small>':'')+(view==='orders'?'<button type="button" class="commerce-mobile-details" data-edit-order="'+esc(row.id)+'">View Details</button>':'')+'</div></div>';}
+ const failedOrderImages=new Set();
+ function orderThumbnail(row,image){
+  const state=!image?'missing':failedOrderImages.has(image)?'failed':'loading';
+  const unavailable='<span class="commerce-thumbnail-fallback" role="img" aria-label="Image unavailable"></span>';
+  if(!image)return '<span class="ebay-image-empty commerce-order-thumbnail" data-thumbnail-state="missing">'+unavailable+'</span>';
+  return '<button type="button" class="commerce-image commerce-order-thumbnail" data-thumbnail-state="'+state+'" data-edit-order="'+esc(row.id)+'" aria-label="Edit order '+esc(row.id)+(state==='failed'?', image unavailable':'')+'">'+
+   (state==='failed'?'':'<img loading="lazy" decoding="async" src="'+esc(image)+'" alt="">')+unavailable+'</button>';
+ }
+ function monitorOrderThumbnail(image){
+  const frame=image.closest('.commerce-order-thumbnail');
+  const source=image.getAttribute('src');
+  const label=frame.getAttribute('aria-label');
+  const settle=()=>{
+   if(!image.complete)return;
+   const ready=image.naturalWidth>0;
+   frame.dataset.thumbnailState=ready?'ready':'failed';
+   frame.setAttribute('aria-label',ready?label:label+', image unavailable');
+   if(ready)failedOrderImages.delete(source);
+   else failedOrderImages.add(source);
+   image.removeEventListener('load',settle);
+   image.removeEventListener('error',settle);
+  };
+  image.addEventListener('load',settle);
+  image.addEventListener('error',settle);
+  settle();
+ }
+ function product(row){const d=row.data,l=view==='orders'?d.lineItems?.[0]:null,title=l?.title?.trim()||(view==='listings'?d.listing?.sellerProduct?.title||'Untitled product':''),image=safeImage(row.image),id=l?.legacyItemId||row.id;return '<div class="ebay-product"><input type="checkbox" class="commerce-select-row" data-select-id="'+esc(row.id)+'" aria-label="Select '+(view==='orders'?'order ':'listing ')+esc(row.id)+'" '+(isSelected(row.id)?'checked':'')+'>'+(view==='orders'?orderThumbnail(row,image):image?'<a class="commerce-image" href="https://www.ebay.com/itm/'+encodeURIComponent(id)+'" target="_blank" rel="noopener noreferrer">'+'<img loading="lazy" decoding="async" src="'+esc(image)+'" alt="'+esc(title)+'">'+'</a>':'<span class="ebay-image-empty" aria-label="Image unavailable">▧</span>')+'<div>'+(view==='orders'?'<button class="commerce-title" data-full-title="'+esc(title)+'"'+(title?' aria-label="'+esc(title)+'"':'')+'>'+(title?title.split(/\s+/u).map(word=>'<span class="commerce-title-word">'+esc(word)+'</span>').join(' ')+'<span class="commerce-title-ellipsis" hidden>...</span>':'<span class="commerce-title-unavailable">Title unavailable</span>')+'</button><span class="commerce-title-item-id"><span>'+esc(l?.legacyItemId||'—')+'</span></span>':'<span class="commerce-title">'+esc(title)+'</span>')+'<small>eBay · '+esc(d.buyer?.username||d.listing?.marketplace||'Connected store')+'</small>'+(view==='orders'&&d.lineItems?.length>1?'<small class="commerce-multi">'+d.lineItems.length+' items · View all in details</small>':'')+(view==='orders'?'<button type="button" class="commerce-mobile-details" data-edit-order="'+esc(row.id)+'">View Details</button>':'')+'</div></div>';}
  const brandLink=(text,url,brand)=>P.url(url)?'<a class="commerce-link commerce-brand-link" href="'+esc(P.url(url))+'" target="_blank" rel="noopener noreferrer">'+(brand?'<img class="commerce-platform-logo" src="assets/'+brand+'-commerce.svg'+(brand==='ebay'?'?v=ash-balanced':'')+'" alt="'+(brand==='amazon'?'Amazon':'eBay')+'">':'')+esc(text)+'</a>':esc(text);
  function itemIdentities(row,model){const ids=view==='orders'?[...new Set(model.items.map(x=>x.legacyItemId).filter(Boolean))]:[row.id];const buy=ids.map(id=>{const asin=P.amazonAsin(row.edit?.data?.buy_url)||supplierLinks[id];return asin?brandLink(asin,'https://www.amazon.com/dp/'+asin,'amazon'):'<button class="commerce-add-product" data-product="'+esc(id)+'"><span>N/A <span class="commerce-product-dash">-</span> </span><span>Add Product</span></button>';}).join('<br>')||muted('N/A');const itemField=(label,value)=>'<div class="commerce-field"><span class="commerce-item-side">'+label+'</span><span class="commerce-tablet-item-label" data-orders-side-label="Item ID"><span>Item ID</span></span><div>'+value+'</div></div>';return '<div class="commerce-identities commerce-item-identities">'+itemField('BUY',buy)+itemField('SELL',ids.map(id=>brandLink(id,'https://www.ebay.com/itm/'+encodeURIComponent(id),'ebay')).join('<br>'))+'</div>';}
  function identities(row,model){const purchase=model?.purchase||[],buy=purchase.length?purchase.map(value=>{const parsed=window.OrderCore.link(value,'purchase_id');const url=parsed.url||(/^\d{3}-\d{7}-\d{7}$/.test(parsed.text)?'https://www.amazon.com/your-orders/order-details?orderID='+encodeURIComponent(parsed.text):'');if(!url)return '<span class="commerce-link commerce-brand-link commerce-buy-text">'+(/^(?:fba\s+order)$/i.test(parsed.text.trim())?'<img class="commerce-platform-logo" src="assets/amazon-commerce.svg" alt="Amazon">':'<span class="commerce-platform-logo" aria-hidden="true"></span>')+esc(parsed.text)+'</span>';return brandLink(parsed.text,url,/^\d{3}-\d{7}-\d{7}$/.test(parsed.text)?'amazon':null);}).join('<br>'):'<button class="commerce-add-product" data-edit-order="'+esc(row.id)+'"><span>N/A</span><span>Add <span class="commerce-order-article">an </span>Order ID</span></button>';return '<div class="commerce-identities commerce-order-identities">'+field('BUY',buy)+field('SELL',view==='orders'?brandLink(row.id,'https://www.ebay.com/mesh/ord/details?mode=SH&orderid='+encodeURIComponent(row.id)+'&source=Orders','ebay'):brandLink(row.id,'https://www.ebay.com/itm/'+encodeURIComponent(row.id),'ebay'))+'</div>';}
@@ -249,7 +275,10 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
   syncOrderColumnOrder();
   if(view==='orders'&&sharedDesktop.matches)sizeOrderColumns();
   scheduleOrderTitles();
-  body.querySelectorAll('img').forEach(img=>img.addEventListener('error',()=>{img.hidden=true;},{once:true}));}
+  body.querySelectorAll('img').forEach(img=>{
+   if(img.closest('.commerce-order-thumbnail'))monitorOrderThumbnail(img);
+   else img.addEventListener('error',()=>{img.hidden=true;},{once:true});
+  });}
   syncSelection();
   $('.ebay-empty').hidden=rows.length>0;$('.ebay-empty').textContent=query||filter?'No '+view+' match these filters.':'No imported '+view+' yet.';
   paintPagination();
