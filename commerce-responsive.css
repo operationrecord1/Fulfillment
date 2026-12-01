@@ -1632,3 +1632,24 @@
   line-height:16px;
 }
 .om .commerce-orders .commerce-title-item-id-unavailable {color:#6b7280}
+
+.om .commerce-orders .ebay-product > .commerce-order-thumbnail {
+  align-self:flex-end;
+}
+.om .commerce-orders .ebay-product > div {
+  align-self:stretch;
+  display:flex;
+  flex-direction:column;
+}
+.om .commerce-orders .commerce-title-item-id {
+  margin-top:auto!important;
+}
+.om .commerce-orders .commerce-title-item-id > span {
+  display:block;
+}
+@media (240px <= width < 320px) {
+  .om .commerce-orders .commerce-title-item-id,
+  .om .commerce-orders .commerce-title-item-id > span {
+    font-size:11px;
+  }
+}
