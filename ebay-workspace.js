@@ -15,7 +15,7 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
  const $=s=>container.querySelector(s),notice=$('.ebay-notice');
  const toolsFirst=window.matchMedia('(1025px <= width <= 1250px)');
  const sharedDesktop=window.matchMedia('(1025px <= width <= 1440px)');
- const insetDate=window.matchMedia('(1250px < width <= 1414px)');
+ const insetDate=window.matchMedia('(1250px < width <= 1440px)');
  function syncOrderToolsColumn(){
   if(view!=='orders')return;
   const table=$('.ebay-table'),first=toolsFirst.matches;

@@ -1508,7 +1508,7 @@
     padding-inline:0;
   }
 }
-@media (1250px < width <= 1414px) {
+@media (1250px < width <= 1440px) {
   .om .commerce-orders .ebay-table :is(th,td):nth-child(8):nth-child(n) {padding-inline-start:15px}
 }
 
