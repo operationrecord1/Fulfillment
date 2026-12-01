@@ -1573,3 +1573,27 @@
 @media (320px <= width < 700px) {
   .om .commerce-orders .commerce-title {font-size:clamp(11px,calc(5px + 1.875vw),14px)}
 }
+
+@media (1025px <= width <= 1440px) {
+  .om .commerce-orders .commerce-title {
+    display:block;
+    max-height:2lh;
+    overflow:hidden;
+    text-overflow:clip;
+    -webkit-line-clamp:unset;
+  }
+  .om .commerce-orders .commerce-title-word {
+    max-width:none;
+    overflow:visible;
+  }
+  .om .commerce-orders .commerce-title-ellipsis {
+    display:inline-block;
+    vertical-align:top;
+  }
+  .order-title-tooltip-text {
+    display:block;
+    max-height:2lh;
+    -webkit-line-clamp:unset;
+  }
+  .order-title-tooltip[data-unclipped] .order-title-tooltip-text {max-height:none}
+}

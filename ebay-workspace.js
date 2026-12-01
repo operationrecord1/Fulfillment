@@ -14,14 +14,15 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
  container.innerHTML=`<div class="ebay-page-head"><div><span class="ebay-kicker">CONNECTED COMMERCE</span><h1><span class="ebay-page-name">${human(view)}</span></h1><p>${view==='orders'?'From sale to fulfillment. Every order, clearly organized.':'Your live catalog. Inventory, performance and product details.'}</p></div><div class="ebay-store-tools"><span class="ebay-store-pill"><i></i><span id="ebay-seller-name">Connected store</span></span><button class="ebay-resync" type="button">${icon}Resync store</button><a class="ebay-connect-link" href="#connect-ebay">Manage connection ↗</a></div></div><nav class="ebay-tabs" aria-label="eBay pages"><a href="#workspace/orders" ${view==='orders'?'aria-current="page"':''}>Orders</a><a href="#workspace/listings" ${view==='listings'?'aria-current="page"':''}>Listings</a></nav><p class="ebay-event-status" role="status"></p><div class="ebay-metrics" aria-label="Store summary"></div><section class="ebay-data-panel"><div class="ebay-toolbar"><div><h2>${view==='listings'?'Active listings':human(view)} <span class="ebay-count"></span></h2><p class="ebay-sync-time">Checking your store…</p></div><div class="ebay-filters"><input type="search" aria-label="Search eBay ${view}" placeholder="${view==='orders'?'Search order ID, product or buyer':'Search listing ID or product'}"><select aria-label="${view==='orders'?'Order':'Listing'} status"><option value="">All statuses</option>${(view==='listings'?['ACTIVE','ENDED','SCHEDULED','UNAVAILABLE']:['NOT_STARTED','IN_PROGRESS','FULFILLED','CANCELLED']).map(x=>`<option value="${x}" ${filter===x?'selected':''}>${human(x)}</option>`).join('')}</select></div></div><div class="ebay-notice" role="status" aria-live="polite"></div><div class="ebay-table-scroll"><table class="ebay-table">${view==='orders'?'<colgroup>'+[286,73,234,145,115,168,44.5,180,160,220,190,280,220].map(w=>'<col style="width:'+w+'px">').join('')+'</colgroup>':''}<thead><tr>${(view==='orders'?['Product','Quantity','Order ID','Price','Profit','Order Status','','Date','Platform','Item ID','Customer Name','Address','Tracking']:['Product','Item / Buy ID','Buy / Sell Price','Product Links','Expected Profit','Total Sold','Total Views','Total Impressions','Listed','Last Sale','Listing Status','Quantity']).map(x=>`<th scope="col">${x==='Product'?'<input type="checkbox" class="commerce-select-all" aria-label="Select all rows on this page"> ':''}<span class="commerce-header-label">${x}</span></th>`).join('')}</tr></thead><tbody></tbody></table><div class="ebay-empty" hidden></div></div><nav class="sheet-pagination commerce-pagination" aria-label="Commerce pages"></nav></section><p class="ebay-footnote">${view==='orders'?'eBay orders with matching Dashboard records · Buy information is shown only when recorded. Profit uses recorded earnings and costs; missing costs are not estimated.':'Active listings are shown by default. Ended listings are kept separately. Traffic metrics reflect eBay reporting availability.'}</p><dialog class="ebay-detail"><button class="ebay-close" aria-label="Close details">×</button><div class="ebay-detail-body"></div></dialog>`;
  const $=s=>container.querySelector(s),notice=$('.ebay-notice');
  const mobileOrderTitles=window.matchMedia('(240px <= width <= 1024px)');
+ const desktopOrderTitles=window.matchMedia('(1025px <= width <= 1440px)');
  const savedTitles=new Map();
  let titleFrame=0;
- let mobileTitlesFitted=false;
- function fitMobileTitles(){
+ let titlesFitted=false;
+ function fitOrderTitles(){
   if(view!=='orders'||disposed)return;
-  const fitting=mobileOrderTitles.matches;
-  if(!fitting&&!mobileTitlesFitted)return;
-  mobileTitlesFitted=fitting;
+  const fitting=mobileOrderTitles.matches||desktopOrderTitles.matches;
+  if(!fitting&&!titlesFitted)return;
+  titlesFitted=fitting;
   const titles=[...container.querySelectorAll('.commerce-title[data-full-title]')];
   for(const title of titles){
    for(const word of title.querySelectorAll('[hidden]'))word.hidden=false;
@@ -38,7 +39,7 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
    let firstHidden=words.findIndex(word=>{
     previewLength+=Array.from(word.textContent).length+(previewLength?1:0);
     const rect=word.getBoundingClientRect();
-    return previewLength>80||rect.right>box.right+.25||rect.bottom>box.bottom+.25;
+    return (mobileOrderTitles.matches&&previewLength>80)||rect.right>box.right+.25||rect.bottom>box.bottom+.25;
    });
    if(firstHidden<0)continue;
    for(let i=firstHidden;i<words.length;i++)words[i].hidden=true;
@@ -50,10 +51,10 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
    }
   }
  }
- function scheduleMobileTitles(){
+ function scheduleOrderTitles(){
   if(view==='orders'&&!titleFrame)titleFrame=requestAnimationFrame(()=>{
    titleFrame=0;
-   fitMobileTitles();
+   fitOrderTitles();
   });
  }
  const toolsFirst=window.matchMedia('(1025px <= width <= 1250px)');
@@ -84,8 +85,9 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
  if(view==='orders'){
   for(const breakpoint of [toolsFirst,sharedDesktop,insetDate,itemIdFirst])breakpoint.addEventListener('change',resizeOrderColumns);
   syncOrderColumnOrder();
-  mobileOrderTitles.addEventListener('change',scheduleMobileTitles);
-  document.fonts.ready.then(()=>{if(!disposed)scheduleMobileTitles();});
+  mobileOrderTitles.addEventListener('change',scheduleOrderTitles);
+  desktopOrderTitles.addEventListener('change',scheduleOrderTitles);
+  document.fonts.ready.then(()=>{if(!disposed)scheduleOrderTitles();});
  }
  function resizeOrderColumns(){syncOrderColumnOrder();sizeOrderColumns();}
  function sizeOrderColumns(){
@@ -147,7 +149,7 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
   container.style.setProperty('--commerce-visible-width',Math.min(available,limit)+'px');
   for(const [name,value] of [['kpi',kpi],['chart',charts]]){container.style.setProperty('--commerce-'+name+'-width',value+'px');container.style.setProperty('--commerce-'+name+'-left',(10+Math.min(0,available-value))+'px');}
  }
- const canvasResize=new ResizeObserver(()=>{sizeScrollCanvas();scheduleMobileTitles();});canvasResize.observe(container);sizeScrollCanvas();
+ const canvasResize=new ResizeObserver(()=>{sizeScrollCanvas();scheduleOrderTitles();});canvasResize.observe(container);sizeScrollCanvas();
  const pagerProto=window.OrderSheetGrid.prototype;
  const pager={host:container,scroll:container,showPopup:pagerProto.showPopup,closePopup:pagerProto.closePopup,async changePage(next,nextSize=size){if(inflight)return;this.closePopup();size=nextSize;try{localStorage.setItem(sizeKey,String(size));}catch{}page=Math.max(1,Math.min(Math.ceil(total/size)||1,Math.trunc(next)||1));await load();}};
  function paintPagination(){pager.page=page;pager.pageSize=size;pager.totalPages=Math.max(1,Math.ceil(total/size));pagerProto.paintPagination.call(pager);}
@@ -246,7 +248,7 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
   }).join('');
   syncOrderColumnOrder();
   if(view==='orders'&&sharedDesktop.matches)sizeOrderColumns();
-  scheduleMobileTitles();
+  scheduleOrderTitles();
   body.querySelectorAll('img').forEach(img=>img.addEventListener('error',()=>{img.hidden=true;},{once:true}));}
   syncSelection();
   $('.ebay-empty').hidden=rows.length>0;$('.ebay-empty').textContent=query||filter?'No '+view+' match these filters.':'No imported '+view+' yet.';
@@ -282,6 +284,6 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
  $('.ebay-resync').onclick=async()=>{const b=$('.ebay-resync');b.disabled=true;try{const {error}=await client.rpc('ebay_resync_store',{target:storeId});if(error)throw error;notice.textContent='Resync started. Recent changes will be collected automatically; you can keep working.';load(true);}catch(e){notice.textContent='Could not start resync: '+e.message;}finally{setTimeout(()=>{if(!disposed)b.disabled=false;},60000);}};
  const refreshGate=window.CommerceRefresh.create({revision:async()=>{const r=await client.rpc('ebay_workspace_revision',{target:storeId});if(r.error)throw r.error;return r.data;},refresh:async()=>{const ok=await load(true);if(ok)overview?.refresh();return ok;}});
  load();timer=setInterval(()=>{if(!inflight&&!document.hidden&&!rowActions?.isOpen()&&!statusMenu?.popup&&!pager.popup&&!statusSaving&&!$('.ebay-detail').open&&!productDialog.open)refreshGate.tick();},15000);
- return {dispose(){for(const breakpoint of [toolsFirst,sharedDesktop,insetDate,itemIdFirst])breakpoint.removeEventListener('change',resizeOrderColumns);canvasResize.disconnect();mobileOrderTitles.removeEventListener('change',scheduleMobileTitles);cancelAnimationFrame(titleFrame);pager.closePopup();document.removeEventListener('pointerdown',pagerOutside);container.removeEventListener('scroll',pagerScroll);refreshGate.dispose();rowActions?.dispose();closeStatus();document.removeEventListener('pointerdown',statusOutside);editor?.dispose();titleTooltip?.dispose();overview?.dispose();disposed=true;request++;clearInterval(timer);clearTimeout(debounce);container.remove();}};
+ return {dispose(){for(const breakpoint of [toolsFirst,sharedDesktop,insetDate,itemIdFirst])breakpoint.removeEventListener('change',resizeOrderColumns);canvasResize.disconnect();mobileOrderTitles.removeEventListener('change',scheduleOrderTitles);desktopOrderTitles.removeEventListener('change',scheduleOrderTitles);cancelAnimationFrame(titleFrame);pager.closePopup();document.removeEventListener('pointerdown',pagerOutside);container.removeEventListener('scroll',pagerScroll);refreshGate.dispose();rowActions?.dispose();closeStatus();document.removeEventListener('pointerdown',statusOutside);editor?.dispose();titleTooltip?.dispose();overview?.dispose();disposed=true;request++;clearInterval(timer);clearTimeout(debounce);container.remove();}};
 }};
 })();
