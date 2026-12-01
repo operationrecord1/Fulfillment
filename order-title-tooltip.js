@@ -17,7 +17,6 @@ window.OrderTitleTooltip={mount(container){
  function hide(){cancel();active?.removeAttribute('aria-describedby');active=null;tip.hidden=true;bridge.hidden=true;}
  function show(el){if(noRowTips.matches||(viewport?.scale??1)>1||!el.dataset.fullTitle)return;cancel();if(active!==el)active?.removeAttribute('aria-describedby');active=el;titleText.textContent=el.dataset.fullTitle;tip.hidden=false;el.setAttribute('aria-describedby',tip.id);const r=el.getBoundingClientRect();
  tip.style.width='';
- delete tip.dataset.unclipped;
  const center=r.left+r.width/2;
  let minLeft=8;
  {
@@ -35,7 +34,6 @@ window.OrderTitleTooltip={mount(container){
     else low=candidate+1;
    }
    tip.style.width=low+'px';
-   if(!fits())tip.dataset.unclipped='';
   }
  }
  const w=tip.offsetWidth,h=tip.offsetHeight;
@@ -58,7 +56,8 @@ window.OrderTitleTooltip={mount(container){
   }
  };
  container.addEventListener("pointerover",suppressNativeTip,true);
- noRowTips.addEventListener("change",restoreNativeTips);
+ const changeLayout=()=>{hide();restoreNativeTips();};
+ noRowTips.addEventListener("change",changeLayout);
  const over=e=>{const el=e.target.closest('[data-full-title]');if(e.pointerType!=='touch'&&el&&container.contains(el))show(el);};
  const out=e=>{const el=e.target.closest('[data-full-title]');if(!el||el.contains(e.relatedTarget)||tip.contains(e.relatedTarget)||bridge.contains(e.relatedTarget))return;if(safe(e))cancel();else later();};
  const focus=e=>{const el=e.target.closest('[data-full-title]');if(el?.matches(':focus-visible'))show(el);};
@@ -73,6 +72,6 @@ window.OrderTitleTooltip={mount(container){
  tip.addEventListener('pointerenter',cancel);tip.addEventListener('pointerleave',later);tip.addEventListener('pointerdown',cancel);
  container.addEventListener('click',selectCompact);container.addEventListener('pointerover',over);container.addEventListener('pointerout',out);container.addEventListener('focusin',focus);container.addEventListener('focusout',blur);document.addEventListener('keydown',key);document.addEventListener('pointerdown',outside);container.addEventListener('scroll',hide,{passive:true});window.addEventListener('resize',hide);
  viewport?.addEventListener('resize',hide);
- return {hide,dispose(){hide();restoreNativeTips();noRowTips.removeEventListener("change",restoreNativeTips);container.removeEventListener("pointerover",suppressNativeTip,true);container.removeEventListener('click',selectCompact);tip.remove();bridge.remove();container.removeEventListener('pointerover',over);container.removeEventListener('pointerout',out);container.removeEventListener('focusin',focus);container.removeEventListener('focusout',blur);document.removeEventListener('pointermove',move);document.removeEventListener('keydown',key);document.removeEventListener('pointerdown',outside);container.removeEventListener('scroll',hide);window.removeEventListener('resize',hide);viewport?.removeEventListener('resize',hide);}};
+ return {hide,dispose(){hide();restoreNativeTips();noRowTips.removeEventListener("change",changeLayout);container.removeEventListener("pointerover",suppressNativeTip,true);container.removeEventListener('click',selectCompact);tip.remove();bridge.remove();container.removeEventListener('pointerover',over);container.removeEventListener('pointerout',out);container.removeEventListener('focusin',focus);container.removeEventListener('focusout',blur);document.removeEventListener('pointermove',move);document.removeEventListener('keydown',key);document.removeEventListener('pointerdown',outside);container.removeEventListener('scroll',hide);window.removeEventListener('resize',hide);viewport?.removeEventListener('resize',hide);}};
 }};
 })();

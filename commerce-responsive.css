@@ -1600,7 +1600,6 @@
     max-height:2lh;
     -webkit-line-clamp:unset;
   }
-  .order-title-tooltip[data-unclipped] .order-title-tooltip-text {max-height:none}
 }
 
 @media (width >= 1441px) {
@@ -1718,7 +1717,9 @@
   .om .commerce-orders .ebay-table-scroll {
     max-width:calc(100vw - 14px);
     overflow-x:auto;
+    scrollbar-width:none;
   }
+  .om .commerce-orders .ebay-table-scroll::-webkit-scrollbar {display:none}
   .om .commerce-orders .ebay-table-scroll > .ebay-table {
     min-width:226px!important;
   }

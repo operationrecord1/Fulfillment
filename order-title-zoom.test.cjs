@@ -56,5 +56,10 @@ test('Orders title tooltip ignores compact widths and touch and closes on pinch'
   viewport.scale = 1;
   over('mouse');
   assert.equal(tip.hidden, false);
+  media.matches = true;
+  media.dispatchEvent(new Event('change'));
+  assert.equal(tip.hidden, true);
+  over('mouse');
+  assert.equal(tip.hidden, true);
   tooltip.dispose();
 });
