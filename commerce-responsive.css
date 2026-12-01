@@ -395,7 +395,7 @@
 .om .commerce-orders .ebay-table thead th:nth-child(9){text-align:center;padding-left:12px;padding-right:12px}.om .commerce-orders .ebay-table thead th:nth-child(9) .commerce-header-label{display:block;width:100%;text-align:center}
 
 /* Orders cards for viewport widths from 240px up to 320px. */
-@media (240px <= width < 320px) {
+@media (width < 320px) {
   .om .commerce-orders .ebay-table tbody tr {
     grid-template-columns:minmax(0,1fr) minmax(0,120px) 24px;
     grid-template-rows:auto 24px 24px;
@@ -439,7 +439,7 @@
   body .order-title-hover-bridge {display:none}
 }
 
-@media (240px <= width < 320px) {
+@media (width < 320px) {
   .om .commerce-orders .ebay-table-scroll {
     width:calc(var(--commerce-visible-width) + 6px);
     max-width:calc(var(--commerce-visible-width) + 6px);
@@ -581,7 +581,7 @@
   }
 }
 
-@media (240px <= width <= 900px) {
+@media (width <= 900px) {
   .om .commerce-orders .ebay-table tbody > tr:hover > td {
     background:transparent;
   }
@@ -594,7 +594,7 @@
   }
 }
 
-@media (240px <= width <= 900px) {
+@media (width <= 900px) {
   .om .commerce-orders .order-row-tools [data-note-tooltip]::before,
   .om .commerce-orders .order-row-tools [data-note-tooltip]::after,
   .om .commerce-orders .order-row-tools .note-tooltip-arrow {display:none}
@@ -640,7 +640,7 @@
   }
 }
 
-@media (240px <= width <= 900px) {
+@media (width <= 900px) {
   .om .commerce-orders .ebay-table tbody > tr .commerce-title {
     overflow-wrap:normal;
     word-break:normal;
@@ -705,7 +705,7 @@
   .om .commerce-orders .commerce-platform-edit:has(>span:empty):hover {border-color:#989fa6}
 }
 
-@media (240px <= width <= 900px) {
+@media (width <= 900px) {
   .om .commerce-orders .order-customer-popup {display:none}
 }
 
@@ -897,7 +897,7 @@
   }
 }
 
-@media (240px <= width <= 1024px) {
+@media (width < 1025px) {
   .om .commerce-orders .ebay-table .commerce-status-edit .sheet-selected-value > span,
   .om .commerce-orders .ebay-table .commerce-platform-edit > span:first-child,
   .om .commerce-orders .commerce-choice-menu button[aria-selected="true"] > .sheet-chip,
@@ -1152,7 +1152,7 @@
   .om .commerce-orders .status-choice-menu button[role="option"] > .sheet-chip {font-weight:600!important}
 }
 
-@media (240px <= width <= 1024px) {
+@media (width < 1025px) {
   .om .commerce-orders .ebay-table tbody .commerce-field > [data-orders-side-label] {
     position:relative;
   }
@@ -1544,7 +1544,7 @@
     #fff;
 }
 
-@media (240px <= width <= 1024px) {
+@media (width < 1025px) {
   .om .commerce-orders .ebay-product > div {min-width:0}
   .om .commerce-orders .commerce-title {
     display:block;
@@ -1568,7 +1568,7 @@
   .om .commerce-orders .commerce-title {font-size:14px}
 }
 
-@media (240px <= width < 320px) {
+@media (width < 320px) {
   .om .commerce-orders .commerce-title {font-size:clamp(10px,calc(5.5px + 1.875vw),11.5px)}
 }
 @media (320px <= width < 700px) {
@@ -1652,14 +1652,14 @@
   text-box-trim:trim-end;
   text-box-edge:cap alphabetic;
 }
-@media (240px <= width < 320px) {
+@media (width < 320px) {
   .om .commerce-orders .commerce-title-item-id,
   .om .commerce-orders .commerce-title-item-id > span {
     font-size:11px;
   }
 }
 
-@media (240px <= width <= 2560px) {
+@media (width <= 2560px) {
   .om .commerce-orders .ebay-table tbody td .commerce-field > :is([data-orders-side-label],.commerce-item-side),
   .om .commerce-orders .ebay-table tbody td .commerce-field > [data-orders-side-label] > span {
     background:transparent!important;
@@ -1678,12 +1678,12 @@
     pointer-events:none;
   }
 }
-@media (240px <= width < 700px) {
+@media (width < 700px) {
   .om .commerce-orders .commerce-badge-ink::after {background:#f0f1f2}
 }
 
 .om .commerce-orders .commerce-badge-baseline {display:none}
-@media (240px <= width <= 2560px) {
+@media (width <= 2560px) {
   .om .commerce-orders .commerce-tablet-item-label .commerce-badge-ink {text-transform:uppercase}
   .om .commerce-orders .commerce-badge-baseline {
     display:inline-block;
@@ -1706,6 +1706,10 @@
     pointer-events:none;
   }
 }
-@media (240px <= width < 700px) {
+@media (width < 700px) {
   .om .commerce-orders .commerce-badge-baseline[data-bounds]::after {background:#f0f1f2}
+}
+
+@media (width < 1025px) {
+  .order-title-tooltip,.order-title-hover-bridge {display:none!important}
 }
