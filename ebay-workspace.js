@@ -56,13 +56,13 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
   }
   const profitSample=sample('$999.99','600');
   const desktopSpacing=insetDate.matches;
-  const dividerSpacingSample=desktopSpacing?sample('· ','500',12):null;
+  const dividerSpacingSample=desktopSpacing?sample('· -100.00%','500',12):null;
   const dividerSample=desktopSpacing?sample('·','500',12):null;
   const marginSample=sample(compact?'-100.00%':'· -100.00%','500',12);
   container.append(probe);
   const width=element=>element.getBoundingClientRect().width;
   const id=width(idSample),money=Math.max(...priceSamples.map(width)),profit=width(profitSample),margin=width(marginSample);
-  const profitGutter=desktopSpacing?15+width(dividerSpacingSample)-width(dividerSample):6;
+  const profitGutter=desktopSpacing?15+width(dividerSpacingSample)-width(dividerSample)-margin:6;
   const profitColumn=compact?Math.max(profit,margin)+profitGutter:profit+margin+23;
   const dateColumn=compact?151.5625+(insetDate.matches?15:0):180;
   probe.remove();
