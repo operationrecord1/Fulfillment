@@ -1596,14 +1596,16 @@
     vertical-align:top;
   }
   .order-title-tooltip-text {
-    display:block;
+    display:-webkit-box;
     max-height:2lh;
-    -webkit-line-clamp:unset;
+    -webkit-box-orient:vertical;
+    -webkit-line-clamp:2;
+    overflow:hidden;
   }
 }
 
 @media (width >= 1441px) {
-  .order-title-tooltip-text {max-height:3lh}
+  .order-title-tooltip-text {max-height:3lh;-webkit-line-clamp:3}
 }
 
 .om .commerce-orders .commerce-order-thumbnail {
