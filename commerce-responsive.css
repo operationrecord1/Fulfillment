@@ -1713,3 +1713,15 @@
 @media (width < 1025px) {
   .order-title-tooltip,.order-title-hover-bridge {display:none!important}
 }
+
+@media (width < 240px) {
+  .om .commerce-orders .ebay-table-scroll {
+    overflow-x:auto;
+    overscroll-behavior-x:contain;
+  }
+  .om .commerce-orders .ebay-table-scroll > .ebay-table {
+    --commerce-visible-width:220px;
+    width:226px!important;
+    min-width:226px!important;
+  }
+}
