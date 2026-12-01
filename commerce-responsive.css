@@ -394,8 +394,8 @@
 
 .om .commerce-orders .ebay-table thead th:nth-child(9){text-align:center;padding-left:12px;padding-right:12px}.om .commerce-orders .ebay-table thead th:nth-child(9) .commerce-header-label{display:block;width:100%;text-align:center}
 
-/* Orders cards for viewport widths from 240px up to 320px. */
-@media (240px <= width < 320px) {
+/* Preserve compact Orders cards when browser zoom leaves less than 240 CSS pixels. */
+@media (width < 320px) {
   .om .commerce-orders .ebay-table tbody tr {
     grid-template-columns:minmax(0,1fr) minmax(0,120px) 24px;
     grid-template-rows:auto 24px 24px;
@@ -439,7 +439,7 @@
   body .order-title-hover-bridge {display:none}
 }
 
-@media (240px <= width < 320px) {
+@media (width < 320px) {
   .om .commerce-orders .ebay-table-scroll {
     width:calc(var(--commerce-visible-width) + 6px);
     max-width:calc(var(--commerce-visible-width) + 6px);
@@ -1544,7 +1544,7 @@
     #fff;
 }
 
-@media (240px <= width <= 1024px) {
+@media (width < 1025px) {
   .om .commerce-orders .ebay-product > div {min-width:0}
   .om .commerce-orders .commerce-title {
     display:block;
@@ -1564,18 +1564,18 @@
   }
 }
 
-@media (700px <= width <= 1024px) {
+@media (700px <= width < 1025px) {
   .om .commerce-orders .commerce-title {font-size:14px}
 }
 
-@media (240px <= width < 320px) {
+@media (width < 320px) {
   .om .commerce-orders .commerce-title {font-size:clamp(10px,calc(5.5px + 1.875vw),11.5px)}
 }
 @media (320px <= width < 700px) {
   .om .commerce-orders .commerce-title {font-size:clamp(11px,calc(5px + 1.875vw),14px)}
 }
 
-@media (1025px <= width <= 2560px) {
+@media (width >= 1025px) {
   .om .commerce-orders .commerce-title {
     display:block;
     max-height:2lh;
@@ -1599,7 +1599,7 @@
   .order-title-tooltip[data-unclipped] .order-title-tooltip-text {max-height:none}
 }
 
-@media (1441px <= width <= 2560px) {
+@media (width >= 1441px) {
   .order-title-tooltip-text {max-height:3lh}
 }
 
@@ -1708,4 +1708,14 @@
 }
 @media (240px <= width < 700px) {
   .om .commerce-orders .commerce-badge-baseline[data-bounds]::after {background:#f0f1f2}
+}
+
+@media (width < 240px) {
+  .om .commerce-orders .ebay-table-scroll {
+    max-width:calc(100vw - 14px);
+    overflow-x:auto;
+  }
+  .om .commerce-orders .ebay-table-scroll > .ebay-table {
+    min-width:226px!important;
+  }
 }
