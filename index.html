@@ -127,7 +127,7 @@ body.focused-auth .auth-submit:focus-visible,body.focused-auth .password-toggle:
 <script src="order-product-page.js?v=2"></script>
 <script src="order-row-actions.js?v=orders-date-inset-through-1440"></script>
 <script src="commerce-refresh.js?v=1"></script>
-<script src="ebay-workspace.js?v=orders-inline-profit"></script><link rel="stylesheet" href="sandbox-workspace.css?v=5"><script src="sandbox-rules.js?v=1"></script><script src="sandbox-live.js?v=8"></script>
+<script src="ebay-workspace.js?v=orders-leading-item-id"></script><link rel="stylesheet" href="sandbox-workspace.css?v=5"><script src="sandbox-rules.js?v=1"></script><script src="sandbox-live.js?v=8"></script>
 <script src="sandbox-workspace.js?v=3"></script><script src="dashboard.js?v=scoped-rename-1"></script>
 <link rel="stylesheet" href="dashboard-cards.css?v=shared-overview-1">
 <link rel="stylesheet" href="workspace-pages.css?v=target-layout-111">
@@ -403,16 +403,16 @@ body.info-open .info-view{display:block}
 .om .commerce-orders .commerce-field{margin-top:2px}
 .om .commerce-orders .ebay-badge{font:500 12px/20px CommerceInter,Inter,sans-serif}
 .om .commerce-orders .commerce-add-product{border:0;background:none;color:#267561;font:400 13px/21px CommerceInter,Inter,sans-serif;cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:3px}
-.om .commerce-orders .ebay-table th:nth-child(6),.om .commerce-orders .ebay-table td:nth-child(6){border-right:1px solid #dfe5e2}
+.om .commerce-orders .ebay-table th:nth-child(6 of :where(:not(.order-leading-item))),.om .commerce-orders .ebay-table td:nth-child(6 of :where(:not(.order-leading-item))){border-right:1px solid #dfe5e2}
 @media(min-width:1150px){
-.om .commerce-orders .ebay-table td:nth-child(-n+6){position:sticky;z-index:2;background:#fff}
-.om .commerce-orders .ebay-table th:nth-child(-n+6){z-index:5}
+.om .commerce-orders .ebay-table td:nth-child(-n+6 of :where(:not(.order-leading-item))){position:sticky;z-index:2;background:#fff}
+.om .commerce-orders .ebay-table th:nth-child(-n+6 of :where(:not(.order-leading-item))){z-index:5}
 .om .commerce-orders .ebay-table :is(td,th):nth-child(1){left:0px}
 .om .commerce-orders .ebay-table :is(td,th):nth-child(2){left:286px}
-.om .commerce-orders .ebay-table :is(td,th):nth-child(3){left:359px}
-.om .commerce-orders .ebay-table :is(td,th):nth-child(4){left:612px}
-.om .commerce-orders .ebay-table :is(td,th):nth-child(5){left:757px}
-.om .commerce-orders .ebay-table :is(td,th):nth-child(6){left:857px;box-shadow:3px 0 4px -4px #24372f}
+.om .commerce-orders .ebay-table :is(td,th):nth-child(3 of :where(:not(.order-leading-item))){left:var(--order-id-left,359px)}
+.om .commerce-orders .ebay-table :is(td,th):nth-child(4 of :where(:not(.order-leading-item))){left:612px}
+.om .commerce-orders .ebay-table :is(td,th):nth-child(5 of :where(:not(.order-leading-item))){left:757px}
+.om .commerce-orders .ebay-table :is(td,th):nth-child(6 of :where(:not(.order-leading-item))){left:857px;box-shadow:3px 0 4px -4px #24372f}
 .om .commerce-orders .ebay-table td:has(.commerce-status[open]){z-index:6}
 }
 .om .commerce-orders .ebay-table .commerce-selected td{background:#eef6f2}
@@ -532,28 +532,28 @@ body.info-open .info-view{display:block}
 
 /* Stable column gutters: ID/Price 10px; Price/Profit and Profit/Status 20px. */
 .om .commerce-orders .ebay-table{width:1691px;min-width:1691px}
-.om .commerce-orders .ebay-table :is(th,td):nth-child(3){padding-left:8px;padding-right:5px}
-.om .commerce-orders .ebay-table :is(th,td):nth-child(4){padding-left:5px;padding-right:10px}
-.om .commerce-orders .ebay-table :is(th,td):nth-child(5){padding-left:10px;padding-right:10px;white-space:nowrap}
-.om .commerce-orders .ebay-table :is(th,td):nth-child(6){padding-left:10px;padding-right:12px}
-.om .commerce-orders .ebay-table td:is(:nth-child(4),:nth-child(5)){font-variant-numeric:tabular-nums}
-.om .commerce-orders .ebay-table td:nth-child(4) .commerce-field>div{font-variant-numeric:tabular-nums}
-@media(min-width:1150px){.om .commerce-orders .ebay-table :is(th,td):nth-child(4){left:596px}.om .commerce-orders .ebay-table :is(th,td):nth-child(5){left:741px}.om .commerce-orders .ebay-table :is(th,td):nth-child(6){left:856px}}
+.om .commerce-orders .ebay-table :is(th,td):nth-child(3 of :where(:not(.order-leading-item))){padding-left:8px;padding-right:5px}
+.om .commerce-orders .ebay-table :is(th,td):nth-child(4 of :where(:not(.order-leading-item))){padding-left:5px;padding-right:10px}
+.om .commerce-orders .ebay-table :is(th,td):nth-child(5 of :where(:not(.order-leading-item))){padding-left:10px;padding-right:10px;white-space:nowrap}
+.om .commerce-orders .ebay-table :is(th,td):nth-child(6 of :where(:not(.order-leading-item))){padding-left:10px;padding-right:12px}
+.om .commerce-orders .ebay-table td:is(:nth-child(4 of :where(:not(.order-leading-item))),:nth-child(5 of :where(:not(.order-leading-item)))){font-variant-numeric:tabular-nums}
+.om .commerce-orders .ebay-table td:nth-child(4 of :where(:not(.order-leading-item))) .commerce-field>div{font-variant-numeric:tabular-nums}
+@media(min-width:1150px){.om .commerce-orders .ebay-table :is(th,td):nth-child(4 of :where(:not(.order-leading-item))){left:596px}.om .commerce-orders .ebay-table :is(th,td):nth-child(5 of :where(:not(.order-leading-item))){left:741px}.om .commerce-orders .ebay-table :is(th,td):nth-child(6 of :where(:not(.order-leading-item))){left:856px}}
 
 /* Gutters begin after the measured maximum formatted ID/amount footprint. */
-.om .commerce-orders .ebay-table :is(th,td):nth-child(3){padding-left:8px;padding-right:10px}
-.om .commerce-orders .ebay-table :is(th,td):nth-child(4){padding-left:0;padding-right:15px;text-align:left}
-.om .commerce-orders .ebay-table :is(th,td):nth-child(5){padding-left:0;padding-right:15px;text-align:left}
-.om .commerce-orders .ebay-table :is(th,td):nth-child(6){padding-left:0;padding-right:12px}
+.om .commerce-orders .ebay-table :is(th,td):nth-child(3 of :where(:not(.order-leading-item))){padding-left:8px;padding-right:10px}
+.om .commerce-orders .ebay-table :is(th,td):nth-child(4 of :where(:not(.order-leading-item))){padding-left:0;padding-right:15px;text-align:left}
+.om .commerce-orders .ebay-table :is(th,td):nth-child(5 of :where(:not(.order-leading-item))){padding-left:0;padding-right:15px;text-align:left}
+.om .commerce-orders .ebay-table :is(th,td):nth-child(6 of :where(:not(.order-leading-item))){padding-left:0;padding-right:12px}
 .om .commerce-orders .commerce-order-identities .commerce-brand-link{font-variant-numeric:tabular-nums}
-.om .commerce-orders .ebay-table td:nth-child(4) .commerce-identities{grid-template-columns:30px var(--order-money-width);column-gap:4px}
+.om .commerce-orders .ebay-table td:nth-child(4 of :where(:not(.order-leading-item))) .commerce-identities{grid-template-columns:30px var(--order-money-width);column-gap:4px}
 .om .commerce-orders .commerce-profit{width:var(--order-profit-width);font-weight:600;text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
-@media(min-width:1150px){.om .commerce-orders .ebay-table :is(th,td):nth-child(4){left:var(--order-price-left)}.om .commerce-orders .ebay-table :is(th,td):nth-child(5){left:var(--order-profit-left)}.om .commerce-orders .ebay-table :is(th,td):nth-child(6){left:var(--order-status-left)}}
+@media(min-width:1150px){.om .commerce-orders .ebay-table :is(th,td):nth-child(4 of :where(:not(.order-leading-item))){left:var(--order-price-left)}.om .commerce-orders .ebay-table :is(th,td):nth-child(5 of :where(:not(.order-leading-item))){left:var(--order-profit-left)}.om .commerce-orders .ebay-table :is(th,td):nth-child(6 of :where(:not(.order-leading-item))){left:var(--order-status-left)}}
 
 /* Same 32px BUY/SELL tracks as the reference; profit stays at their midpoint. */
-.om .commerce-orders .ebay-table td:nth-child(4) .commerce-identities{grid-template-rows:32px 32px;row-gap:0}
-.om .commerce-orders .ebay-table td:nth-child(4) .commerce-field>div{font:500 13px/21px CommerceInter,Inter,sans-serif;font-variant-numeric:tabular-nums;color:#787b80}
-.om .commerce-orders .ebay-table td:is(:nth-child(3),:nth-child(4),:nth-child(5)){vertical-align:middle}
+.om .commerce-orders .ebay-table td:nth-child(4 of :where(:not(.order-leading-item))) .commerce-identities{grid-template-rows:32px 32px;row-gap:0}
+.om .commerce-orders .ebay-table td:nth-child(4 of :where(:not(.order-leading-item))) .commerce-field>div{font:500 13px/21px CommerceInter,Inter,sans-serif;font-variant-numeric:tabular-nums;color:#787b80}
+.om .commerce-orders .ebay-table td:is(:nth-child(3 of :where(:not(.order-leading-item))),:nth-child(4 of :where(:not(.order-leading-item))),:nth-child(5 of :where(:not(.order-leading-item)))){vertical-align:middle}
 .om .commerce-orders .commerce-profit{position:relative}
 .om .commerce-orders .commerce-profit-minus{position:absolute;right:100%;top:0;font:inherit;color:inherit}
 .om .commerce-orders .commerce-order-identities .commerce-id-separator{transform:none;font:400 26px/21px CommerceInter,Inter,sans-serif}
@@ -564,18 +564,18 @@ body.info-open .info-view{display:block}
 .order-product-page article header{background:transparent;border:0;padding:0;position:static}.order-product-page .product-back{display:inline-block;scroll-margin-top:80px}
 .om .order-product-page{margin-top:var(--mobile-header-height,70px);height:calc(100dvh - var(--mobile-header-height,70px));overflow:auto;width:100%;box-sizing:border-box}
 .order-row-tools button{color:#8a8a8a}.order-row-tools button:hover,.order-row-tools .has-note{color:#5a5859}.order-row-popup{box-shadow:0 4px 16px #5a585926;border:1px solid #e8e8e8}.order-row-popup[role=menu] button:hover{background:#f1f1f1;color:#484848}
-.om .commerce-orders .ebay-table :is(th,td):nth-child(6){border-right:0;box-shadow:none}
-.om .commerce-orders .ebay-table :is(th,td):nth-child(7){padding-left:8px;padding-right:8px;border-right:1px solid #dfe5e2}
-@media(min-width:1150px){.om .commerce-orders .ebay-table td:nth-child(7){position:sticky;left:calc(var(--order-status-left) + 190px);z-index:2;background:#fff;box-shadow:3px 0 4px -4px #24372f}.om .commerce-orders .ebay-table th:nth-child(7){left:calc(var(--order-status-left) + 190px);z-index:5}}
-.om .commerce-orders .ebay-table :is(th,td):nth-child(6){padding-right:0}
-.om .commerce-orders .ebay-table :is(th,td):nth-child(7){padding:0 9px 0 10px;border-right:1px solid #dfe5e2}
+.om .commerce-orders .ebay-table :is(th,td):nth-child(6 of :where(:not(.order-leading-item))){border-right:0;box-shadow:none}
+.om .commerce-orders .ebay-table :is(th,td):nth-child(7 of :where(:not(.order-leading-item))){padding-left:8px;padding-right:8px;border-right:1px solid #dfe5e2}
+@media(min-width:1150px){.om .commerce-orders .ebay-table td:nth-child(7 of :where(:not(.order-leading-item))){position:sticky;left:calc(var(--order-status-left) + 190px);z-index:2;background:#fff;box-shadow:3px 0 4px -4px #24372f}.om .commerce-orders .ebay-table th:nth-child(7 of :where(:not(.order-leading-item))){left:calc(var(--order-status-left) + 190px);z-index:5}}
+.om .commerce-orders .ebay-table :is(th,td):nth-child(6 of :where(:not(.order-leading-item))){padding-right:0}
+.om .commerce-orders .ebay-table :is(th,td):nth-child(7 of :where(:not(.order-leading-item))){padding:0 9px 0 10px;border-right:1px solid #dfe5e2}
 .order-row-tools{gap:10px}.order-row-tools button{width:22px;min-width:22px;padding:0;flex:0 0 22px}
-@media(min-width:1150px){.om .commerce-orders .ebay-table :is(th,td):nth-child(7){left:calc(var(--order-status-left) + 168px)}}
+@media(min-width:1150px){.om .commerce-orders .ebay-table :is(th,td):nth-child(7 of :where(:not(.order-leading-item))){left:calc(var(--order-status-left) + 168px)}}
 .om .status-choice-menu{box-sizing:border-box;min-width:0;padding:4px;overflow:auto;overscroll-behavior:contain}
 .om .status-choice-menu button{box-sizing:border-box;min-width:0;max-width:100%;padding:5px 6px;gap:8px;justify-content:flex-start}
 .om .status-choice-menu .sheet-chip{min-width:0;max-width:100%;margin:0;flex:0 1 auto}
 /* Tight SVG bounds make spacing refer to visible ink, not glyph side bearings. */
-.om .commerce-orders .ebay-table :is(th,td):nth-child(7){padding:0 10px}
+.om .commerce-orders .ebay-table :is(th,td):nth-child(7 of :where(:not(.order-leading-item))){padding:0 10px}
 .order-row-tools{gap:10px;height:30px;align-items:center}
 .order-row-tools button{display:flex;align-items:center;justify-content:center;height:30px;min-width:0;flex:none;padding:0;line-height:1}
 .order-row-tools [data-note-order]{width:16px}.order-row-tools [data-more-order]{width:4px}
@@ -609,7 +609,7 @@ body.info-open .info-view{display:block}
 .om .commerce-orders .commerce-sell-amount .commerce-sell-minus{font-size:10px;transform:scaleX(.65);transform-origin:right center}
 
 /* Order details follow the frozen status and action columns. */
-.om .commerce-orders .ebay-table :is(th,td):nth-child(n+8){text-align:left;padding-left:12px;padding-right:12px;vertical-align:middle}
+.om .commerce-orders .ebay-table :is(th,td):is(:nth-child(n+8 of :where(:not(.order-leading-item))),.order-leading-item){text-align:left;padding-left:12px;padding-right:12px;vertical-align:middle}
 .om .commerce-orders .order-detail-date{white-space:nowrap}
 .om .commerce-orders :is(.order-customer-name,.order-shipping-address){font:500 13px/21px CommerceInter,Inter,sans-serif;overflow-wrap:anywhere;white-space:normal}
 
@@ -617,12 +617,12 @@ body.info-open .info-view{display:block}
 .om .commerce-orders :is(.commerce-select-all,.commerce-select-row){accent-color:#000!important}
 .om .commerce-orders .ebay-table .commerce-selected td{background:#fff}
 .om .commerce-orders .commerce-selection{color:#000}
-.om .commerce-orders .ebay-table td:nth-child(n+8),
+.om .commerce-orders .ebay-table td:is(:nth-child(n+8 of :where(:not(.order-leading-item))),.order-leading-item),
 .om .commerce-orders :is(.order-detail-date,.order-customer-name,.order-shipping-address),
-.om .commerce-orders .ebay-table td:nth-child(n+8) .commerce-brand-link{font:500 13px/21px CommerceInter,Inter,sans-serif;color:#787b80;font-variant-numeric:tabular-nums}
-.om .commerce-orders .ebay-table td:nth-child(n+8) .commerce-brand-link{text-decoration:none;transition:color .18s}
-.om .commerce-orders .ebay-table td:nth-child(n+8) :is(.commerce-brand-link,.commerce-add-product):is(:hover,:focus-visible){color:#253746;background:transparent;text-decoration:none}
-.om .commerce-orders .ebay-table td:nth-child(n+8) .commerce-add-product{color:rgb(38,120,217)}
+.om .commerce-orders .ebay-table td:is(:nth-child(n+8 of :where(:not(.order-leading-item))),.order-leading-item) .commerce-brand-link{font:500 13px/21px CommerceInter,Inter,sans-serif;color:#787b80;font-variant-numeric:tabular-nums}
+.om .commerce-orders .ebay-table td:is(:nth-child(n+8 of :where(:not(.order-leading-item))),.order-leading-item) .commerce-brand-link{text-decoration:none;transition:color .18s}
+.om .commerce-orders .ebay-table td:is(:nth-child(n+8 of :where(:not(.order-leading-item))),.order-leading-item) :is(.commerce-brand-link,.commerce-add-product):is(:hover,:focus-visible){color:#253746;background:transparent;text-decoration:none}
+.om .commerce-orders .ebay-table td:is(:nth-child(n+8 of :where(:not(.order-leading-item))),.order-leading-item) .commerce-add-product{color:rgb(38,120,217)}
 .om .commerce-orders :is(.order-customer-name,.order-shipping-address):hover{color:#253746}
 
 
@@ -655,16 +655,16 @@ body.info-open .info-view{display:block}
 .om .commerce-orders .commerce-profit-stack:has(.commerce-profit.neutral) .commerce-profit-divider::after{content:"—";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:500 12px/21px CommerceInter,Inter,sans-serif}
 .om .commerce-orders .commerce-buy-placeholder{display:inline-block;margin-left:8px;font:500 12px/21px CommerceInter,Inter,sans-serif;color:#787b80;white-space:nowrap}
 
-.om .commerce-orders .ebay-table th:nth-child(5) .commerce-header-label{width:max-content;position:relative;left:calc(5ch + 5.75px);transform:translateX(-50%);font-variant-numeric:tabular-nums}
+.om .commerce-orders .ebay-table th:nth-child(5 of :where(:not(.order-leading-item))) .commerce-header-label{width:max-content;position:relative;left:calc(5ch + 5.75px);transform:translateX(-50%);font-variant-numeric:tabular-nums}
 .om .commerce-orders .order-tracking-empty{display:block;width:100%;text-align:center;color:#8b969c}
 /* Orders header anchors follow the corresponding content, without resizing columns. */
 .om .commerce-orders .ebay-table th .commerce-header-label{display:block;text-align:left}
 .om .commerce-orders .ebay-table th:first-child{padding-left:116px;text-align:left}
-.om .commerce-orders .ebay-table th:nth-child(3) .commerce-header-label{margin-left:35px}
-.om .commerce-orders .ebay-table th:nth-child(10) .commerce-header-label{margin-left:34px}
-.om .commerce-orders .ebay-table th:nth-child(6) .commerce-header-label{margin-left:9px}
+.om .commerce-orders .ebay-table th:nth-child(3 of :where(:not(.order-leading-item))) .commerce-header-label{margin-left:35px}
+.om .commerce-orders .ebay-table th:is(:nth-child(10):where(tr:not(:has(>.order-leading-item)) > *),.order-leading-item) .commerce-header-label{margin-left:34px}
+.om .commerce-orders .ebay-table th:nth-child(6 of :where(:not(.order-leading-item))) .commerce-header-label{margin-left:9px}
 .om .commerce-orders .ebay-table th:nth-child(2) .commerce-header-label{text-align:center}
-.om .commerce-orders .ebay-table td:nth-child(10) .commerce-identities{grid-template-rows:32px 32px;row-gap:0}
+.om .commerce-orders .ebay-table td:is(:nth-child(10):where(tr:not(:has(>.order-leading-item)) > *),.order-leading-item) .commerce-identities{grid-template-rows:32px 32px;row-gap:0}
 .om .commerce-orders .order-customer-lines{display:grid;grid-template-rows:32px 32px;align-items:center;min-width:0}
 .om .commerce-orders .order-customer-lines>span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 13px/21px CommerceInter,Inter,sans-serif;color:#787b80;user-select:text}
 .om .commerce-orders .order-customer-lines>span:hover{color:#253746}
@@ -690,7 +690,7 @@ body.info-open .info-view{display:block}
 .om .commerce-orders .orders-overview{position:sticky;left:var(--commerce-summary-left,10px);width:var(--commerce-summary-width);max-width:none;margin-left:var(--commerce-summary-margin,0px);margin-right:0}
 .om .ebay-workspace :is(.ebay-toolbar,.commerce-selection,.commerce-pagination,.ebay-footnote){position:sticky;left:var(--commerce-summary-left,10px);width:var(--commerce-summary-width);max-width:none;box-sizing:border-box;margin-left:var(--commerce-summary-margin,0px);margin-right:0}
 </style>
-<link rel="stylesheet" href="commerce-responsive.css?v=negative-earnings">
+<link rel="stylesheet" href="commerce-responsive.css?v=orders-leading-item-id">
 <script src="public-site.js?v=brand-3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>

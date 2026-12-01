@@ -16,20 +16,33 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
  const toolsFirst=window.matchMedia('(1025px <= width <= 1250px)');
  const sharedDesktop=window.matchMedia('(1025px <= width <= 1440px)');
  const insetDate=window.matchMedia('(1250px < width <= 1440px)');
- function syncOrderToolsColumn(){
+ const itemIdFirst=window.matchMedia('(1441px <= width <= 1920px)');
+ function syncOrderColumnOrder(){
   if(view!=='orders')return;
   const table=$('.ebay-table'),first=toolsFirst.matches;
   for(const row of table.querySelectorAll('colgroup,thead tr,tbody tr')){
-   if((row.dataset.toolsFirst==='true')===first||row.children.length<7)continue;
-   row.insertBefore(row.children[6],row.children[5]);
-   row.dataset.toolsFirst=String(first);
+   if(row.children.length<10)continue;
+   if(!itemIdFirst.matches&&row.children[2].classList.contains('order-leading-item')){
+    const item=row.children[2];
+    row.insertBefore(item,row.children[10]);
+    item.classList.remove('order-leading-item');
+   }
+   if((row.dataset.toolsFirst==='true')!==first){
+    row.insertBefore(row.children[6],row.children[5]);
+    row.dataset.toolsFirst=String(first);
+   }
+   if(itemIdFirst.matches&&!row.children[2].classList.contains('order-leading-item')){
+    const item=row.children[9];
+    item.classList.add('order-leading-item');
+    row.insertBefore(item,row.children[2]);
+   }
   }
  }
  if(view==='orders'){
-  for(const breakpoint of [toolsFirst,sharedDesktop,insetDate])breakpoint.addEventListener('change',resizeOrderToolsColumn);
-  syncOrderToolsColumn();
+  for(const breakpoint of [toolsFirst,sharedDesktop,insetDate,itemIdFirst])breakpoint.addEventListener('change',resizeOrderColumns);
+  syncOrderColumnOrder();
  }
- function resizeOrderToolsColumn(){syncOrderToolsColumn();sizeOrderColumns();}
+ function resizeOrderColumns(){syncOrderColumnOrder();sizeOrderColumns();}
  function sizeOrderColumns(){
   if(disposed||view!=='orders')return;
   const table=$('.ebay-table'),compact=sharedDesktop.matches,probe=document.createElement('div');
@@ -62,7 +75,12 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
   const profitColumn=toolsFirst.matches?Math.max(profit,margin)+6:profit+margin+23;
   const dateColumn=compact?151.5625+(insetDate.matches?15:0):180;
   probe.remove();
-  const widths=[286,73,8+30+5+24+5+id+10,30+4+money+(toolsFirst.matches?10:15),profitColumn,toolsFirst.matches?213:168,44.5,dateColumn,compact?179:160,compact?193.09375:220,compact?196:190,compact?286:280,compact?208:220];table.querySelectorAll('col').forEach((col,i)=>col.style.width=widths[toolsFirst.matches&&(i===5||i===6)?11-i:i]+'px');table.style.width=table.style.minWidth=widths.reduce((a,b)=>a+b,0)+'px';container.style.setProperty('--order-price-left',(widths[0]+widths[1]+widths[2])+'px');container.style.setProperty('--order-profit-left',(widths[0]+widths[1]+widths[2]+widths[3])+'px');container.style.setProperty('--order-status-left',(widths[0]+widths[1]+widths[2]+widths[3]+widths[4])+'px');container.style.setProperty('--order-money-width',money+'px');container.style.setProperty('--order-profit-width',profit+'px');sizeScrollCanvas();}
+  const widths=[286,73,8+30+5+24+5+id+10,30+4+money+(toolsFirst.matches?10:15),profitColumn,toolsFirst.matches?213:168,44.5,dateColumn,compact?179:160,compact?193.09375:220,compact?196:190,compact?286:280,compact?208:220];const columnWidths=widths.slice();
+  if(toolsFirst.matches)[columnWidths[5],columnWidths[6]]=[columnWidths[6],columnWidths[5]];
+  if(itemIdFirst.matches)columnWidths.splice(2,0,columnWidths.splice(9,1)[0]);
+  table.querySelectorAll('col').forEach((col,i)=>col.style.width=columnWidths[i]+'px');
+  const orderIdLeft=widths[0]+widths[1]+(itemIdFirst.matches?widths[9]:0);
+  container.style.setProperty('--order-id-left',orderIdLeft+'px');table.style.width=table.style.minWidth=widths.reduce((a,b)=>a+b,0)+'px';container.style.setProperty('--order-price-left',(orderIdLeft+widths[2])+'px');container.style.setProperty('--order-profit-left',(orderIdLeft+widths[2]+widths[3])+'px');container.style.setProperty('--order-status-left',(orderIdLeft+widths[2]+widths[3]+widths[4])+'px');container.style.setProperty('--order-money-width',money+'px');container.style.setProperty('--order-profit-width',profit+'px');sizeScrollCanvas();}
  if(view==='orders')Promise.all(['400','500','600'].map(weight=>document.fonts.load(weight+' 13px CommerceInter'))).then(sizeOrderColumns);
 
  if(view==='orders'){$('.ebay-sync-time').classList.add('orders-sync-history');container.prepend($('.ebay-sync-time'));}
@@ -172,7 +190,7 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
    if(view==='orders'){cells.splice(6,0,'<div class="order-row-tools"><button type="button" data-note-order="'+esc(row.id)+'" aria-label="Internal Note for '+esc(row.id)+'" data-note-tooltip="Add Note" aria-expanded="false" class="'+(P.order(row).note.length?'has-note':'')+'"><span class="note-tooltip-arrow" aria-hidden="true"></span><svg class="order-note-icon" viewBox="0 0 14 18" aria-hidden="true"><path d="M.6 .6h12.8v11.8l-5 5H.6Z M8.4 17.4v-5h5"/></svg></button><button type="button" data-more-order="'+esc(row.id)+'" aria-label="More Options for '+esc(row.id)+'" aria-haspopup="menu" aria-expanded="false"><svg class="order-more-icon" viewBox="0 0 2.5 14" aria-hidden="true"><circle cx="1.25" cy="1.25" r="1.25"/><circle cx="1.25" cy="7" r="1.25"/><circle cx="1.25" cy="12.75" r="1.25"/></svg></button></div>');return '<tr>'+cells.map((c,i)=>'<td'+(i===8?' class="order-platform-cell"':'')+'>'+c+'</td>').join('')+'</tr>'; }
    return '<tr>'+cells.map(c=>'<td>'+c+'</td>').join('')+`<td><button class="ebay-detail-button" data-row="${i}" aria-label="View ${view==='orders'?'order':'listing'} ${esc(row.id)}" title="View details and more">⋯</button></td></tr>`;
   }).join('');
-  syncOrderToolsColumn();
+  syncOrderColumnOrder();
   if(view==='orders'&&sharedDesktop.matches)sizeOrderColumns();
   body.querySelectorAll('img').forEach(img=>img.addEventListener('error',()=>{img.hidden=true;},{once:true}));}
   syncSelection();
@@ -209,6 +227,6 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
  $('.ebay-resync').onclick=async()=>{const b=$('.ebay-resync');b.disabled=true;try{const {error}=await client.rpc('ebay_resync_store',{target:storeId});if(error)throw error;notice.textContent='Resync started. Recent changes will be collected automatically; you can keep working.';load(true);}catch(e){notice.textContent='Could not start resync: '+e.message;}finally{setTimeout(()=>{if(!disposed)b.disabled=false;},60000);}};
  const refreshGate=window.CommerceRefresh.create({revision:async()=>{const r=await client.rpc('ebay_workspace_revision',{target:storeId});if(r.error)throw r.error;return r.data;},refresh:async()=>{const ok=await load(true);if(ok)overview?.refresh();return ok;}});
  load();timer=setInterval(()=>{if(!inflight&&!document.hidden&&!rowActions?.isOpen()&&!statusMenu?.popup&&!pager.popup&&!statusSaving&&!$('.ebay-detail').open&&!productDialog.open)refreshGate.tick();},15000);
- return {dispose(){for(const breakpoint of [toolsFirst,sharedDesktop,insetDate])breakpoint.removeEventListener('change',resizeOrderToolsColumn);canvasResize.disconnect();pager.closePopup();document.removeEventListener('pointerdown',pagerOutside);container.removeEventListener('scroll',pagerScroll);refreshGate.dispose();rowActions?.dispose();closeStatus();document.removeEventListener('pointerdown',statusOutside);editor?.dispose();titleTooltip?.dispose();overview?.dispose();disposed=true;request++;clearInterval(timer);clearTimeout(debounce);container.remove();}};
+ return {dispose(){for(const breakpoint of [toolsFirst,sharedDesktop,insetDate,itemIdFirst])breakpoint.removeEventListener('change',resizeOrderColumns);canvasResize.disconnect();pager.closePopup();document.removeEventListener('pointerdown',pagerOutside);container.removeEventListener('scroll',pagerScroll);refreshGate.dispose();rowActions?.dispose();closeStatus();document.removeEventListener('pointerdown',statusOutside);editor?.dispose();titleTooltip?.dispose();overview?.dispose();disposed=true;request++;clearInterval(timer);clearTimeout(debounce);container.remove();}};
 }};
 })();
