@@ -17,7 +17,7 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
  const desktopOrderTitles=window.matchMedia('(1025px <= width <= 2560px)');
  const savedTitles=new Map();
  const savedTitleItemIds=new Map();
- let titleFrame=0;
+ let titleFrame=0,columnFrame=0;
  let titlesFitted=false;
  function fitOrderTitles(){
   if(view!=='orders'||disposed)return;
@@ -31,25 +31,34 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
    if(dots)dots.hidden=true;
   }
   if(!fitting)return;
+  const truncations=[];
+  const limitLength=mobileOrderTitles.matches;
   for(const title of titles){
    const words=[...title.querySelectorAll('.commerce-title-word')];
    const dots=title.querySelector('.commerce-title-ellipsis');
    const box=title.getBoundingClientRect();
    if(!dots||!box.width)continue;
    let previewLength=0;
-   let firstHidden=words.findIndex(word=>{
-    previewLength+=Array.from(word.textContent).length+(previewLength?1:0);
+   const firstHidden=words.findIndex(word=>{
+    if(limitLength)previewLength+=Array.from(word.textContent).length+(previewLength?1:0);
     const rect=word.getBoundingClientRect();
-    return (mobileOrderTitles.matches&&previewLength>80)||rect.right>box.right+.25||rect.bottom>box.bottom+.25;
+    return previewLength>80||rect.right>box.right+.25||rect.bottom>box.bottom+.25;
    });
-   if(firstHidden<0)continue;
-   for(let i=firstHidden;i<words.length;i++)words[i].hidden=true;
-   dots.hidden=false;
-   while(firstHidden>0){
+   if(firstHidden>=0)truncations.push({words,dots,box,firstHidden});
+  }
+  // Read the rows together before changing them, so resizing does not force layout per order.
+  for(const entry of truncations){
+   for(let i=entry.firstHidden;i<entry.words.length;i++)entry.words[i].hidden=true;
+   entry.dots.hidden=false;
+  }
+  let pending=truncations;
+  while(pending.length){
+   pending=pending.filter(({dots,box,firstHidden})=>{
+    if(!firstHidden)return false;
     const rect=dots.getBoundingClientRect();
-    if(rect.right<=box.right+.25&&rect.bottom<=box.bottom+.25)break;
-    words[--firstHidden].hidden=true;
-   }
+    return rect.right>box.right+.25||rect.bottom>box.bottom+.25;
+   });
+   for(const entry of pending)entry.words[--entry.firstHidden].hidden=true;
   }
  }
  function scheduleOrderTitles(){
@@ -90,7 +99,14 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
   desktopOrderTitles.addEventListener('change',scheduleOrderTitles);
   document.fonts.ready.then(()=>{if(!disposed)scheduleOrderTitles();});
  }
- function resizeOrderColumns(){syncOrderColumnOrder();sizeOrderColumns();}
+ function resizeOrderColumns(){
+  if(!columnFrame)columnFrame=requestAnimationFrame(()=>{
+   columnFrame=0;
+   if(disposed)return;
+   syncOrderColumnOrder();
+   sizeOrderColumns();
+  });
+ }
  function sizeOrderColumns(){
   if(disposed||view!=='orders')return;
   const table=$('.ebay-table'),compact=sharedDesktop.matches,probe=document.createElement('div');
@@ -321,6 +337,6 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
  $('.ebay-resync').onclick=async()=>{const b=$('.ebay-resync');b.disabled=true;try{const {error}=await client.rpc('ebay_resync_store',{target:storeId});if(error)throw error;notice.textContent='Resync started. Recent changes will be collected automatically; you can keep working.';load(true);}catch(e){notice.textContent='Could not start resync: '+e.message;}finally{setTimeout(()=>{if(!disposed)b.disabled=false;},60000);}};
  const refreshGate=window.CommerceRefresh.create({revision:async()=>{const r=await client.rpc('ebay_workspace_revision',{target:storeId});if(r.error)throw r.error;return r.data;},refresh:async()=>{const ok=await load(true);if(ok)overview?.refresh();return ok;}});
  load();timer=setInterval(()=>{if(!inflight&&!document.hidden&&!rowActions?.isOpen()&&!statusMenu?.popup&&!pager.popup&&!statusSaving&&!$('.ebay-detail').open&&!productDialog.open)refreshGate.tick();},15000);
- return {dispose(){for(const breakpoint of [toolsFirst,sharedDesktop,insetDate,itemIdFirst])breakpoint.removeEventListener('change',resizeOrderColumns);canvasResize.disconnect();mobileOrderTitles.removeEventListener('change',scheduleOrderTitles);desktopOrderTitles.removeEventListener('change',scheduleOrderTitles);cancelAnimationFrame(titleFrame);pager.closePopup();document.removeEventListener('pointerdown',pagerOutside);container.removeEventListener('scroll',pagerScroll);refreshGate.dispose();rowActions?.dispose();closeStatus();document.removeEventListener('pointerdown',statusOutside);editor?.dispose();titleTooltip?.dispose();overview?.dispose();disposed=true;request++;clearInterval(timer);clearTimeout(debounce);container.remove();}};
+ return {dispose(){for(const breakpoint of [toolsFirst,sharedDesktop,insetDate,itemIdFirst])breakpoint.removeEventListener('change',resizeOrderColumns);canvasResize.disconnect();mobileOrderTitles.removeEventListener('change',scheduleOrderTitles);desktopOrderTitles.removeEventListener('change',scheduleOrderTitles);cancelAnimationFrame(titleFrame);cancelAnimationFrame(columnFrame);pager.closePopup();document.removeEventListener('pointerdown',pagerOutside);container.removeEventListener('scroll',pagerScroll);refreshGate.dispose();rowActions?.dispose();closeStatus();document.removeEventListener('pointerdown',statusOutside);editor?.dispose();titleTooltip?.dispose();overview?.dispose();disposed=true;request++;clearInterval(timer);clearTimeout(debounce);container.remove();}};
 }};
 })();
