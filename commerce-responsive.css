@@ -1036,7 +1036,7 @@
     white-space:nowrap;
   }
   .om .commerce-orders :is(.commerce-item-identities,.commerce-order-identities) :is(.commerce-field > span,.commerce-brand-link,.commerce-add-product),
-  .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field :is(span,div),
+  .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field :is(span:where(:not(.commerce-badge-ink)),div),
   .om .commerce-orders .commerce-profit-stack :is(.commerce-profit,.commerce-profit-margin),
   .om .commerce-orders .order-detail-date .order-date-compact {
     font-size:13px!important;
@@ -1657,4 +1657,27 @@
   .om .commerce-orders .commerce-title-item-id > span {
     font-size:11px;
   }
+}
+
+@media (240px <= width <= 2560px) {
+  .om .commerce-orders .ebay-table tbody td .commerce-field > :is([data-orders-side-label],.commerce-item-side),
+  .om .commerce-orders .ebay-table tbody td .commerce-field > [data-orders-side-label] > span {
+    background:transparent!important;
+  }
+  .om .commerce-orders .commerce-badge-ink {
+    position:relative;
+    isolation:isolate;
+  }
+  .om .commerce-orders .commerce-badge-ink::after {
+    content:"";
+    position:absolute;
+    inset:-1px;
+    z-index:-1;
+    border-radius:3px;
+    background:#f2f2f2;
+    pointer-events:none;
+  }
+}
+@media (240px <= width < 700px) {
+  .om .commerce-orders .commerce-badge-ink::after {background:#f0f1f2}
 }
