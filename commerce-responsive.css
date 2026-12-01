@@ -1499,13 +1499,13 @@
   .om .commerce-orders .ebay-table :is(th,td):nth-child(7) {padding-inline:15px 30px}
 }
 @media (1250px < width <= 1440px) {
+  .om .commerce-orders .ebay-table :is(th,td):nth-child(4) {padding-right:15px}
   .om .commerce-orders .ebay-table :is(th,td):nth-child(6) {
-    padding-inline:0 16px;
+    padding-inline:0;
     box-shadow:none;
   }
   .om .commerce-orders .ebay-table :is(th,td):nth-child(7) {
-    left:calc(var(--order-status-left) + 184px);
-    padding-inline:0;
+    left:calc(var(--order-status-left) + 168px);
   }
 }
 @media (1250px < width <= 1440px) {
