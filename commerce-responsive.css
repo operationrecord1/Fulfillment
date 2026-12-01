@@ -1303,7 +1303,7 @@
 
 .order-row-popup[role=menu] .order-menu-icon {display:none}
 
-@media (901px <= width <= 1440px) {
+@media (901px <= width <= 2560px) {
   .order-row-popup[role=menu] {
     width:max-content;
     padding:6px;
@@ -1336,7 +1336,7 @@
   }
 }
 
-@media (901px <= width <= 1440px) {
+@media (901px <= width <= 2560px) {
   .order-row-popup[role=menu] button {font-weight:700}
   .order-edit-dialog.order-edit-tracking-anchored {
     position:fixed;
@@ -1372,7 +1372,7 @@
   .om .commerce-orders .ebay-table th:nth-child(7) .commerce-header-label {margin-left:9px}
 }
 
-@media (1025px <= width <= 1440px) {
+@media (1025px <= width <= 2560px) {
   .order-title-tooltip-text {
     display:-webkit-box;
     -webkit-box-orient:vertical;
@@ -1415,7 +1415,7 @@
 
 .commerce-order-article {display:none}
 
-@media (1025px <= width <= 1440px) {
+@media (1025px <= width <= 2560px) {
   .om .commerce-orders .ebay-table tbody tr:has(.commerce-buy-placeholder) .commerce-profit-stack:has(.commerce-profit.neutral) .commerce-profit-divider {
     visibility:hidden;
   }
@@ -1431,7 +1431,7 @@
   }
 }
 
-@media (1025px <= width <= 1440px) {
+@media (1025px <= width <= 2560px) {
   .om .commerce-orders .ebay-table .commerce-platform-edit {
     height:auto;
   }
@@ -1444,16 +1444,16 @@
   }
 }
 
-@media (1025px <= width <= 1440px) {
-  .om .commerce-orders .ebay-table :is(th,td):nth-child(n+8):nth-child(-n+12) {
+@media (1025px <= width <= 2560px) {
+  .om .commerce-orders .ebay-table :is(th,td):nth-child(n+8 of :where(:not(.order-leading-item))):nth-child(-n+12) {
     padding-inline:0 30px;
   }
   .om .commerce-orders .ebay-table :is(th,td):nth-child(13) {padding-inline-start:0}
-  .om .commerce-orders .ebay-table :is(th,td):nth-child(8) {text-align:center!important}
-  .om .commerce-orders .ebay-table td:nth-child(8) .order-detail-date {white-space:nowrap}
+  .om .commerce-orders .ebay-table :is(th,td):nth-child(8 of :where(:not(.order-leading-item))) {text-align:center!important}
+  .om .commerce-orders .ebay-table td:nth-child(8 of :where(:not(.order-leading-item))) .order-detail-date {white-space:nowrap}
 }
 
-@media (1025px <= width <= 1440px) {
+@media (1025px <= width <= 2560px) {
   .om .commerce-orders .ebay-table :is(th,td):first-child {
     background-color:#fff;
   }
@@ -1492,7 +1492,7 @@
 .om .commerce-orders .order-row-tools .note-tooltip-arrow {
   display:none!important;
 }
-@media (700px <= width <= 1440px) {
+@media (700px <= width <= 2560px) {
   .om .commerce-orders .commerce-order-identities .commerce-add-product[data-edit-order] > span:first-child::after {
     background-image:linear-gradient(currentColor,currentColor);
   }
@@ -1501,27 +1501,27 @@
 @media (1025px <= width <= 1250px) {
   .om .commerce-orders .ebay-table :is(th,td):nth-child(7) {padding-inline:15px 30px}
 }
-@media (1250px < width <= 1440px) {
-  .om .commerce-orders .ebay-table :is(th,td):nth-child(6) {
+@media (1250px < width <= 2560px) {
+  .om .commerce-orders .ebay-table :is(th,td):nth-child(6 of :where(:not(.order-leading-item))) {
     padding-inline:0;
     box-shadow:none;
   }
-  .om .commerce-orders .ebay-table :is(th,td):nth-child(7) {
+  .om .commerce-orders .ebay-table :is(th,td):nth-child(7 of :where(:not(.order-leading-item))) {
     left:calc(var(--order-status-left) + 168px);
   }
 }
-@media (1250px < width <= 1440px) {
-  .om .commerce-orders .ebay-table :is(th,td):nth-child(8):nth-child(n) {padding-inline-start:15px}
+@media (1250px < width <= 2560px) {
+  .om .commerce-orders .ebay-table :is(th,td):nth-child(8 of :where(:not(.order-leading-item))):nth-child(n) {padding-inline-start:15px}
 }
 
-@media (1025px <= width <= 1440px) and (hover:hover) {
+@media (1025px <= width <= 2560px) and (hover:hover) {
   .om .commerce-orders .ebay-table tbody > tr:hover > td {
     background-color:#fafbfc;
     background-image:none;
   }
 }
 
-@media (1441px <= width <= 1920px) {
+@media (1441px <= width <= 2560px) {
   .om .commerce-orders .ebay-table :is(th,td).order-leading-item {left:359px}
   .om .commerce-orders .ebay-table td.order-leading-item {
     position:sticky;
