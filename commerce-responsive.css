@@ -1671,7 +1671,7 @@
   .om .commerce-orders .commerce-badge-ink::after {
     content:"";
     position:absolute;
-    inset:-1px;
+    inset:-2px;
     z-index:-1;
     border-radius:3px;
     background:#f2f2f2;
@@ -1683,7 +1683,7 @@
 }
 
 .om .commerce-orders .commerce-badge-baseline {display:none}
-@media (440px <= width <= 2560px) {
+@media (240px <= width <= 2560px) {
   .om .commerce-orders .commerce-tablet-item-label .commerce-badge-ink {text-transform:uppercase}
   .om .commerce-orders .commerce-badge-baseline {
     display:inline-block;
@@ -1706,6 +1706,6 @@
     pointer-events:none;
   }
 }
-@media (440px <= width < 700px) {
+@media (240px <= width < 700px) {
   .om .commerce-orders .commerce-badge-baseline[data-bounds]::after {background:#f0f1f2}
 }
