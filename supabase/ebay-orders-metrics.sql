@@ -67,7 +67,7 @@ begin
  from order_amounts
  ), order_metrics as (
  select *,round(earning*100) revenue_cents,round(cost*100) cost_cents,
- round((earning-cost-shipping-additional)*100) profit_cents,
+ round((earning-(case when earning<0 then coalesce(cost,0) else cost end)-shipping-additional)*100) profit_cents,
  earning is not null and (earning<=0 or has_buy_id or has_recorded_cost or coalesce(metric_status='Refunded',false) or cancelled) is_processed
  from order_classifications
  ), metric_days as (
@@ -82,7 +82,7 @@ begin
  count(*) filter(where cost is null and not cancelled and not coalesce(metric_status='Refunded',false)) gross_pending_cost,
  count(*) filter(where profit_cents is not null) profit_count,
  count(*) filter(where profit_cents is not null and earning<>0) margin_count,
- coalesce(sum(greatest(-100,least(100,profit_cents/nullif(earning,0)))) filter(where profit_cents is not null and earning<>0),0) margin_sum
+ coalesce(sum(case when earning<0 then 0 else greatest(-100,least(100,profit_cents/nullif(earning,0))) end) filter(where profit_cents is not null and earning<>0),0) margin_sum
  from order_metrics group by metric_date
  ), filtered as (select * from records where (status_filter='' or state=status_filter) and (query_text='' or external_id ilike '%'||left(query_text,160)||'%' or title ilike '%'||left(query_text,160)||'%' or data->'buyer'->>'username' ilike '%'||left(query_text,160)||'%')),
  ready as (select r.* from filtered r),

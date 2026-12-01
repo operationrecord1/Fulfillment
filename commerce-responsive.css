@@ -1416,7 +1416,7 @@
 .commerce-order-article {display:none}
 
 @media (1025px <= width <= 1440px) {
-  .om .commerce-orders .ebay-table tbody tr:has(.commerce-buy-placeholder) .commerce-profit-divider {
+  .om .commerce-orders .ebay-table tbody tr:has(.commerce-buy-placeholder) .commerce-profit-stack:has(.commerce-profit.neutral) .commerce-profit-divider {
     visibility:hidden;
   }
   .om .commerce-orders .commerce-order-article {display:inline}
