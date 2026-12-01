@@ -47,8 +47,8 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
    return samples.get(key);
   };
   const idSample=sample('888-8888888-8888888','500');
-  const priceSamples=[sample(compact?'$999.99':'-$9,999.99','500')];
-  if(compact)for(const row of rows){
+  const priceSamples=[sample(toolsFirst.matches?'$999.99':'-$9,999.99','500')];
+  if(toolsFirst.matches)for(const row of rows){
    const order=P.order(row);
    for(const [value,currency] of [[order.totalCost,'USD'],[order.earning,order.currency]]){
     if(value!==null)priceSamples.push(sample(formatAmount({value:Math.abs(value),currency}),'500'));
