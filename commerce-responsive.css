@@ -1379,6 +1379,9 @@
     -webkit-line-clamp:2;
     overflow:hidden;
   }
+}
+
+@media (1025px <= width <= 1250px) {
   .om .commerce-orders .ebay-table tbody td:nth-child(5) {
     padding-right:0;
   }

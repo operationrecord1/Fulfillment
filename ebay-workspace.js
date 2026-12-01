@@ -55,15 +55,11 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
    }
   }
   const profitSample=sample('$999.99','600');
-  const desktopSpacing=insetDate.matches;
-  const dividerSpacingSample=desktopSpacing?sample('· -100.00%','500',12):null;
-  const dividerSample=desktopSpacing?sample('·','500',12):null;
-  const marginSample=sample(compact?'-100.00%':'· -100.00%','500',12);
+  const marginSample=sample(toolsFirst.matches?'-100.00%':'· -100.00%','500',12);
   container.append(probe);
   const width=element=>element.getBoundingClientRect().width;
   const id=width(idSample),money=Math.max(...priceSamples.map(width)),profit=width(profitSample),margin=width(marginSample);
-  const profitGutter=desktopSpacing?15+width(dividerSpacingSample)-width(dividerSample)-margin:6;
-  const profitColumn=compact?Math.max(profit,margin)+profitGutter:profit+margin+23;
+  const profitColumn=toolsFirst.matches?Math.max(profit,margin)+6:profit+margin+23;
   const dateColumn=compact?151.5625+(insetDate.matches?15:0):180;
   probe.remove();
   const widths=[286,73,8+30+5+24+5+id+10,30+4+money+(toolsFirst.matches?10:15),profitColumn,toolsFirst.matches?213:168,44.5,dateColumn,compact?179:160,compact?193.09375:220,compact?196:190,compact?286:280,compact?208:220];table.querySelectorAll('col').forEach((col,i)=>col.style.width=widths[toolsFirst.matches&&(i===5||i===6)?11-i:i]+'px');table.style.width=table.style.minWidth=widths.reduce((a,b)=>a+b,0)+'px';container.style.setProperty('--order-price-left',(widths[0]+widths[1]+widths[2])+'px');container.style.setProperty('--order-profit-left',(widths[0]+widths[1]+widths[2]+widths[3])+'px');container.style.setProperty('--order-status-left',(widths[0]+widths[1]+widths[2]+widths[3]+widths[4])+'px');container.style.setProperty('--order-money-width',money+'px');container.style.setProperty('--order-profit-width',profit+'px');sizeScrollCanvas();}
