@@ -1406,7 +1406,7 @@
   }
 }
 
-@media (1025px <= width <= 1440px) {
+@media (1025px <= width <= 1250px) {
   .om .commerce-orders .ebay-table :is(th,td):nth-child(4) {padding-right:10px}
 }
 
@@ -1499,7 +1499,6 @@
   .om .commerce-orders .ebay-table :is(th,td):nth-child(7) {padding-inline:15px 30px}
 }
 @media (1250px < width <= 1440px) {
-  .om .commerce-orders .ebay-table :is(th,td):nth-child(4) {padding-right:15px}
   .om .commerce-orders .ebay-table :is(th,td):nth-child(6) {
     padding-inline:0;
     box-shadow:none;
