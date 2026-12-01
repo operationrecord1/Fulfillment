@@ -1531,10 +1531,19 @@
   .om .commerce-orders .ebay-table th.order-leading-item {z-index:5}
 }
 
-.om .commerce-orders .commerce-title [hidden],
-.om .commerce-orders .commerce-title-unavailable {display:none!important}
+.om .commerce-orders .commerce-title [hidden] {display:none!important}
+.om .commerce-orders .commerce-title-unavailable {
+  color:#6b7280;
+  font-style:italic;
+}
+.om .commerce-orders.ebay-loading .ebay-table-scroll:has(tbody:empty) {
+  background:
+    linear-gradient(#edf0f3 0 0) 84px 18px / 46% 8px no-repeat,
+    linear-gradient(#edf0f3 0 0) 84px 33px / 31% 8px no-repeat,
+    #fff;
+}
 
-@media (240px <= width < 700px) {
+@media (240px <= width <= 1024px) {
   .om .commerce-orders .ebay-product > div {min-width:0}
   .om .commerce-orders .commerce-title {
     display:block;
@@ -1552,18 +1561,10 @@
     display:inline-block;
     vertical-align:top;
   }
-  .om .commerce-orders .commerce-title-desktop-fallback {display:none}
-  .om .commerce-orders .commerce-title-unavailable {
-    display:inline!important;
-    color:#6b7280;
-    font-style:italic;
-  }
-  .om .commerce-orders.ebay-loading .ebay-table-scroll:has(tbody:empty) {
-    background:
-      linear-gradient(#edf0f3 0 0) 84px 18px / 46% 8px no-repeat,
-      linear-gradient(#edf0f3 0 0) 84px 33px / 31% 8px no-repeat,
-      #fff;
-  }
+}
+
+@media (700px <= width <= 1024px) {
+  .om .commerce-orders .commerce-title {font-size:14px}
 }
 
 @media (240px <= width < 320px) {
