@@ -61,10 +61,49 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
    for(const entry of pending)entry.words[--entry.firstHidden].hidden=true;
   }
  }
+ const badgeBounds=new Map();
+ let badgeMeasure;
+ function fitBadgeBacking(){
+  if(!window.matchMedia('(440px <= width <= 2560px)').matches)return;
+  const badges=[...container.querySelectorAll('.commerce-badge-ink')];
+  const updates=[];
+  const styles=new Map();
+  badgeMeasure??=document.createElement('canvas').getContext('2d');
+  if(!badgeMeasure)return;
+  for(const badge of badges){
+   const marker=badge.firstElementChild;
+   const value=badge.textContent.toUpperCase();
+   const group=badge.closest('.commerce-identities').className+' '+value;
+   let style=styles.get(group);
+   if(!style){
+    const computed=getComputedStyle(badge);
+    const font=computed.fontWeight+' '+computed.fontSize+' '+computed.fontFamily;
+    const spacing=computed.letterSpacing==='normal'?'0px':computed.letterSpacing;
+    style={font,spacing,key:JSON.stringify([font,spacing,value])};
+    styles.set(group,style);
+   }
+   const {font,spacing,key}=style;
+   if(marker.dataset.bounds===key)continue;
+   let bounds=badgeBounds.get(key);
+   if(!bounds){
+    badgeMeasure.font=font;
+    badgeMeasure.letterSpacing=spacing;
+    const m=badgeMeasure.measureText(value);
+    bounds=[-m.actualBoundingBoxLeft-1,-m.actualBoundingBoxAscent-1,m.actualBoundingBoxLeft+m.actualBoundingBoxRight+2,m.actualBoundingBoxAscent+m.actualBoundingBoxDescent+2];
+    badgeBounds.set(key,bounds);
+   }
+   updates.push([marker,key,bounds]);
+  }
+  for(const [marker,key,[x,y,width,height]] of updates){
+   marker.style.cssText='--badge-x:'+x+'px;--badge-y:'+y+'px;--badge-width:'+width+'px;--badge-height:'+height+'px';
+   marker.dataset.bounds=key;
+  }
+ }
  function scheduleOrderTitles(){
   if(view==='orders'&&!titleFrame)titleFrame=requestAnimationFrame(()=>{
    titleFrame=0;
    fitOrderTitles();
+   fitBadgeBacking();
   });
  }
  const toolsFirst=window.matchMedia('(1025px <= width <= 1250px)');
@@ -97,7 +136,7 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
   syncOrderColumnOrder();
   mobileOrderTitles.addEventListener('change',scheduleOrderTitles);
   desktopOrderTitles.addEventListener('change',scheduleOrderTitles);
-  document.fonts.ready.then(()=>{if(!disposed)scheduleOrderTitles();});
+  document.fonts.ready.then(()=>{if(!disposed){badgeBounds.clear();for(const marker of container.querySelectorAll(".commerce-badge-baseline"))delete marker.dataset.bounds;scheduleOrderTitles();}});
  }
  function resizeOrderColumns(){
   if(!columnFrame)columnFrame=requestAnimationFrame(()=>{
@@ -176,7 +215,7 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
  function metric(label,value,note=''){return `<article><span>${label}</span><strong>${Number(value||0).toLocaleString()}</strong><small>${note}</small></article>`;}
  const muted=text=>'<span class="commerce-unlinked">'+esc(text)+'</span>';
  const link=(text,href)=>P.url(href)?'<a class="commerce-link" href="'+esc(P.url(href))+'" target="_blank" rel="noopener noreferrer">'+esc(text)+' <span aria-hidden="true">↗</span></a>':esc(text);
- const badgeInk=label=>'<span class="commerce-badge-ink">'+esc(label)+'</span>';
+ const badgeInk=label=>'<span class="commerce-badge-ink"><span class="commerce-badge-baseline" aria-hidden="true"></span>'+esc(label)+'</span>';
  const field=(label,value)=>'<div class="commerce-field"><span'+(/^(BUY|SELL)$/.test(label)?' data-orders-side-label="'+label+'"':'')+'>'+(/^(BUY|SELL)$/.test(label)?'<span>'+(view==='orders'?badgeInk(label):esc(label))+'</span>':esc(label))+'</span><div>'+value+'</div></div>';
  const list=(items,empty='Not recorded')=>items?.length?items.map(esc).join('<br>'):muted(empty);
  const amount=(value,currency='USD')=>value===null?'<span class="commerce-unlinked commerce-missing-amount">-</span>':esc(formatAmount({value,currency}));
