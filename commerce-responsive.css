@@ -290,6 +290,10 @@
  .om .commerce-orders .ebay-product{grid-template-columns:16px 60px minmax(0,1fr);gap:10px}
  .om .commerce-orders .ebay-product>.commerce-select-row{margin-top:22px!important}
 }
+@media (width < 700px) {
+ .om .commerce-orders :is(.commerce-select-row,.commerce-select-all){display:none}
+ .om .commerce-orders .ebay-product{grid-template-columns:max-content minmax(0,1fr)}
+}
 @media(max-width:360px){
  .om .commerce-orders .commerce-order-identities .commerce-field:first-child{width:calc(100% - 122px)}
  .om .commerce-orders .ebay-table tbody td:nth-child(6){width:116px!important}
