@@ -13,7 +13,7 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
  container.className='ebay-workspace commerce-'+view;
  container.innerHTML=`<div class="ebay-page-head"><div><span class="ebay-kicker">CONNECTED COMMERCE</span><h1><span class="ebay-page-name">${human(view)}</span></h1><p>${view==='orders'?'From sale to fulfillment. Every order, clearly organized.':'Your live catalog. Inventory, performance and product details.'}</p></div><div class="ebay-store-tools"><span class="ebay-store-pill"><i></i><span id="ebay-seller-name">Connected store</span></span><button class="ebay-resync" type="button">${icon}Resync store</button><a class="ebay-connect-link" href="#connect-ebay">Manage connection ↗</a></div></div><nav class="ebay-tabs" aria-label="eBay pages"><a href="#workspace/orders" ${view==='orders'?'aria-current="page"':''}>Orders</a><a href="#workspace/listings" ${view==='listings'?'aria-current="page"':''}>Listings</a></nav><p class="ebay-event-status" role="status"></p><div class="ebay-metrics" aria-label="Store summary"></div><section class="ebay-data-panel"><div class="ebay-toolbar"><div><h2>${view==='listings'?'Active listings':human(view)} <span class="ebay-count"></span></h2><p class="ebay-sync-time">Checking your store…</p></div><div class="ebay-filters"><input type="search" aria-label="Search eBay ${view}" placeholder="${view==='orders'?'Search order ID, product or buyer':'Search listing ID or product'}"><select aria-label="${view==='orders'?'Order':'Listing'} status"><option value="">All statuses</option>${(view==='listings'?['ACTIVE','ENDED','SCHEDULED','UNAVAILABLE']:['NOT_STARTED','IN_PROGRESS','FULFILLED','CANCELLED']).map(x=>`<option value="${x}" ${filter===x?'selected':''}>${human(x)}</option>`).join('')}</select></div></div><div class="ebay-notice" role="status" aria-live="polite"></div><div class="ebay-table-scroll"><table class="ebay-table">${view==='orders'?'<colgroup>'+[286,73,234,145,115,168,44.5,180,160,220,190,280,220].map(w=>'<col style="width:'+w+'px">').join('')+'</colgroup>':''}<thead><tr>${(view==='orders'?['Product','Quantity','Order ID','Price','Profit','Order Status','','Date','Platform','Item ID','Customer Name','Address','Tracking']:['Product','Item / Buy ID','Buy / Sell Price','Product Links','Expected Profit','Total Sold','Total Views','Total Impressions','Listed','Last Sale','Listing Status','Quantity']).map(x=>`<th scope="col">${x==='Product'?'<input type="checkbox" class="commerce-select-all" aria-label="Select all rows on this page"> ':''}<span class="commerce-header-label">${x}</span></th>`).join('')}</tr></thead><tbody></tbody></table><div class="ebay-empty" hidden></div></div><nav class="sheet-pagination commerce-pagination" aria-label="Commerce pages"></nav></section><p class="ebay-footnote">${view==='orders'?'eBay orders with matching Dashboard records · Buy information is shown only when recorded. Profit uses recorded earnings and costs; missing costs are not estimated.':'Active listings are shown by default. Ended listings are kept separately. Traffic metrics reflect eBay reporting availability.'}</p><dialog class="ebay-detail"><button class="ebay-close" aria-label="Close details">×</button><div class="ebay-detail-body"></div></dialog>`;
  const $=s=>container.querySelector(s),notice=$('.ebay-notice');
- const mobileOrderTitles=window.matchMedia('(width < 1025px)');
+ const mobileOrderTitles=window.matchMedia('(240px <= width <= 1024px)');
  const desktopOrderTitles=window.matchMedia('(1025px <= width <= 2560px)');
  const savedTitles=new Map();
  const savedTitleItemIds=new Map();
@@ -64,7 +64,7 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
  const badgeBounds=new Map();
  let badgeMeasure;
  function fitBadgeBacking(){
-  if(!window.matchMedia('(width <= 2560px)').matches)return;
+  if(!window.matchMedia('(240px <= width <= 2560px)').matches)return;
   const badges=[...container.querySelectorAll('.commerce-badge-ink')];
   const updates=[];
   const styles=new Map();
@@ -196,7 +196,7 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
  {const canvas=document.createElement('div');canvas.className=view==='orders'?'orders-page-canvas':'listings-page-canvas';while(container.firstChild)canvas.append(container.firstChild);container.append(canvas);}
 
  function sizeScrollCanvas(){
-  const widthFloor=view==='orders'&&window.matchMedia("(width < 320px)").matches?0:260;
+  const widthFloor=view==='orders'&&window.matchMedia("(240px <= width < 320px)").matches?0:260;
   const available=Math.max(widthFloor,container.clientWidth-20),mobile=window.innerWidth<=700,all=false,limit=2200;
   const referenceWidth=Math.min(limit,window.innerWidth>=1600?available:Math.max(2000,available));
   const kpi=window.innerWidth<600?available*3+8:referenceWidth;
