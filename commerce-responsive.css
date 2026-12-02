@@ -1664,64 +1664,23 @@
   }
 }
 
-@media (width >= 0px) {
-  .om .commerce-orders .ebay-table tbody td .commerce-field > :is([data-orders-side-label],.commerce-item-side),
-  .om .commerce-orders .ebay-table tbody td .commerce-field > [data-orders-side-label] > span {
-    background:transparent!important;
-  }
-  .om .commerce-orders .commerce-badge-ink {
-    position:relative;
-    isolation:isolate;
-  }
-  .om .commerce-orders .commerce-badge-ink::after {
-    content:"";
-    position:absolute;
-    inset:-1px;
-    z-index:-1;
-    border-radius:3px;
-    background:#f2f2f2;
-    pointer-events:none;
-  }
+.om .commerce-orders .ebay-table tbody td .commerce-field > :is([data-orders-side-label],.commerce-item-side),
+.om .commerce-orders .ebay-table tbody td .commerce-field > [data-orders-side-label] > span {
+  background:transparent!important;
 }
-@media (width < 700px) {
-  .om .commerce-orders .commerce-badge-ink::after {background:#f0f1f2}
+.om .commerce-orders .ebay-table tbody td .commerce-field .commerce-badge-ink {
+  display:inline-block;
+  font:600 9.5px/1 Arial,sans-serif!important;
+  letter-spacing:.25px;
+  color:#50575b;
+  padding:2px 4px;
+  border-radius:3px;
+  background:#eef0f1;
+  white-space:nowrap;
+  text-box:trim-both cap alphabetic;
 }
-
+.om .commerce-orders .commerce-tablet-item-label .commerce-badge-ink {text-transform:uppercase}
 .om .commerce-orders .commerce-badge-baseline {display:none}
-@media (width >= 0px) {
-  .om .commerce-orders .commerce-tablet-item-label .commerce-badge-ink {text-transform:uppercase}
-  .om .commerce-orders .commerce-badge-baseline {
-    display:inline-block;
-    position:relative;
-    vertical-align:baseline;
-    width:0;
-    height:0;
-  }
-  .om .commerce-orders .commerce-badge-ink:has(> [data-bounds])::after {display:none}
-  .om .commerce-orders .commerce-badge-baseline[data-bounds]::after {
-    content:"";
-    position:absolute;
-    left:var(--badge-x);
-    top:var(--badge-y);
-    width:var(--badge-width);
-    height:var(--badge-height);
-    border-radius:3px;
-    background:#f2f2f2;
-    z-index:-1;
-    pointer-events:none;
-  }
-}
-@media (width < 700px) {
-  .om .commerce-orders .commerce-badge-baseline[data-bounds]::after {background:#f0f1f2}
-}
-
-@supports (text-box: trim-both cap alphabetic) {
-  .om .commerce-orders .commerce-badge-ink {
-    display:inline-block;
-    text-box:trim-both cap alphabetic;
-    white-space:nowrap;
-  }
-}
 
 @media (width < 240px) {
   .om .commerce-orders .ebay-table-scroll {
