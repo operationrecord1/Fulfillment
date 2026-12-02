@@ -1670,14 +1670,25 @@
 }
 .om .commerce-orders .ebay-table tbody td .commerce-field .commerce-badge-ink {
   display:inline-block;
-  font:600 9.5px/1 Arial,sans-serif!important;
+  box-sizing:border-box;
+  height:16.140625px;
+  font:600 9.5px/12.140625px Arial,sans-serif!important;
   letter-spacing:.25px;
   color:#50575b;
   padding:2px 4px;
   border-radius:3px;
   background:#eef0f1;
   white-space:nowrap;
-  text-box:trim-both cap alphabetic;
+}
+.om .commerce-orders .commerce-field > :is([data-orders-side-label="BUY"],[data-orders-side-label="SELL"],.commerce-item-side) .commerce-badge-ink {
+  width:32px;
+  padding-inline:3px;
+  text-align:center;
+}
+@media (width < 700px) {
+  .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field:has(> [data-orders-side-label]) {
+    grid-template-columns:32px minmax(0,1fr);
+  }
 }
 .om .commerce-orders .commerce-tablet-item-label .commerce-badge-ink {text-transform:uppercase}
 .om .commerce-orders .commerce-badge-baseline {display:none}
