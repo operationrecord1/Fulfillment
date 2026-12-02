@@ -1715,6 +1715,16 @@
   .om .commerce-orders .commerce-badge-baseline[data-bounds]::after {background:#f0f1f2}
 }
 
+@supports (text-box: trim-both cap alphabetic) {
+  .om .commerce-orders .commerce-badge-ink {
+    display:inline-block;
+    text-box:trim-both cap alphabetic;
+    white-space:nowrap;
+  }
+  .om .commerce-orders .commerce-badge-ink > .commerce-badge-baseline {display:none}
+  .om .commerce-orders .commerce-badge-ink:has(> [data-bounds])::after {display:block}
+}
+
 @media (width < 240px) {
   .om .commerce-orders .ebay-table-scroll {
     max-width:calc(100vw - 14px);
