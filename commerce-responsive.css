@@ -1671,8 +1671,8 @@
 .om .commerce-orders .ebay-table tbody td .commerce-field .commerce-badge-ink {
   display:inline-block;
   box-sizing:border-box;
-  height:16.140625px;
-  font:600 9.5px/12.140625px Arial,sans-serif!important;
+  height:16px;
+  font:600 9.5px/12px Arial,sans-serif!important;
   letter-spacing:.25px;
   color:#50575b;
   padding:2px 4px;
