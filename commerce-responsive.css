@@ -1694,8 +1694,8 @@
 .om .commerce-orders .commerce-badge-baseline {display:none}
 
 @media (width >= 1025px) {
-  .om .commerce-orders .ebay-table tbody .commerce-field > :is([data-orders-side-label], .commerce-item-side),
-  .om .commerce-orders .ebay-table tbody .commerce-field > [data-orders-side-label] > span {
+  .om .commerce-orders .ebay-table tbody .commerce-field > :is([data-orders-side-label="BUY"], [data-orders-side-label="SELL"], .commerce-item-side),
+  .om .commerce-orders .ebay-table tbody .commerce-field > :is([data-orders-side-label="BUY"], [data-orders-side-label="SELL"]) > span {
     display:flex;
     align-items:center;
     justify-content:center;
