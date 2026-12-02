@@ -1693,6 +1693,16 @@
 .om .commerce-orders .commerce-tablet-item-label .commerce-badge-ink {text-transform:uppercase}
 .om .commerce-orders .commerce-badge-baseline {display:none}
 
+@media (width >= 1025px) {
+  .om .commerce-orders .ebay-table tbody .commerce-field > :is([data-orders-side-label], .commerce-item-side),
+  .om .commerce-orders .ebay-table tbody .commerce-field > [data-orders-side-label] > span {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    height:16px;
+  }
+}
+
 @media (width < 240px) {
   .om .commerce-orders .ebay-table-scroll {
     max-width:calc(100vw - 14px);
