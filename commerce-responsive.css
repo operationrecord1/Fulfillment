@@ -1664,7 +1664,7 @@
   }
 }
 
-@media (240px <= width <= 2560px) {
+@media (width >= 0px) {
   .om .commerce-orders .ebay-table tbody td .commerce-field > :is([data-orders-side-label],.commerce-item-side),
   .om .commerce-orders .ebay-table tbody td .commerce-field > [data-orders-side-label] > span {
     background:transparent!important;
@@ -1676,19 +1676,19 @@
   .om .commerce-orders .commerce-badge-ink::after {
     content:"";
     position:absolute;
-    inset:-2px;
+    inset:-1px;
     z-index:-1;
     border-radius:3px;
     background:#f2f2f2;
     pointer-events:none;
   }
 }
-@media (240px <= width < 700px) {
+@media (width < 700px) {
   .om .commerce-orders .commerce-badge-ink::after {background:#f0f1f2}
 }
 
 .om .commerce-orders .commerce-badge-baseline {display:none}
-@media (240px <= width <= 2560px) {
+@media (width >= 0px) {
   .om .commerce-orders .commerce-tablet-item-label .commerce-badge-ink {text-transform:uppercase}
   .om .commerce-orders .commerce-badge-baseline {
     display:inline-block;
@@ -1711,7 +1711,7 @@
     pointer-events:none;
   }
 }
-@media (240px <= width < 700px) {
+@media (width < 700px) {
   .om .commerce-orders .commerce-badge-baseline[data-bounds]::after {background:#f0f1f2}
 }
 

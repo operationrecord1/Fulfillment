@@ -65,7 +65,6 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
  const badgeBounds=new Map();
  let badgeMeasure;
  function fitBadgeBacking(){
-  if(!window.matchMedia('(240px <= width <= 2560px)').matches)return;
   const badges=[...container.querySelectorAll('.commerce-badge-ink')];
   const updates=[];
   const styles=new Map();
@@ -90,7 +89,7 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
     badgeMeasure.font=font;
     badgeMeasure.letterSpacing=spacing;
     const m=badgeMeasure.measureText(value);
-    const padding=2;
+    const padding=1;
     bounds=[-m.actualBoundingBoxLeft-padding,-m.actualBoundingBoxAscent-padding,
      m.actualBoundingBoxLeft+m.actualBoundingBoxRight+2*padding,
      m.actualBoundingBoxAscent+m.actualBoundingBoxDescent+2*padding];
