@@ -1721,8 +1721,6 @@
     text-box:trim-both cap alphabetic;
     white-space:nowrap;
   }
-  .om .commerce-orders .commerce-badge-ink > .commerce-badge-baseline {display:none}
-  .om .commerce-orders .commerce-badge-ink:has(> [data-bounds])::after {display:block}
 }
 
 @media (width < 240px) {

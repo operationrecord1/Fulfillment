@@ -73,11 +73,19 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
    const marker=badge.firstElementChild;
    const value=badge.textContent.toUpperCase();
    const computed=getComputedStyle(badge);
-   const font=computed.fontStyle+' '+computed.fontWeight+' '+computed.fontSize+' '+computed.fontFamily;
-   const spacing=computed.letterSpacing==='normal'?'0px':computed.letterSpacing;
+   const scale=4;
+   const font=computed.fontStyle+' '+computed.fontWeight+' '+(parseFloat(computed.fontSize)*scale)+'px '+computed.fontFamily;
+   const spacing=computed.letterSpacing==='normal'?'0px':(parseFloat(computed.letterSpacing)*scale)+'px';
    const kerning=computed.fontKerning;
    const key=JSON.stringify([font,spacing,kerning,value]);
-   if(marker.dataset.bounds===key)continue;
+   const textRange=document.createRange();
+   textRange.selectNode(badge.lastChild);
+   const textBox=textRange.getBoundingClientRect();
+   const baseline=marker.getBoundingClientRect();
+   if(!textBox.width)continue;
+   const origin=textBox.left-baseline.left;
+   const placement=key+':'+origin;
+   if(marker.dataset.bounds===placement)continue;
    let bounds=badgeBounds.get(key);
    if(!bounds){
     badgeMeasure.font=font;
@@ -85,15 +93,15 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
     badgeMeasure.fontKerning=kerning;
     const m=badgeMeasure.measureText(value);
     const padding=1;
-    bounds=[-m.actualBoundingBoxLeft-padding,-m.actualBoundingBoxAscent-padding,
-     m.actualBoundingBoxLeft+m.actualBoundingBoxRight+2*padding,
-     m.actualBoundingBoxAscent+m.actualBoundingBoxDescent+2*padding];
+    bounds=[-m.actualBoundingBoxLeft/scale-padding,-m.actualBoundingBoxAscent/scale-padding,
+     (m.actualBoundingBoxLeft+m.actualBoundingBoxRight)/scale+2*padding,
+     (m.actualBoundingBoxAscent+m.actualBoundingBoxDescent)/scale+2*padding];
     badgeBounds.set(key,bounds);
    }
-   updates.push([marker,key,bounds]);
+   updates.push([marker,placement,bounds,origin]);
   }
-  for(const [marker,key,[x,y,width,height]] of updates){
-   marker.style.cssText='--badge-x:'+x+'px;--badge-y:'+y+'px;--badge-width:'+width+'px;--badge-height:'+height+'px';
+  for(const [marker,key,[x,y,width,height],origin] of updates){
+   marker.style.cssText='--badge-x:'+(x+origin)+'px;--badge-y:'+y+'px;--badge-width:'+width+'px;--badge-height:'+height+'px';
    marker.dataset.bounds=key;
   }
  }
