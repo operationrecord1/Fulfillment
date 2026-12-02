@@ -67,27 +67,22 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',navigate,wor
  function fitBadgeBacking(){
   const badges=[...container.querySelectorAll('.commerce-badge-ink')];
   const updates=[];
-  const styles=new Map();
   badgeMeasure??=document.createElement('canvas').getContext('2d');
   if(!badgeMeasure)return;
   for(const badge of badges){
    const marker=badge.firstElementChild;
    const value=badge.textContent.toUpperCase();
-   const group=badge.closest('.commerce-identities').className+' '+value;
-   let style=styles.get(group);
-   if(!style){
-    const computed=getComputedStyle(badge);
-    const font=computed.fontWeight+' '+computed.fontSize+' '+computed.fontFamily;
-    const spacing=computed.letterSpacing==='normal'?'0px':computed.letterSpacing;
-    style={font,spacing,key:JSON.stringify([font,spacing,value])};
-    styles.set(group,style);
-   }
-   const {font,spacing,key}=style;
+   const computed=getComputedStyle(badge);
+   const font=computed.fontStyle+' '+computed.fontWeight+' '+computed.fontSize+' '+computed.fontFamily;
+   const spacing=computed.letterSpacing==='normal'?'0px':computed.letterSpacing;
+   const kerning=computed.fontKerning;
+   const key=JSON.stringify([font,spacing,kerning,value]);
    if(marker.dataset.bounds===key)continue;
    let bounds=badgeBounds.get(key);
    if(!bounds){
     badgeMeasure.font=font;
     badgeMeasure.letterSpacing=spacing;
+    badgeMeasure.fontKerning=kerning;
     const m=badgeMeasure.measureText(value);
     const padding=1;
     bounds=[-m.actualBoundingBoxLeft-padding,-m.actualBoundingBoxAscent-padding,
