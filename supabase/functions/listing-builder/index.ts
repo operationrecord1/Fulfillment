@@ -1,3 +1,4 @@
+import {importAmazon} from './amazon.mjs';
 import {validateListing, buildInventory, buildOffer, buildGroup, conditionNames} from './model.mjs';
 const base=Deno.env.get('SUPABASE_URL')!;
 const key=JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS')||'{}').default||Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';
@@ -22,6 +23,7 @@ Deno.serve(async(req:Request)=>{
    return Response.json(await worker(body.action,{id:body.id,revision:body.revision,data:body.data}),{headers});
   }
   const context=await worker('context');identity.store_id=context.store_id;
+  if(body.action==='import_amazon')return Response.json(await importAmazon(body.url),{headers});
   let token=context.tokens.access_token;
   if(Date.parse(context.access_expires_at)<Date.now()+60000){
    const config=await rpc('ebay_connection_worker',{action:'credentials',payload:{}});
