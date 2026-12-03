@@ -1723,3 +1723,33 @@
     min-width:226px!important;
   }
 }
+
+@media (400px < width < 700px) {
+  .om .commerce-orders {
+    --mobile-order-value-size:clamp(12px, calc(12px + (100vw - 401px) * .8 / 99), 12.8px);
+  }
+  .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field {
+    align-items:center;
+  }
+  .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field > div {
+    translate:0 -2px;
+  }
+  .om .commerce-orders .ebay-table tbody td:nth-child(8) {
+    align-content:center;
+  }
+  .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field > div,
+  .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field :is(.commerce-sell-amount,.commerce-buy-placeholder),
+  .om .commerce-orders .ebay-table tbody .commerce-profit-stack :is(.commerce-profit,.commerce-profit-margin),
+  .om .commerce-orders .ebay-table tbody td:nth-child(8) .order-date-compact {
+    font-size:var(--mobile-order-value-size)!important;
+    line-height:18px!important;
+  }
+}
+
+@media (500px < width <= 600px) {
+  .om .commerce-orders {--mobile-order-value-size:calc(12.8px + (100vw - 500px) * .007)}
+}
+
+@media (600px < width < 700px) {
+  .om .commerce-orders {--mobile-order-value-size:clamp(13.5px, calc(13.5px + (100vw - 600px) * .1955 / 99), 13.6955px)}
+}
