@@ -1296,6 +1296,7 @@
   }
   .om .commerce-orders .commerce-item-identities .commerce-product-dash {
     justify-self:center;
+    width:6px;
   }
 }
 
