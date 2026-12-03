@@ -1107,7 +1107,15 @@
     width:calc(var(--commerce-visible-width) + 2px);
     max-width:calc(var(--commerce-visible-width) + 2px);
   }
-  .om .commerce-orders .order-row-tools {display:flex;gap:6.48px}
+  .om .commerce-orders .order-row-tools {
+    display:flex;
+    flex-flow:row nowrap;
+    align-items:center;
+    gap:6.48px;
+  }
+  .om .commerce-orders .order-row-tools > :is([data-note-order],[data-more-order]) {
+    flex:none;
+  }
   .om .commerce-orders .ebay-table .commerce-platform-edit.sheet-chip {
     height:auto!important;
     padding:4px 23px 4px 7px!important;
