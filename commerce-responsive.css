@@ -1436,6 +1436,9 @@
     align-self:center;
   }
   .om .commerce-orders .commerce-profit-stack .commerce-profit {grid-row:1}
+  .om .commerce-orders .ebay-table tbody :is(.commerce-status-edit,.commerce-platform-edit) {
+    align-self:center;
+  }
   .om .commerce-orders .commerce-profit-stack .commerce-profit-margin {grid-row:2}
   .om .commerce-orders .commerce-profit-stack .commerce-profit-divider {display:none}
   .om .commerce-orders .commerce-profit-stack:has(.commerce-profit.neutral) .commerce-profit-divider {
