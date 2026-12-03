@@ -1280,23 +1280,6 @@
   .om .commerce-orders .ebay-table tbody td:nth-child(8) .order-date-compact {
     line-height:20px!important;
   }
-  .om .commerce-orders .commerce-item-identities:has(.commerce-add-product) .commerce-field:first-child > div {
-    justify-self:stretch;
-    text-align:left;
-  }
-  .om .commerce-orders .commerce-item-identities:has(.commerce-add-product) .commerce-add-product {
-    display:grid;
-    grid-template-columns:auto 1fr auto;
-    width:100%;
-    padding-inline:0;
-  }
-  .om .commerce-orders .commerce-item-identities .commerce-add-product > span:first-child {
-    display:contents;
-  }
-  .om .commerce-orders .commerce-item-identities .commerce-product-dash {
-    justify-self:center;
-    width:6px;
-  }
 }
 
 @media (700px <= width <= 1024px) {
@@ -1308,7 +1291,8 @@
 
 @media (901px <= width <= 1024px) {
   .om .commerce-orders :is(.commerce-item-identities,.commerce-order-identities) .commerce-field > div,
-  .om .commerce-orders :is(.commerce-item-identities,.commerce-order-identities) :is(.commerce-brand-link,.commerce-add-product,.commerce-add-product span),
+  .om .commerce-orders :is(.commerce-item-identities,.commerce-order-identities) .commerce-brand-link,
+  .om .commerce-orders .commerce-order-identities :is(.commerce-add-product,.commerce-add-product span),
   .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field > div,
   .om .commerce-orders .ebay-table tbody td:nth-child(4) :is(.commerce-sell-amount,.commerce-buy-placeholder),
   .om .commerce-orders .ebay-table .commerce-profit-stack :is(.commerce-profit,.commerce-profit-margin),
