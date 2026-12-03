@@ -1703,6 +1703,15 @@
   }
 }
 
+@media (width <= 400px) {
+  .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field > div,
+  .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field > div :is(.commerce-sell-amount,.commerce-buy-placeholder) {
+    font-size:11.75px!important;
+    line-height:16px!important;
+    white-space:nowrap;
+  }
+}
+
 @media (width < 240px) {
   .om .commerce-orders .ebay-table-scroll {
     max-width:calc(100vw - 14px);
