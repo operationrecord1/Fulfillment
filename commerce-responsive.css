@@ -1628,6 +1628,12 @@
   }
 }
 
+@media (1024px <= width <= 1250px) {
+  .om .commerce-orders .commerce-item-identities .commerce-product-dash::after {
+    height:var(--orders-dash-stroke, 2px);
+  }
+}
+
 @media (1441px <= width <= 2560px) {
   .om .commerce-orders .ebay-table :is(th,td).order-leading-item {left:359px}
   .om .commerce-orders .ebay-table td.order-leading-item {

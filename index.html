@@ -690,7 +690,18 @@ body.info-open .info-view{display:block}
 .om .commerce-orders .orders-overview{position:sticky;left:var(--commerce-summary-left,10px);width:var(--commerce-summary-width);max-width:none;margin-left:var(--commerce-summary-margin,0px);margin-right:0}
 .om .ebay-workspace :is(.ebay-toolbar,.commerce-selection,.commerce-pagination,.ebay-footnote){position:sticky;left:var(--commerce-summary-left,10px);width:var(--commerce-summary-width);max-width:none;box-sizing:border-box;margin-left:var(--commerce-summary-margin,0px);margin-right:0}
 </style>
-<link rel="stylesheet" href="commerce-responsive.css?v=orders-desktop-solid-dashes">
+<link rel="stylesheet" href="commerce-responsive.css?v=orders-product-dash-device-pixels">
+<script>
+  (() => {
+    const setDashStroke = () => {
+      const ratio = window.devicePixelRatio || 1;
+      const stroke = Math.ceil(2 * ratio) / ratio;
+      document.documentElement.style.setProperty("--orders-dash-stroke", stroke + "px");
+    };
+    setDashStroke();
+    window.addEventListener("resize", setDashStroke);
+  })();
+</script>
 <script src="public-site.js?v=brand-3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
