@@ -1337,7 +1337,7 @@
     inset-block:calc(50% - 1px) auto;
     inset-block-start:round(down, calc(50% - 1px), 1px);
     height:2px;
-    background-size:100% 100%;
+    background:var(--tablet-dash-color,#2678d9);
   }
 }
 
@@ -1548,6 +1548,12 @@
 @media (700px <= width <= 2560px) {
   .om .commerce-orders .commerce-order-identities .commerce-add-product[data-edit-order] > span:first-child::after {
     background-image:linear-gradient(currentColor,currentColor);
+  }
+}
+
+@media (901px <= width <= 1024px) {
+  .om .commerce-orders .commerce-order-identities .commerce-add-product[data-edit-order] > span:first-child::after {
+    background:currentColor;
   }
 }
 
