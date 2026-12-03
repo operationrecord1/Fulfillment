@@ -1332,6 +1332,13 @@
     --tablet-dash-color:#174780;
     color:#174780!important;
   }
+  .om .commerce-orders .commerce-item-identities .commerce-product-dash::after,
+  .om .commerce-orders .commerce-order-identities .commerce-add-product[data-edit-order] > span:first-child::after {
+    inset-block:calc(50% - 1px) auto;
+    inset-block-start:round(down, calc(50% - 1px), 1px);
+    height:2px;
+    background-size:100% 100%;
+  }
 }
 
 .order-row-popup[role=menu] .order-menu-icon {display:none}
