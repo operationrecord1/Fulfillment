@@ -1288,7 +1288,8 @@
     display:grid;
     grid-template-columns:auto 1fr auto;
     width:100%;
-    padding-inline-end:0;
+    /* Align the placeholder to the logo artwork inside its 24px mask. */
+    padding-inline:1px 0;
   }
   .om .commerce-orders .commerce-item-identities .commerce-add-product > span:first-child {
     display:contents;
