@@ -1568,6 +1568,14 @@
 }
 
 @media (1250px < width <= 1440px) {
+  .om .commerce-orders .ebay-table tbody :is(.commerce-item-identities,.commerce-order-identities) .commerce-field > div,
+  .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field > div,
+  .om .commerce-orders .ebay-table tbody :is(.commerce-brand-link,.commerce-buy-text,.commerce-add-product,.commerce-add-product span,.commerce-sell-amount,.commerce-buy-placeholder,.commerce-quantity,.order-detail-date,.order-date-full,.order-customer-name,.order-customer-username,.order-shipping-address,.order-tracking-lines,.order-tracking-lines > span,.commerce-status-edit,.commerce-platform-edit,.commerce-platform-edit > span:first-child) {
+    font-size:13px!important;
+  }
+  .om .commerce-orders .ebay-table tbody :is(.commerce-status-edit,.commerce-platform-edit) {
+    align-self:center;
+  }
   .om .commerce-orders .commerce-add-product .commerce-product-dash::after {
     inset:0 auto 0 0;
     width:8px;
