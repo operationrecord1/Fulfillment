@@ -9,6 +9,7 @@ create table if not exists fulfillment_private.listing_drafts (
 alter table fulfillment_private.listing_drafts enable row level security;
 revoke all on fulfillment_private.listing_drafts from public,anon,authenticated;
 create index if not exists listing_drafts_store_updated on fulfillment_private.listing_drafts(store_id,updated_at desc);
+alter table fulfillment_private.listing_drafts add column if not exists operation_id uuid;
 create or replace function public.listing_builder_worker(action text,payload jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare p public.profiles; target uuid; c fulfillment_private.ebay_connections;
@@ -47,8 +48,9 @@ begin
    if d.state='published' then return to_jsonb(d); end if;
    if d.locked_until>now() then raise exception 'Publishing is already in progress'; end if;
    if d.revision<>(payload->>'revision')::integer then raise exception 'Draft changed. Reload before publishing'; end if;
-   update fulfillment_private.listing_drafts set locked_until=now()+interval '5 minutes',state='publishing' where id=d.id returning * into d;
+   update fulfillment_private.listing_drafts set locked_until=now()+interval '5 minutes',operation_id=gen_random_uuid(),state='publishing' where id=d.id returning * into d;
  elsif action='finish' then
+   if d.operation_id is distinct from (payload->>'operation_id')::uuid then raise exception 'A newer publish operation owns this draft'; end if;
    update fulfillment_private.listing_drafts set remote=payload->'remote',state=payload->>'state',locked_until=null,updated_at=now() where id=d.id returning * into d;
  else raise exception 'Unsupported listing operation'; end if;
  return to_jsonb(d);

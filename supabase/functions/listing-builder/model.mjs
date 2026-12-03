@@ -35,7 +35,7 @@ export function validateListing(d,meta){
    if(c.aspectMode==='SELECTION_ONLY'&&values.some(x=>!allowedValues(a,aspects).includes(x)))errors.push('Choose an allowed '+a.localizedAspectName+' value.');
   }
  }
- if(d.promoted)errors.push('Promoted listings are not connected yet. Turn off promotion to publish without ads.');
+ if(d.promoted&&(!d.campaign||!/^\d+(\.\d)?$/.test(String(d.adRate))||Number(d.adRate)<2||Number(d.adRate)>100))errors.push('Choose a campaign and an ad rate from 2% to 100%, with at most one decimal place.');
  if(d.offers){for(const key of ['minimumOffer','autoAccept'])if(d[key]&&(!/^\d+(\.\d{1,2})?$/.test(d[key])||Number(d[key])<=0||Number(d[key])>Number(d.price)))errors.push('Offer limits must be positive and no higher than the price.');if(d.minimumOffer&&d.autoAccept&&Number(d.minimumOffer)>Number(d.autoAccept))errors.push('Minimum offer cannot exceed auto accept.');}
  if(['weight','length','width','height'].some(k=>d[k]&&(!Number.isFinite(Number(d[k]))||Number(d[k])<=0)))errors.push('Package measurements must be positive.');
  if(['length','width','height'].some(k=>d[k])&&!['length','width','height'].every(k=>d[k]))errors.push('Enter all three package dimensions.');

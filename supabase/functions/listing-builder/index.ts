@@ -16,7 +16,7 @@ Deno.serve(async(req:Request)=>{
   if(!u.ok)return Response.json({error:'Sign in to your Fulfilment workspace first.'},{status:401,headers});
   const user=await u.json(),body=await req.json();
   identity={actor:user.id,store_id:body.store_id};
-  worker=(action:string,extra:any={})=>rpc('listing_builder_worker',{action,payload:{...extra,...identity}});
+  worker=(action:string,extra:any={})=>rpc('listing_builder_worker',{action,payload:{...extra,...identity,...(action==='finish'?{operation_id:claimed?.operation_id}:{})}});
   if(['list','get','save'].includes(body.action)){
    if(body.action==='save'&&(!body.data||typeof body.data!=='object'||Array.isArray(body.data)))throw Error('Invalid draft');
    return Response.json(await worker(body.action,{id:body.id,revision:body.revision,data:body.data}),{headers});
@@ -45,6 +45,18 @@ Deno.serve(async(req:Request)=>{
    ]);
    return {aspects:aspects.aspects||[],conditions:conditions.itemConditionPolicies?.[0]?.itemConditions||[],variationsSupported:structure.listingStructurePolicies?.[0]?.variationsSupported===true,tree:tree.categoryTreeId,checkedAt:new Date().toISOString()};
   }
+  const eligibleCampaign=(c:any)=>c.marketplaceId==='EBAY_US'&&c.campaignStatus==='RUNNING'&&c.fundingStrategy?.fundingModel==='COST_PER_SALE'&&c.fundingStrategy?.adRateStrategy!=='DYNAMIC';
+  if(body.action==='campaigns'){
+   const data=await ebay('/sell/marketing/v1/ad_campaign?limit=500');
+   return Response.json({campaigns:(data.campaigns||[]).filter(eligibleCampaign)},{headers});
+  }
+  if(body.action==='create_location'){
+   const a=body.address||{};
+   if(!a.name?.trim()||!a.city?.trim()||!a.stateOrProvince?.trim()||!/^\d{5}(-\d{4})?$/.test(a.postalCode||''))throw Error('Enter location name, city, state and valid US ZIP code');
+   const locationKey='fulfilment-'+context.store_id+'-'+a.postalCode;
+   await ebay('/sell/inventory/v1/location/'+encodeURIComponent(locationKey),'POST',{name:String(a.name).slice(0,100),merchantLocationStatus:'ENABLED',locationTypes:['WAREHOUSE'],location:{address:{city:a.city,stateOrProvince:a.stateOrProvince,postalCode:a.postalCode,country:'US'}}});
+   return Response.json({merchantLocationKey:locationKey,name:a.name},{headers});
+  }
   if(body.action==='bootstrap'){
    const result:any={store_id:context.store_id,seller:context.username,nativeDraftSupported:context.scopes.includes('https://api.ebay.com/oauth/api_scope/sell.item.draft'),warnings:[]};
    const specs=[['shipping','/sell/account/v1/fulfillment_policy?marketplace_id=EBAY_US','fulfillmentPolicies'],['payment','/sell/account/v1/payment_policy?marketplace_id=EBAY_US','paymentPolicies'],['returns','/sell/account/v1/return_policy?marketplace_id=EBAY_US','returnPolicies'],['locations','/sell/inventory/v1/location?limit=100','locations']];
@@ -63,6 +75,7 @@ Deno.serve(async(req:Request)=>{
   const meta=await metadata(String(draft.data.category));
   const errors=validateListing(draft.data,meta);
   if(errors.length)return Response.json({errors},{status:422,headers});
+  if(draft.data.promoted){const campaign=await ebay('/sell/marketing/v1/ad_campaign/'+encodeURIComponent(draft.data.campaign));if(!eligibleCampaign(campaign))throw Error('Choose a running US campaign with a fixed cost-per-sale ad rate');}
   if(body.action==='validate')return Response.json({valid:true,checkedAt:meta.checkedAt,message:'Category and field checks passed. eBay performs final listing validation when publishing.'},{headers});
   claimed=await worker('claim',{id:body.id,revision:body.revision});
   if(claimed.state==='published')return Response.json(claimed,{headers});
@@ -87,7 +100,15 @@ Deno.serve(async(req:Request)=>{
    const published=variants.length>1?await ebay('/sell/inventory/v1/offer/publish_by_inventory_item_group','POST',{inventoryItemGroupKey:prefix,marketplaceId:'EBAY_US'}):await ebay('/sell/inventory/v1/offer/'+offers[0]+'/publish','POST');
    remote={...remote,...published,kind:'listing'};
   }
-  return Response.json(await worker('finish',{id:claimed.id,state:body.action==='publish'?'published':'synced',remote}),{headers});
+  let saved=await worker('finish',{id:claimed.id,state:body.action==='publish'?'published':'synced',remote});
+  if(body.action==='publish'&&data.promoted){
+   try{
+    const ad=await ebay('/sell/marketing/v1/ad_campaign/'+encodeURIComponent(data.campaign)+'/create_ads_by_inventory_reference','POST',{inventoryReferenceId:variants.length>1?prefix:skus[0],inventoryReferenceType:variants.length>1?'INVENTORY_ITEM_GROUP':'INVENTORY_ITEM',bidPercentage:String(data.adRate)});
+    remote={...remote,promotion:{status:'created',result:ad}};
+   }catch(e){remote={...remote,promotion:{status:'failed',message:e.message}};}
+   saved=await worker('finish',{id:claimed.id,state:'published',remote});
+  }
+  return Response.json(saved,{headers});
  }catch(e){
   // Keep uncertain publish attempts locked until the lease expires. Retrying reconciles the stable SKU before writing.
   console.error('Listing builder:',e.message);
