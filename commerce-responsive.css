@@ -1320,6 +1320,12 @@
   .om .commerce-orders .commerce-order-identities .commerce-add-product[data-edit-order] {
     column-gap:15px;
     letter-spacing:normal;
+    font-weight:700!important;
+    color:#2678d9;
+  }
+  .om .commerce-orders .commerce-order-identities .commerce-add-product[data-edit-order] > span {
+    font-weight:inherit!important;
+    color:inherit!important;
   }
   .om .commerce-orders .commerce-order-identities .commerce-add-product[data-edit-order] > span:first-child::after {
     inset-inline-start:calc(100% + 2px);
@@ -1330,6 +1336,7 @@
   }
   .om .commerce-orders .commerce-order-identities .commerce-add-product[data-edit-order]:is(:hover,:focus-visible) {
     --tablet-dash-color:#174780;
+    color:#174780!important;
   }
 }
 
