@@ -56,7 +56,7 @@ function renderAspects(values={}){
   }host.append(block);
  }
  host.onchange=()=>{const values=aspectData();for(const e of host.querySelectorAll('select[data-aspect]')){const a=meta.aspects.find(a=>a.localizedAspectName===e.dataset.aspect);if(!a?.aspectValues?.some(v=>v.valueConstraints?.length))continue;const current=values[e.dataset.aspect]||[];e.replaceChildren();if(!e.multiple)option(e,'','Choose…');for(const v of allowedValues(a,values)){const o=option(e,v,v);o.selected=current.includes(v);}}refreshAspectSummary();};
- host.oninput=()=>refreshAspectSummary();refreshAspectSummary();
+ host.oninput=e=>{if(e.target.matches('[data-aspect]'))refreshAspectSummary();};refreshAspectSummary();
 }
 
 async function loadMetadata(saved){
