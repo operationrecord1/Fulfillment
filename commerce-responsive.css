@@ -228,7 +228,7 @@
  .om .commerce-orders .order-row-tools [data-note-tooltip]::after{left:auto;right:0;transform:none}
  .om .commerce-orders .commerce-image{padding:0;overflow:hidden}
 }
-@media(max-width:360px){
+@media(width <= 400px){
  .om .commerce-orders .commerce-status-edit{font-size:10px;padding-inline:5px;gap:4px}
 }
 @media(width < 1025px){
@@ -262,7 +262,7 @@
  .om .commerce-orders .order-row-tools{display:flex;align-items:center;height:28px}
  .om .commerce-orders .order-detail-date::after{font-size:10px;white-space:nowrap}
 }
-@media(max-width:360px){
+@media(width <= 400px){
  .om .commerce-orders .ebay-table tbody tr{grid-template-columns:minmax(0,1fr) max-content 48px 16px;column-gap:4px}
  .om .commerce-orders .commerce-status-edit{width:116px!important;height:26px!important;min-height:26px!important;font-size:10px!important}
  .om .commerce-orders .commerce-order-identities :is(.commerce-link,.commerce-buy-text,.commerce-add-product){font-size:10px!important}
@@ -294,7 +294,7 @@
  .om .commerce-orders :is(.commerce-select-row,.commerce-select-all){display:none}
  .om .commerce-orders .ebay-product{grid-template-columns:max-content minmax(0,1fr)}
 }
-@media(max-width:360px){
+@media(width <= 400px){
  .om .commerce-orders .commerce-order-identities .commerce-field:first-child{width:calc(100% - 122px)}
  .om .commerce-orders .ebay-table tbody td:nth-child(6){width:116px!important}
  .om .commerce-orders .commerce-order-identities .commerce-field>span{font-size:9px!important}
@@ -337,7 +337,7 @@
  .om .commerce-orders .commerce-status-edit{width:112px!important;font-size:10px!important}
  .om .commerce-orders .commerce-title-item-id{margin-top:9px!important}
 }
-@media(max-width:360px){
+@media(width <= 400px){
  .om .commerce-orders .ebay-table tbody tr{grid-template-columns:minmax(62px,1fr) minmax(75px,1fr) 100px 14px;column-gap:4px}
  .om .commerce-orders .ebay-table tbody td:nth-child(6),.om .commerce-orders .commerce-status-edit{width:100px!important}
  .om .commerce-orders .commerce-status-edit{padding-inline:4px!important;font-size:9px!important}
@@ -375,7 +375,7 @@
  .om .commerce-orders .commerce-status-edit .status-symbol{min-width:16px}
  .om .commerce-orders .commerce-platform-edit{width:max-content;min-width:140px;gap:5px}
 }
-@media(max-width:360px){
+@media(width <= 400px){
  .om .commerce-orders .commerce-status-edit{font-size:10px!important}
  .om .commerce-orders .commerce-status-edit .status-symbol{min-width:13px}
 }
@@ -399,7 +399,7 @@
 .om .commerce-orders .ebay-table thead th:nth-child(9){text-align:center;padding-left:12px;padding-right:12px}.om .commerce-orders .ebay-table thead th:nth-child(9) .commerce-header-label{display:block;width:100%;text-align:center}
 
 /* Preserve compact Orders cards when browser zoom leaves less than 240 CSS pixels. */
-@media (width < 320px) {
+@media (width <= 400px) {
   .om .commerce-orders .ebay-table tbody tr {
     grid-template-columns:minmax(0,1fr) minmax(0,120px) 24px;
     grid-template-rows:auto 24px 24px;
@@ -443,7 +443,7 @@
   body .order-title-hover-bridge {display:none}
 }
 
-@media (width < 320px) {
+@media (width <= 400px) {
   .om .commerce-orders .ebay-table-scroll {
     width:calc(var(--commerce-visible-width) + 6px);
     max-width:calc(var(--commerce-visible-width) + 6px);
@@ -516,7 +516,7 @@
   }
 }
 
-@media (320px <= width <= 900px) {
+@media (400px < width <= 900px) {
   .om .commerce-orders .ebay-product > div {
     display:flex;
     flex-direction:column;
@@ -549,7 +549,7 @@
 }
 
 .om .commerce-orders .order-date-compact {display:none}
-@media (320px <= width <= 900px) {
+@media (400px < width <= 900px) {
   .om .commerce-orders .order-detail-date::after {content:none}
   .om .commerce-orders .order-date-full {display:none}
   .om .commerce-orders .order-date-compact {
@@ -561,7 +561,7 @@
   }
 }
 
-@media (320px <= width <= 900px) {
+@media (400px < width <= 900px) {
   .om .commerce-orders {--compact-detail-size:clamp(11px,calc(10.15px + .265vw),12px)}
   .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field {
     grid-template-columns:34px minmax(0,1fr);
@@ -655,7 +655,7 @@
     line-height:16px;
   }
 }
-@media (320px <= width <= 900px) {
+@media (400px < width <= 900px) {
   .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field > div,
   .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field :is(.commerce-sell-amount,.commerce-buy-placeholder),
   .om .commerce-orders .ebay-table .commerce-profit-stack :is(.commerce-profit,.commerce-profit-margin),
@@ -759,7 +759,7 @@
   }
 }
 
-@media (320px <= width < 700px) {
+@media (400px < width < 700px) {
   .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field {
     align-items:baseline;
     align-content:center;
@@ -893,7 +893,7 @@
     border-color:transparent;
   }
 }
-@media (320px <= width < 700px) {
+@media (400px < width < 700px) {
   .om .commerce-orders .ebay-table .commerce-status-edit {
     --status-extra-width:clamp(2px, calc(1.05vw - 1.36px), 6px);
     min-width:calc(100% + var(--status-extra-width))!important;
@@ -1151,7 +1151,7 @@
   body .order-title-hover-bridge {display:none}
 }
 
-@media (320px <= width <= 700px), (900px < width <= 1024px) {
+@media (400px < width <= 700px), (900px < width <= 1024px) {
   .om .commerce-orders .status-choice-menu button[role="option"],
   .om .commerce-orders .status-choice-menu button[role="option"] > .sheet-chip {font-weight:600!important}
 }
@@ -1572,10 +1572,10 @@
   .om .commerce-orders .commerce-title {font-size:14px}
 }
 
-@media (width < 320px) {
+@media (width <= 400px) {
   .om .commerce-orders .commerce-title {font-size:clamp(10px,calc(5.5px + 1.875vw),11.5px)}
 }
-@media (320px <= width < 700px) {
+@media (400px < width < 700px) {
   .om .commerce-orders .commerce-title {font-size:clamp(11px,calc(5px + 1.875vw),14px)}
 }
 
@@ -1657,7 +1657,7 @@
   text-box-trim:trim-end;
   text-box-edge:cap alphabetic;
 }
-@media (240px <= width < 320px) {
+@media (240px <= width <= 400px) {
   .om .commerce-orders .commerce-title-item-id,
   .om .commerce-orders .commerce-title-item-id > span {
     font-size:11px;
