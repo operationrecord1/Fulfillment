@@ -1567,6 +1567,19 @@
   }
 }
 
+@media (1250px < width <= 1440px) {
+  .om .commerce-orders .ebay-table tbody .commerce-profit-stack {
+    align-items:center;
+  }
+  .om .commerce-orders .ebay-table tbody .commerce-profit-stack :is(.commerce-profit,.commerce-profit-margin) {
+    font-size:12px!important;
+    line-height:20px!important;
+  }
+  .om .commerce-orders .ebay-table tbody .order-detail-date {
+    white-space:nowrap;
+  }
+}
+
 @media (1441px <= width <= 2560px) {
   .om .commerce-orders .ebay-table :is(th,td).order-leading-item {left:359px}
   .om .commerce-orders .ebay-table td.order-leading-item {
