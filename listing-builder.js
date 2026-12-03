@@ -1,7 +1,7 @@
 import {allowedValues,conditionNames} from './supabase/functions/listing-builder/model.mjs';
 const $=s=>document.querySelector(s),form=$('#editor'),notice=$('#notice');
 const params=new URLSearchParams(location.search),draftView=params.get('view')==='drafts';
-let id=params.get('id')||crypto.randomUUID(),revision=0,storeId=params.get('store')||undefined,images=[],variants=[],meta=null,metadataSerial=0,dirty=false,busy=false,state='draft',categoryName='';
+let id=params.get('id')||crypto.randomUUID(),revision=0,storeId=params.get('store')||undefined,images=[],variants=[],meta=null,metadataSerial=0,dirty=false,busy=false,state='draft',categoryName='',loadedCategory='';
 const storage={getItem:k=>sessionStorage.getItem(k)||localStorage.getItem(k),setItem:(k,v)=>{const keep=localStorage.getItem('fulfillment-remember')==='true';(keep?sessionStorage:localStorage).removeItem(k);(keep?localStorage:sessionStorage).setItem(k,v);},removeItem:k=>{sessionStorage.removeItem(k);localStorage.removeItem(k);}};
 const client=window.supabase?.createClient('https://glsuoigdjvoojlfyfznq.supabase.co','sb_publishable_FQ-ki5qoIMTizJProupoBw_tJH6apH5',{auth:{storage,persistSession:true}});
 const field=n=>form.elements.namedItem(n);
@@ -45,9 +45,9 @@ function renderAspects(values={}){
  host.onchange=()=>{const values=aspectData();for(const e of host.querySelectorAll('select[data-aspect]')){const a=meta.aspects.find(a=>a.localizedAspectName===e.dataset.aspect);if(!a?.aspectValues?.some(v=>v.valueConstraints?.length))continue;const current=values[e.dataset.aspect]||[];e.replaceChildren();if(!e.multiple)option(e,'','Choose…');for(const v of allowedValues(a,values)){const o=option(e,v,v);o.selected=current.includes(v);}}};
 }
 async function loadMetadata(saved){
- const category=field('category').value;if(!category)return;const serial=++metadataSerial;meta=null;
- $('#specifics-status').textContent='Loading current category requirements from eBay…';$('#aspect-fields').replaceChildren();$('#add-variant').disabled=true;
- const result=await api('metadata',{category});if(serial!==metadataSerial||category!==field('category').value)return;meta=result;
+ const category=field('category').value;if(!category)return;const serial=++metadataSerial;
+ $('#specifics-status').textContent='Loading current category requirements from eBay…';
+ const result=await api('metadata',{category});if(serial!==metadataSerial||category!==field('category').value)return;meta=result;loadedCategory=category;
  renderAspects(saved?.aspects||{});field('condition').replaceChildren();option(field('condition'),'','Choose condition');for(const c of meta.conditions){if(conditionNames[c.conditionId])option(field('condition'),c.conditionId,c.conditionDescription);}
  if(saved?.condition)field('condition').value=saved.condition;
  $('#specifics-status').textContent='Live eBay category rules · Checked '+new Date(meta.checkedAt).toLocaleTimeString()+'. Required fields have an asterisk.';
@@ -55,7 +55,7 @@ async function loadMetadata(saved){
  const attrs=$('#variant-attributes');attrs.replaceChildren();for(const a of meta.aspects.filter(a=>a.aspectConstraint?.aspectEnabledForVariations)){const o=option(attrs,a.localizedAspectName,a.localizedAspectName);o.selected=Object.keys(variants[0]?.aspects||{}).includes(a.localizedAspectName);}
  $('#add-variant').disabled=!meta.variationsSupported;renderVariants();
 }
-field('category').onchange=()=>run(async()=>{categoryName=field('category').selectedOptions[0]?.textContent||'';$('#category-path').textContent=categoryName;variants=[];await loadMetadata();message('Category requirements updated. Choose a condition and complete the item specifics.');});
+field('category').onchange=()=>run(async()=>{const previousName=categoryName,previousVariants=variants;categoryName=field('category').selectedOptions[0]?.textContent||'';variants=[];try{await loadMetadata();$('#category-path').textContent=categoryName;message('Category requirements updated. Choose a condition and complete the item specifics.');}catch(e){variants=previousVariants;categoryName=previousName;field('category').value=loadedCategory;$('#specifics-status').textContent='Refresh failed. Previous category fields were kept.';throw e;}});
 $('#refresh-specifics').onclick=()=>run(async()=>{await loadMetadata(collect());message('Item specifics refreshed from eBay.');});
 function renderImages(){const host=$('#image-grid');host.replaceChildren();$('#photo-count').textContent=images.length+' / 24';images.forEach((url,i)=>{const box=document.createElement('div');box.className='photo';const img=document.createElement('img');img.src=url;img.alt=i?'Listing photo '+(i+1):'Main listing photo';img.referrerPolicy='no-referrer';box.append(img);const edit=document.createElement('button');edit.type='button';edit.className='secondary';edit.textContent='Edit';edit.onclick=()=>run(()=>openPhoto(i));box.append(edit);for(const [text,action] of [['Move first',()=>{images.unshift(images.splice(i,1)[0]);}],['Remove',()=>images.splice(i,1)]]){const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=text;b.onclick=()=>{action();renderImages();markDirty();};box.append(b);}host.append(box);});}
 $('#add-image').onclick=()=>{try{const u=new URL($('#image-url').value);if(u.protocol!=='https:')throw Error();if(images.length>=24)throw Error('You can add up to 24 images.');images.push(u.href);$('#image-url').value='';renderImages();markDirty();}catch(e){message(e.message==='You can add up to 24 images.'?e.message:'Enter a valid HTTPS image URL.',true);}};
