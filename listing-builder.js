@@ -29,12 +29,12 @@ function aspectControl(a,values,all){
  const options=allowedValues(a,all);let input;
  if(c.aspectMode==='SELECTION_ONLY'||c.itemToAspectCardinality==='MULTI'){
   input=document.createElement('select');if(c.itemToAspectCardinality==='MULTI'){input.multiple=true;input.size=4;}else option(input,'','Choose…');
-  for(const v of options){const o=option(input,v,v);o.selected=(values||[]).includes(v);}
+  for(const v of [...new Set([...options,...(c.aspectMode!=='SELECTION_ONLY'?(values||[]):[])])]){const o=option(input,v,v);o.selected=(values||[]).includes(v);}
  }else{
   input=document.createElement('input');input.value=values?.[0]||'';input.maxLength=c.aspectMaxLength||1000;
   if(options.length){const list=document.createElement('datalist');list.id='aspect-options-'+crypto.randomUUID();for(const v of options)option(list,v,v);input.setAttribute('list',list.id);label.append(list);}
  }
- input.setAttribute('aria-label',a.localizedAspectName+(c.aspectRequired?' *':''));input.dataset.aspect=a.localizedAspectName;input.required=!!c.aspectRequired;label.append(input);return label;
+ input.setAttribute('aria-label',a.localizedAspectName+(c.aspectRequired?' *':''));input.dataset.aspect=a.localizedAspectName;input.required=!!c.aspectRequired;label.append(input);if(c.itemToAspectCardinality==='MULTI'&&c.aspectMode!=='SELECTION_ONLY'){const custom=document.createElement('input');custom.placeholder='Add a custom value';custom.setAttribute('aria-label','Custom '+a.localizedAspectName);custom.maxLength=c.aspectMaxLength||1000;const add=document.createElement('button');add.type='button';add.className='secondary';add.textContent='Add value';add.onclick=()=>{const value=custom.value.trim();if(!value)return;const existing=[...input.options].find(o=>o.value===value);(existing||option(input,value,value)).selected=true;custom.value='';input.dispatchEvent(new Event('change',{bubbles:true}));markDirty();};label.append(custom,add);}return label;
 }
 function renderAspects(values={}){
  const host=$('#aspect-fields');host.replaceChildren();
