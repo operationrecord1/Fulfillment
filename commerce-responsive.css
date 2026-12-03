@@ -1307,6 +1307,16 @@
 }
 
 @media (901px <= width <= 1024px) {
+  .om .commerce-orders :is(.commerce-item-identities,.commerce-order-identities) .commerce-field > div,
+  .om .commerce-orders :is(.commerce-item-identities,.commerce-order-identities) :is(.commerce-brand-link,.commerce-add-product,.commerce-add-product span),
+  .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field > div,
+  .om .commerce-orders .ebay-table tbody td:nth-child(4) :is(.commerce-sell-amount,.commerce-buy-placeholder),
+  .om .commerce-orders .ebay-table .commerce-profit-stack :is(.commerce-profit,.commerce-profit-margin),
+  .om .commerce-orders .ebay-table tbody td:nth-child(8) .order-date-compact {
+    font-family:CommerceInter,Inter,sans-serif;
+    font-size:13px!important;
+    line-height:20px!important;
+  }
   .om .commerce-orders .commerce-order-identities .commerce-add-product[data-edit-order] {
     column-gap:15px;
     letter-spacing:normal;
