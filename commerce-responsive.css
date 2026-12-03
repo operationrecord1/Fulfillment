@@ -1634,6 +1634,22 @@
   }
 }
 
+@media (1440px < width <= 2560px) {
+  .om .commerce-orders .ebay-table tbody :is(.commerce-item-identities,.commerce-order-identities) .commerce-field > div,
+  .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field > div,
+  .om .commerce-orders .ebay-table tbody :is(.commerce-brand-link,.commerce-buy-text,.commerce-add-product,.commerce-add-product span,.commerce-sell-amount,.commerce-buy-placeholder,.order-detail-date,.order-date-full,.order-customer-name,.order-customer-username,.order-shipping-address,.order-tracking-lines,.order-tracking-lines > span) {
+    font-size:13px!important;
+  }
+  .om .commerce-orders .ebay-table tbody .commerce-profit-stack {
+    align-items:center;
+    translate:0 -.5px;
+  }
+  .om .commerce-orders .ebay-table tbody .commerce-profit-stack :is(.commerce-profit,.commerce-profit-margin) {
+    font-size:12px!important;
+    line-height:20px!important;
+  }
+}
+
 @media (1441px <= width <= 2560px) {
   .om .commerce-orders .ebay-table :is(th,td).order-leading-item {left:359px}
   .om .commerce-orders .ebay-table td.order-leading-item {
