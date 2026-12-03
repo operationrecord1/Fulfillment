@@ -1425,6 +1425,16 @@
     align-items:center;
     gap:0;
   }
+  .om .commerce-orders .ebay-table tbody :is(.commerce-item-identities,.commerce-order-identities) .commerce-field > div,
+  .om .commerce-orders .ebay-table tbody :is(.commerce-brand-link,.commerce-buy-text,.commerce-add-product,.commerce-add-product span),
+  .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field > div,
+  .om .commerce-orders .ebay-table tbody :is(.commerce-sell-amount,.commerce-buy-placeholder,.order-date-full,.order-customer-name,.order-customer-username,.order-shipping-address,.order-tracking-lines,.order-tracking-lines > span) {
+    font-size:13px!important;
+  }
+  .om .commerce-orders .ebay-table tbody .commerce-profit-stack :is(.commerce-profit,.commerce-profit-margin) {
+    font-size:12px!important;
+    align-self:center;
+  }
   .om .commerce-orders .commerce-profit-stack .commerce-profit {grid-row:1}
   .om .commerce-orders .commerce-profit-stack .commerce-profit-margin {grid-row:2}
   .om .commerce-orders .commerce-profit-stack .commerce-profit-divider {display:none}
