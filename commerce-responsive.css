@@ -770,7 +770,8 @@
 .om .commerce-orders .commerce-tablet-item-label {display:none}
 @media (700px <= width <= 900px) {
   .om .commerce-orders .ebay-table tbody tr {
-    grid-template-rows:auto minmax(28px,auto) minmax(28px,auto);
+    /* Match the detail-line centers to the 37px dropdown center spacing. */
+    grid-template-rows:auto repeat(2,32px);
   }
   .om .commerce-orders .ebay-table tbody td:nth-child(3),
   .om .commerce-orders .commerce-item-identities .commerce-item-side {
