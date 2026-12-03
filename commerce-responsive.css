@@ -1320,10 +1320,12 @@
   .om .commerce-orders .commerce-order-identities .commerce-add-product[data-edit-order] {
     column-gap:15px;
     letter-spacing:normal;
-    font-weight:700!important;
+    font-family:CommerceAction,CommerceInter,sans-serif!important;
+    font-weight:400!important;
     color:#2678d9;
   }
   .om .commerce-orders .commerce-order-identities .commerce-add-product[data-edit-order] > span {
+    font-family:inherit!important;
     font-weight:inherit!important;
     color:inherit!important;
   }
