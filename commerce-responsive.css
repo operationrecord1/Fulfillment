@@ -1570,6 +1570,7 @@
 @media (1250px < width <= 1440px) {
   .om .commerce-orders .ebay-table tbody .commerce-profit-stack {
     align-items:center;
+    translate:0 -.5px;
   }
   .om .commerce-orders .ebay-table tbody .commerce-profit-stack :is(.commerce-profit,.commerce-profit-margin) {
     font-size:12px!important;
