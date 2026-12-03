@@ -1288,8 +1288,7 @@
     display:grid;
     grid-template-columns:auto 1fr auto;
     width:100%;
-    /* The eBay mask's first painted point is x=3.16675 in a viewBox starting at x=2. */
-    padding-inline:1.16675px 0;
+    padding-inline:0;
   }
   .om .commerce-orders .commerce-item-identities .commerce-add-product > span:first-child {
     display:contents;
