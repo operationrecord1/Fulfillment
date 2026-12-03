@@ -1735,7 +1735,12 @@
     translate:0 -2px;
   }
   .om .commerce-orders .ebay-table tbody td:nth-child(8) {
-    align-content:center;
+    display:grid!important;
+    align-items:center;
+  }
+  .om .commerce-orders .ebay-table tbody td:nth-child(8) :is(.order-detail-date,.order-date-compact) {
+    display:block;
+    line-height:18px!important;
   }
   .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field > div,
   .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field :is(.commerce-sell-amount,.commerce-buy-placeholder),
