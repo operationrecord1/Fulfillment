@@ -1597,9 +1597,6 @@
     transform:none;
     background:var(--tablet-dash-color,#2678d9);
   }
-  .om .commerce-orders .commerce-order-identities .commerce-add-product[data-edit-order] > span:first-child::after {
-    background-size:100% 2px;
-  }
   .om .commerce-orders .ebay-table tbody .commerce-profit-stack {
     align-items:center;
     translate:0 -.5px;
@@ -1613,12 +1610,21 @@
   }
 }
 
-@media (1025px <= width <= 1250px) {
+@media (1025px <= width <= 1250px), (width > 1440px) {
   .om .commerce-orders .commerce-add-product .commerce-product-dash::after {
     left:calc(50% - 2.5px);
     top:calc(50% - 1px);
     top:round(down, calc(50% - 1px), 1px);
     transform:none;
+  }
+}
+
+@media (1025px <= width <= 2560px) {
+  .om .commerce-orders .commerce-order-identities .commerce-add-product[data-edit-order] > span:first-child::after {
+    inset-block:calc(50% - 1px) auto;
+    inset-block-start:round(down, calc(50% - 1px), 1px);
+    height:2px;
+    background:currentColor;
   }
 }
 
