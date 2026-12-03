@@ -1693,6 +1693,14 @@
 .om .commerce-orders .commerce-tablet-item-label .commerce-badge-ink {text-transform:uppercase}
 .om .commerce-orders .commerce-badge-baseline {display:none}
 
+@media (240px <= width <= 400px) {
+  .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field > div,
+  .om .commerce-orders .ebay-table tbody td:nth-child(4) .commerce-field > div :is(.commerce-sell-amount,.commerce-buy-placeholder) {
+    font-size:11.75px!important;
+    line-height:16px!important;
+  }
+}
+
 @media (width >= 1025px) {
   .om .commerce-orders .ebay-table tbody .commerce-field > :is([data-orders-side-label="BUY"], [data-orders-side-label="SELL"], .commerce-item-side),
   .om .commerce-orders .ebay-table tbody .commerce-field > :is([data-orders-side-label="BUY"], [data-orders-side-label="SELL"]) > span {
