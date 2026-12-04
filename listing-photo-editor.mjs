@@ -3,7 +3,7 @@ const editorWindow=window.top.location.origin===window.location.origin?window.to
 const editorDocument=editorWindow.document;
 let assets;
 function asset(file,style=false){return new Promise((resolve,reject)=>{const el=editorDocument.createElement(style?'link':'script');if(style){el.rel='stylesheet';el.href=new URL(file,base);}else el.src=new URL(file,base);el.onload=resolve;el.onerror=()=>{el.remove();reject(Error('Image editor could not load. Please try again.'));};editorDocument.head.append(el);});}
-async function loadAssets(){if(!assets)assets=(async()=>{await Promise.all([asset('../../../listing-photo-editor.css?v=images23',true),asset('tui-color-picker.min.css',true),asset('tui-image-editor.min.css',true),asset('tui-color-picker.min.js')]);await asset('tui-image-editor.min.js');})().catch(e=>{assets=null;throw e;});return assets;}
+async function loadAssets(){if(!assets)assets=(async()=>{await Promise.all([asset('../../../listing-photo-editor.css?v=images24',true),asset('tui-color-picker.min.css',true),asset('tui-image-editor.min.css',true),asset('tui-color-picker.min.js')]);await asset('tui-image-editor.min.js');})().catch(e=>{assets=null;throw e;});return assets;}
 export async function openImageEditor({url,title,onSave}){
  await loadAssets();
  const previous=editorDocument.activeElement,dialog=editorDocument.createElement('dialog');dialog.id='full-photo-editor';dialog.setAttribute('aria-label','Edit listing image');
