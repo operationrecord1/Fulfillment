@@ -43,3 +43,9 @@
  #full-photo-editor .tui-image-editor-help-menu.top>li,#full-photo-editor .tui-image-editor-menu>li{flex-shrink:0}
  #full-photo-editor .tui-image-editor-menu{max-width:calc(100% - 8px);overflow-x:auto;overflow-y:hidden}
 }
+
+@media(max-width:760px){
+ #full-photo-editor .tui-image-editor-main .tui-image-editor-submenu{display:block!important;background:#282828}
+ #full-photo-editor .tui-image-editor-submenu-item{padding-left:24px;padding-right:24px;box-sizing:border-box}
+}
+@media(max-width:320px){#full-photo-editor .tui-image-editor-main{top:144px}}

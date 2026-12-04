@@ -1,10 +1,10 @@
-import {installImageTooltips} from './listing-image-tooltips.mjs?v=images28';
+import {installImageTooltips} from './listing-image-tooltips.mjs?v=images29';
 const base=new URL('./assets/vendor/tui-image-editor/',import.meta.url);
 const editorWindow=window.top.location.origin===window.location.origin?window.top:window;
 const editorDocument=editorWindow.document;
 let assets;
 function asset(file,style=false){return new Promise((resolve,reject)=>{const el=editorDocument.createElement(style?'link':'script');if(style){el.rel='stylesheet';el.href=new URL(file,base);}else el.src=new URL(file,base);el.onload=resolve;el.onerror=()=>{el.remove();reject(Error('Image editor could not load. Please try again.'));};editorDocument.head.append(el);});}
-async function loadAssets(){if(!assets)assets=(async()=>{await Promise.all([asset('../../../listing-photo-editor.css?v=images28',true),asset('tui-color-picker.min.css',true),asset('tui-image-editor.min.css',true),asset('tui-color-picker.min.js')]);await asset('tui-image-editor.min.js');})().catch(e=>{assets=null;throw e;});return assets;}
+async function loadAssets(){if(!assets)assets=(async()=>{await Promise.all([asset('../../../listing-photo-editor.css?v=images29',true),asset('tui-color-picker.min.css',true),asset('tui-image-editor.min.css',true),asset('tui-color-picker.min.js')]);await asset('tui-image-editor.min.js');})().catch(e=>{assets=null;throw e;});return assets;}
 export async function openImageEditor({url,title,onSave}){
  await loadAssets();
  const previous=editorDocument.activeElement,dialog=editorDocument.createElement('dialog');dialog.id='full-photo-editor';dialog.setAttribute('aria-label','Edit listing image');
@@ -15,7 +15,7 @@ export async function openImageEditor({url,title,onSave}){
  const resize=()=>{fitDialog();if(editor){
   const compact=editorWindow.innerWidth<=760;
   // Pinned TOAST UI 3.15.3: CSS-only sizing must not add an Undo history entry.
-  editor._graphics.setCssMaxDimension({width:Math.max(80,Math.min(700,host.clientWidth-24)),height:Math.max(100,Math.min(500,editorHeight()-(compact?350:278)))});
+  editor._graphics.setCssMaxDimension({width:Math.max(80,Math.min(700,host.clientWidth-24)),height:Math.max(100,Math.min(500,editorHeight()-(editorWindow.innerWidth<=320?398:compact?350:278)))});
   editor._graphics.adjustCanvasDimension();
   editor.ui.resizeEditor({uiSize:{width:'100%',height:editorHeight()+'px'}});
  }};
