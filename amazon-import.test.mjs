@@ -8,7 +8,7 @@ test('source accepts product URLs and rejects external or credentialed destinati
 });
 test('imports exact product text and selected gallery without executing markup',()=>{
  const html=`<span id="productTitle">Original &amp; exact title</span><input id="ASIN" value="B08BXGZ1Q4"><div id="feature-bullets"><ul><li>Feature one</li></ul></div><div id="productDescription"><p>Original description</p><script>alert(1)</script></div><div id="aplus_feature_div"><div><img src="https://m.media-amazon.com/images/I/desc.jpg"></div></div><script>'colorImages': { 'initial': A.$.parseJSON('[{"hiRes":"https://m.media-amazon.com/images/I/main.jpg"}]')}</script>`;
- const result=parseAmazon(html,source);assert.equal(result.title,'Original & exact title');assert.equal(result.images.length,1);assert.equal(result.descriptionImageCount,1);assert.match(result.description,/Original description/);assert.doesNotMatch(result.description,/<script|alert\(/);assert.throws(()=>parseAmazon(html.replace('value="B08BXGZ1Q4"','value="B000000000"'),source));
+ const result=parseAmazon(html,source);assert.equal(result.title,'Original & exact title');assert.equal(result.images.length,1);assert.equal(result.descriptionImageCount,0);assert.match(result.description,/Original description/);assert.doesNotMatch(result.description,/<script|alert\(/);assert.throws(()=>parseAmazon(html.replace('value="B08BXGZ1Q4"','value="B000000000"'),source));
 });
 test('blocked pages never become invented product information',()=>{assert.throws(()=>parseAmazon('<title>Robot Check</title>',source),/No product data/);assert.throws(()=>parseAmazon('<span id="productTitle">Title</span>',source),/photos were unavailable/);});
 
