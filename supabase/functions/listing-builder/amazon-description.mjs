@@ -52,7 +52,7 @@ export function collectAmazonDescription(html,{asin,title}){
   for(const box of select(sources)){
    const narrative=box.id==='productDescription';
    const candidates=narrative?[box]:[...box.querySelectorAll('li')].filter(n=>!n.parentElement?.closest('li'));
-   for(const node of candidates){if(!current(node))continue;const value=text(node),k=key(value);if(!k||seen.has(k))continue;seen.add(k);evidence.push({source:box.id||'product-facts',kind:narrative?'LONG_DESCRIPTION':'FEATURE_LINES'});if(narrative)contentBlocks.push({type:'paragraph',text:value});else if(!/^(show more|see more product details)$/i.test(value))bullets.push(value);}
+   for(const node of candidates){if(!current(node))continue;const value=text(node),k=key(value);if(!k||seen.has(k))continue;seen.add(k);evidence.push({source:box.id||'product-facts',kind:narrative?'LONG_DESCRIPTION':'FEATURE_LINES'});if(narrative){const headings=new Set([...box.querySelectorAll('h1,h2,h3,h4,h5,h6')].map(text));for(const paragraph of value.split(/\n{2,}/).filter(Boolean))contentBlocks.push({type:headings.has(paragraph)?'heading':'paragraph',text:paragraph});}else if(!/^(show more|see more product details)$/i.test(value))bullets.push(value);}
   }
   const rowSeen=new Set();
   for(const row of select(isMedia?overview:overview+','+details)){

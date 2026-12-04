@@ -20,7 +20,9 @@ No A+ comparison tables, recommendations, AI-generated copy, or borrowed descrip
 - Description editing uses native browser rich-text commands in a script-disabled iframe, with sanitized paste/source and a plain HTML source fallback.
 
 ## Automated verification
-23 tests cover import identity, normal/details-only/book/media/missing/collapsed/duplicate/conflict/loading/contact filtering and existing listing payload validation.
+24 tests cover import identity, normal/details-only/book/media/missing/collapsed/duplicate/conflict/loading/contact filtering and existing listing payload validation.
 
 ## Live verification
 Five actual Amazon HTML responses parsed. AutoDS imported all five as drafts. Supabase direct URL import returned HTTP 503 from Amazon; this path is not passed. Saved-page import succeeded on the live site. Ray-Ban draft 002c2c07-0887-4646-a268-c7dcc78cd679 saved/reopened with seven bullets and approved template. Edit, undo, redo, source and preview verified. Book search encountered Amazon human verification and was not bypassed; book behavior verified with fixtures. 390px layout passed; 240px minimum-width overflow found and corrected.
+
+Media saved-source import also verified live. Media paragraph and heading boundaries are preserved in the final parser.

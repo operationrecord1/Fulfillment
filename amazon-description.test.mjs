@@ -34,3 +34,5 @@ test('grocery format remains standard and title keywords do not classify media',
 test('contact information and unsafe supplier markup never become description HTML',()=>{const p=collect('<div id="feature-bullets"><li>Visit www.example.com</li><li>Material: Cotton</li><li><img src=x onerror=alert(1)>Safe text</li></div>');assert.doesNotMatch(p.description,/example.com|onerror|<img/);assert.match(p.description,/Safe text/);});
 
 test('ordinary media prose containing at is not mistaken for an email address',()=>{const p=collect('<div id="bylineInfo">Format: Blu-ray</div><div id="productDescription"><p>Friends find themselves at an awkward time.</p><h3>Review</h3><p>Original narrative.</p></div>');assert.match(p.description,/Friends find themselves at an awkward time/);});
+
+test('narrative headings and paragraphs retain their separate structure',()=>{const p=collect('<div id="productDescription"><h3>Product Description</h3><p>First paragraph.</p><h3>Review</h3><p>Second paragraph.</p></div>');assert.deepEqual(p.descriptionData.contentBlocks.map(b=>b.type),['heading','paragraph','heading','paragraph']);assert.match(p.description,/<h2[^>]*>Review<\/h2>/);});
