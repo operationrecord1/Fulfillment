@@ -1,5 +1,5 @@
 import {DOMParser} from './vendor/linkedom-0.18.12.mjs';
-import {buildDescriptionHTML} from './description-template.mjs';
+import {buildDescriptionHTML} from './description-template.mjs?v=description3';
 
 // Source allowlist and product policies ported from Commerce Automation (57).
 const excluded='script,style,noscript,template,button,input,select,textarea,form,.a-expander-header,[data-action="a-expander-toggle"],#product-details-jumplink,#seeMoreDetailsLink,#productDetails_feedback_sections,#detailBullets_averageCustomerReviews,#acrCustomerReviewLink,#averageCustomerReviews,[id^="pqv"],.recommendation,.a-carousel-card,[data-component-type="s-search-result"],[data-feature-name*="sponsored" i],[data-feature-name*="recommend" i],#sp_detail,#similarities_feature_div,#sims-fbt,#purchase-sims-feature,[data-amazon-template],[data-template-id],[data-clone]';
