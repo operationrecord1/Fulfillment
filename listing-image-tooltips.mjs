@@ -8,7 +8,7 @@ export function installImageTooltips(root,{selector='[data-tooltip]',attribute='
   const r=control.getBoundingClientRect(),t=tip.getBoundingClientRect();const left=Math.max(4,Math.min(win.innerWidth-t.width-4,editor?r.left:r.left+(r.width-t.width)/2));tip.style.left=left+'px';tip.style.top=Math.max(4,r.top-t.height-7)+'px';tip.style.setProperty('--arrow-left',Math.max(7,Math.min(t.width-7,r.left+r.width/2-left))+'px');
  };
  const over=e=>show(e.target),out=e=>{if(active&&!active.contains(e.relatedTarget))hide();};
- root.addEventListener('pointerover',over);root.addEventListener('pointerout',out);root.addEventListener('focusin',over);root.addEventListener('focusout',hide);root.addEventListener('pointerdown',hide);
+ root.addEventListener('pointerover',over);root.addEventListener('pointerout',out);root.addEventListener('focusin',over);root.addEventListener('focusout',hide);
  win.addEventListener('resize',hide);root.addEventListener('scroll',hide,true);
- return ()=>{hide();tip.remove();root.removeEventListener('pointerover',over);root.removeEventListener('pointerout',out);root.removeEventListener('focusin',over);root.removeEventListener('focusout',hide);root.removeEventListener('pointerdown',hide);win.removeEventListener('resize',hide);root.removeEventListener('scroll',hide,true);};
+ return ()=>{hide();tip.remove();root.removeEventListener('pointerover',over);root.removeEventListener('pointerout',out);root.removeEventListener('focusin',over);root.removeEventListener('focusout',hide);win.removeEventListener('resize',hide);root.removeEventListener('scroll',hide,true);};
 }

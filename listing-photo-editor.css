@@ -30,3 +30,7 @@
 
 #full-photo-editor .editor-action-tooltip{font-size:11px;font-weight:300;line-height:13px;padding:5px 8px;background:#2f2f2f;max-height:none}
 #full-photo-editor [tooltip-content]:before,#full-photo-editor [tooltip-content]:after{display:none!important}
+
+@font-face{font-family:ListingEditorInter;src:url('./fonts/inter-600.ttf') format('truetype');font-weight:100 900;font-display:swap}
+#full-photo-editor .tui-image-editor-container,#full-photo-editor .tui-image-editor-container input,#full-photo-editor .tui-image-editor-container label,#full-photo-editor .tui-image-editor-container button,#full-photo-editor .editor-action-tooltip{font-family:ListingEditorInter,Arial,sans-serif}
+#full-photo-editor .editor-action-tooltip{font-size:11px;line-height:17.7692px;font-weight:100;padding:5px 8px}
