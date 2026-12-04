@@ -316,10 +316,10 @@
     rowsWrap: "display:flex;flex-wrap:wrap;min-width:0;width:100%;box-sizing:border-box;",
     row: "display:flex;flex-wrap:wrap;flex:1 1 100%;min-width:0;max-width:100%;box-sizing:border-box;border-bottom:1px solid #dedbd4;",
     rowLabel:
-      "flex:1 1 43%;min-width:132px;box-sizing:border-box;padding:clamp(8px,3vw,14px) clamp(6px,3vw,12px);" +
+      "flex:1 1 43%;min-width:min(132px,100%);box-sizing:border-box;padding:clamp(8px,3vw,14px) clamp(6px,3vw,12px);" +
       "border-right:1px solid #dedbd4;font-weight:700;overflow-wrap:anywhere;word-wrap:break-word;",
     rowValue:
-      "flex:1 1 57%;min-width:176px;box-sizing:border-box;padding:clamp(8px,3vw,14px) clamp(6px,3vw,12px);" +
+      "flex:1 1 57%;min-width:min(176px,100%);box-sizing:border-box;padding:clamp(8px,3vw,14px) clamp(6px,3vw,12px);" +
       "overflow-wrap:anywhere;word-wrap:break-word;color:#444;",
     aboutSection: "box-sizing:border-box;min-width:0;padding:clamp(12px,4vw,20px) 3% clamp(20px,6vw,32px);",
     aboutTitle:
