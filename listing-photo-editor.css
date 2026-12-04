@@ -34,3 +34,12 @@
 @font-face{font-family:ListingEditorInter;src:url('./fonts/inter-600.ttf') format('truetype');font-weight:100 900;font-display:swap}
 #full-photo-editor .tui-image-editor-container,#full-photo-editor .tui-image-editor-container input,#full-photo-editor .tui-image-editor-container label,#full-photo-editor .tui-image-editor-container button,#full-photo-editor .editor-action-tooltip{font-family:ListingEditorInter,Arial,sans-serif}
 #full-photo-editor .editor-action-tooltip{font-size:11px;line-height:17.7692px;font-weight:100;padding:5px 8px}
+
+/* The compact toolbar has two rows: reserve both rows above the canvas panels. */
+@media(max-width:760px){
+ #full-photo-editor .tui-image-editor-main-container{bottom:104px!important}
+ #full-photo-editor .tui-image-editor-submenu{width:100%!important;max-width:100%;overflow-x:auto!important;overflow-y:hidden!important}
+ #full-photo-editor .tui-image-editor-help-menu.top{max-width:calc(100% - 16px);overflow-x:auto;overflow-y:hidden}
+ #full-photo-editor .tui-image-editor-help-menu.top>li,#full-photo-editor .tui-image-editor-menu>li{flex-shrink:0}
+ #full-photo-editor .tui-image-editor-menu{max-width:calc(100% - 8px);overflow-x:auto;overflow-y:hidden}
+}
