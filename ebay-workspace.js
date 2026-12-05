@@ -317,7 +317,7 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',variationDis
  if(statusMenu?.popup&&statusMenu.trigger===trigger){closeStatus();return;}
  const row=rows.find(r=>r.id===trigger.dataset.platformOrder);if(!row)return;closeStatus();const proto=window.OrderSheetGrid.prototype,model=P.order(row),account=window.PlatformAccounts.resolve(row,platformOptions),options=[...new Set([...(platformOptions.platforms||[]),account.label].filter(Boolean))];const adapter={trigger,host:container,scroll:container,cols:[{key:'platform',label:'Platform'}],formats:{},platforms:options,platformColorsFor:value=>window.PlatformAccounts.palette(platformOptions,value),activeCell:()=>({r:0,c:0}),canEdit:()=>true,table:{querySelector:()=>trigger},raw:()=>account.label,say:message=>notice.textContent=message,showPopup(el){el.classList.add("commerce-platform-options");this.popup=el;this.host.append(el);positionOrderDropdown(this,trigger);},menuKeys:proto.menuKeys,closePopup(){this.popupPositionCleanup?.();this.popupPositionCleanup=null;this.popup?.remove();this.popup=null;trigger.setAttribute('aria-expanded','false');},async setCell(r,c,value){statusSaving=true;trigger.disabled=true;try{let result;for(let attempt=0;attempt<3;attempt++){result=await client.rpc('ebay_order_edit_save',{target:storeId,order_id:row.id,changes:window.PlatformAccounts.changes(value,platformOptions),expected_revision:row.edit?.revision||0});if(!result.error||!String(result.error.message).includes('changed in another session'))break;const fresh=await client.rpc('ebay_orders_period_page',{target:storeId,kind:'orders',query_text:row.id,status_filter:'',page_number:1,page_size:10,period_year:overview.period().year,period_month:overview.period().month});if(fresh.error)throw fresh.error;const current=fresh.data?.rows?.find(r=>r.id===row.id);if(!current)throw Error('Order could not refresh. Please try again.');row.edit=current.edit;}if(result.error)throw result.error;row.edit=result.data;trigger.outerHTML=platformButton(row,P.order(row));rowSignature='';editor?.refreshAccounts();}catch(err){notice.textContent='Could not save platform: '+err.message;trigger.disabled=false;}finally{statusSaving=false;}}};statusMenu=adapter;proto.openDropdown.call(adapter);trigger.setAttribute('aria-expanded',String(!!adapter.popup));adapter.popup?.querySelector('input')?.addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();e.stopImmediatePropagation();const typed=e.target.value.trim();if(typed.length>60){adapter.say('Maximum 60 characters for account labels.');return;}const value=options.find(v=>v.toLowerCase()===typed.toLowerCase())||typed;adapter.closePopup();adapter.setCell(0,0,value);},true);});
  function badge(status){return `<span class="ebay-badge ${status==='ACTIVE'||status==='FULFILLED'?'positive':status==='NOT_STARTED'?'pending':'neutral'}">${esc(human(status))}</span>`;}
- function traffic(row,key){const t=row.traffic,n=window.EbayTraffic.value(t,key),label=window.EbayTraffic.period(t),updated=t?.lastUpdatedDate?' · eBay report updated '+new Date(t.lastUpdatedDate).toLocaleString():'';return '<span title="'+esc(label+updated)+'">'+(n===null?'Not reported':n.toLocaleString())+'</span>';}
+ function traffic(row,key){const t=row.traffic,n=window.EbayTraffic.value(t,key),label=window.EbayTraffic.period(t),updated=t?.lastUpdatedDate?' · eBay report updated '+new Date(t.lastUpdatedDate).toLocaleString():'';return '<span title="'+esc((n===null?'eBay supplied no value for this metric. ':'')+label+updated)+'">'+(n===null?'<span aria-label="No value in eBay traffic report">—</span>':n.toLocaleString())+'</span>';}
 
  function paint(data){
   platformOptions=data.platform_options||platformOptions;editor?.refreshAccounts();rows=data.rows||[];
@@ -364,15 +364,18 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',variationDis
     const fees=P.number(d.listing_fee_amount);
     const promotion=P.number(d.promotion_fee_amount);
     const cost=buy===null?null:Math.round(buy*108);
-    const profit=items.length>1||cost===null||sell===null||fees===null||promotion===null?null:
-     (Math.round(sell*100)-cost-Math.round(fees*100)-Math.round(promotion*100))/100;
-    const margin=profit!==null&&sell>0?(profit/sell*100).toFixed(2)+'%':'—';
-    const profitReason=buy===null?'Add buying price':sell===null?'A single selling price is required':'Verified eBay fee and promotion amounts are required';
+    const feeDataKnown=fees!==null&&promotion!==null;
+    const canCalculate=items.length===1&&cost!==null&&sell!==null&&sell>0;
+    const profit=canCalculate?(Math.round(sell*100)-cost-
+     (feeDataKnown?Math.round(fees*100)+Math.round(promotion*100):0))/100:null;
+    const margin=profit===null?'—':(profit/sell*100).toFixed(2)+'%';
+    const profitReason=buy===null?'Add buying price':items.length>1?'Per-variation buying costs and fees are required':sell===null?'Selling price unavailable':'Selling price minus Amazon buying cost plus 8%';
+    const profitLabel=feeDataKnown?'':' before eBay fees and promotion';
     cells=[
      product(row),
      '<div class="commerce-identities">'+field('BUY',supplier)+field('SELL',brandLink(row.id,'https://www.ebay.com/itm/'+encodeURIComponent(row.id),'ebay'))+'</div>',
      '<div class="commerce-identities">'+field('BUY','<button class="listing-cost-edit" data-product="'+esc(row.id)+'" title="Edit supplier and buying price">'+(buy===null?'Add Price':amount(buy))+'</button>')+field('SELL',sellingPrice)+'</div>',
-     '<div class="listing-profit-values" title="'+esc(profit===null?profitReason:'Selling price minus buying cost plus 8%, eBay fees and promotion')+'"><span>'+amount(profit)+'</span><small>'+esc(margin)+'</small></div>',
+     '<div class="listing-profit-values" title="'+esc(profit===null?profitReason:profitReason+(feeDataKnown?', minus eBay fees and promotion':profitLabel))+'"><span>'+amount(profit)+'</span><small>'+esc(margin)+(profit!==null&&!feeDataKnown?' before fees':'')+'</small></div>',
      displayCount(available),
      ...(variationDisplay?[
       displayCount(inventoryKnown?counts.filter(value=>value>0).length:null),
