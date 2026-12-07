@@ -93,11 +93,15 @@ body{background:#fff;color:#3f4650}a{color:#2474d2}button,.button{background:#24
  position:absolute;
  inset:0 auto 0 0;
  z-index:1;
- width:39px;
+ width:44px;
+ opacity:0;
+ transition:opacity 0.3s;
  border-radius:9px 0 0 9px;
- background:radial-gradient(circle,#9eacba 0.55px,transparent 0.8px) 0 0/3px 3px;
+ background:radial-gradient(#000 20%,transparent 30%) 0 0/3px 3px;
  pointer-events:none;
 }
+.draft-card[open]::before{opacity:1}
+@media(prefers-reduced-motion:reduce){.draft-card::before{transition:none}}
 .draft-card .draft-checkbox{order:-1;z-index:2;margin:0}
 .draft-card .draft-product{order:2;cursor:auto}
 .draft-card .status{order:3;margin:0}
@@ -107,12 +111,12 @@ body{background:#fff;color:#3f4650}a{color:#2474d2}button,.button{background:#24
 .draft-card [hidden]{display:none}
 .draft-options a{padding:8px 10px;border-radius:4px;font-size:13px}
 .draft-options a:hover,.draft-options a:focus-visible{background:#eef5ff}
-.draft-preview{padding:14px 16px 16px 52px;border-top:1px solid #e5edf6;background:#f7faff}
+.draft-preview{padding:14px 16px 16px 57px;border-top:1px solid #e5edf6;background:#f7faff}
 .draft-preview dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 12px}
 .draft-preview dt{color:#53677e;font-size:12px}
 .draft-preview dd{font-size:14px;margin:3px 0 0;overflow-wrap:anywhere;white-space:pre-wrap}
 .draft-preview .draft-save{margin:0}
-.draft-card .draft-inline-editor{height:min(384px,58dvh);min-height:0;width:calc(100% - 39px);margin-left:39px}
+.draft-card .draft-inline-editor{height:min(384px,58dvh);min-height:0;width:calc(100% - 44px);margin-left:44px}
 html.listing-accordion-page{scrollbar-gutter:stable;overscroll-behavior-y:contain}
 html.listing-drafts-page{scrollbar-gutter:stable}
 @media(max-width:700px){
