@@ -96,7 +96,7 @@ body{background:#fff;color:#3f4650}a{color:#2474d2}button,.button{background:#24
  width:44px;
  opacity:0;
  transition:opacity 0.3s;
- background:radial-gradient(#000 20%,transparent 30%) 0 0/3px 3px;
+ background:radial-gradient(#101010 20%,transparent 30%) 0 0/3px 3px;
  pointer-events:none;
 }
 .draft-card[open]::before{opacity:1}
