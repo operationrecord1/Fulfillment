@@ -84,10 +84,10 @@ body{background:#fff;color:#3f4650}a{color:#2474d2}button,.button{background:#24
 
 /* Draft previews share the listing workspace palette and scroll with the list. */
 .draft-card{position:relative;margin:10px 0;border:1px solid #dce4ef;border-radius:10px;background:#fff}
-.draft-card[open]{border-color:#b5cce8;box-shadow:none}
+.draft-card[open]{border-color:#b5cce8;border-top-left-radius:0;border-bottom-left-radius:0;box-shadow:none}
 .draft-card>summary,.draft-card[open]>summary{position:relative;min-height:84px;padding:14px 16px;gap:12px;background:none;cursor:pointer}
 .draft-card>summary:hover{background:#f7faff}
-.draft-card>summary::before{order:0;color:#2474d2;flex:none}
+.draft-card>summary::before{order:0;color:#2474d2;flex:none;margin-left:14px}
 .draft-card::before{
  content:"";
  position:absolute;
