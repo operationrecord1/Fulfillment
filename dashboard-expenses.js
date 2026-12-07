@@ -3,7 +3,7 @@ const M=['January','February','March','April','May','June','July','August','Sept
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let expenseEvents;
 const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(n));
-window.openExpenseManager=function({state,dialog,save,remove,client,storeId},editing=null){
+window.openExpenseManager=function({state,dialog,save,remove,client,storeId,readOnly=false},editing=null){
  expenseEvents?.abort();expenseEvents=new AbortController();const signal=expenseEvents.signal;
  const yearly=state.month==='all',month=editing?Number(editing.date.slice(5,7)):yearly?1:state.month;
  const list=state.expenses.filter(e=>yearly||Number(e.date.slice(5,7))===state.month).sort((a,b)=>a.date.localeCompare(b.date)||String(a.created_at||a.date).localeCompare(String(b.created_at||b.date))||String(a.id).localeCompare(String(b.id)));
@@ -40,6 +40,11 @@ window.openExpenseManager=function({state,dialog,save,remove,client,storeId},edi
  const updateDates=(m,selected)=>{dates.value=selected||'';trigger.textContent=selected?DashboardSession.shortDate(selected):'Choose Date';options.innerHTML=DashboardSession.days(state.year,Number(m)).map(date=>'<button type="button" role="option" tabindex="-1" aria-selected="'+(date===selected)+'" data-date="'+date+'">'+DashboardSession.shortDate(date)+'</button>').join('');closeDates();};updateDates(month,editing?.date);
  const icon=path=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>';
  d.querySelectorAll('.om-expense-record').forEach(row=>{const c=row.children;c[1].title=c[1].textContent;c[1].dataset.label='Expense '+c[0].textContent;const type=document.createElement('span');type.className='om-expense-inline-type';type.textContent=c[3].textContent;c[6].append(type);[['[data-edit-expense]','Edit expense','M4 16v4h4L20 8l-4-4zM14 6l4 4'],['[data-delete-expense]','Delete expense','M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7']].forEach(([sel,label,path])=>{const button=row.querySelector(sel);button.setAttribute('aria-label',label);button.title=label;button.innerHTML=icon(path)+'<span>'+button.textContent+'</span>';});const receipt=c[4].querySelector('a');if(receipt){if(ExpenseReceipt.filePath(receipt.href)){receipt.onclick=event=>{event.preventDefault();ExpenseReceipt.preview(receipt.href,client);};}receipt.setAttribute('aria-label','Open receipt');receipt.title='Open receipt';receipt.innerHTML=icon('M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2')+'<span>Receipt</span>';if(ExpenseReceipt.filePath(receipt.href)){const pdf=/\.pdf$/i.test(ExpenseReceipt.filePath(receipt.href));receipt.classList.add('receipt-attachment');const label=pdf?'View PDF':'View Image';receipt.setAttribute('aria-label',label);receipt.title=label;receipt.innerHTML=icon(pdf?'M6 2h8l4 4v16H6zM14 2v5h4M9 12h6M9 16h6':'M3 3h18v18H3zM3 17l6-6 4 4 3-3 5 5M8 7h.01')+'<span>'+label+'</span>';}}});
+ if(readOnly){
+  for(const control of d.querySelectorAll('#om-expense-form :is(input,select,textarea,button),[data-edit-expense],[data-delete-expense]'))control.disabled=true;
+  form.onsubmit=e=>e.preventDefault();
+  return;
+ }
  if(yearly)form.elements.month.onchange=()=>updateDates(form.elements.month.value);
  const reopen=edit=>{d.close();window.openExpenseManager({state,dialog,save,remove,client,storeId},edit);};
  d.querySelector('#om-cancel-expense')?.addEventListener('click',()=>reopen());
