@@ -7,7 +7,7 @@ import {allowedValues,conditionNames} from './supabase/functions/listing-builder
 const $=s=>document.querySelector(s),form=$('#editor'),notice=$('#notice');
 const params=new URLSearchParams(location.search),draftView=params.get('view')==='drafts';
 if(draftView)document.documentElement.classList.add('listing-drafts-page');
-const accordion=params.get('accordion')==='1';if(accordion)document.body.classList.add('accordion-editor');if(!draftView&&!params.get('id'))document.body.classList.add('url-first');const embedded=params.get('embedded')==='1';if(embedded)document.body.classList.add('embedded');
+const accordion=params.get('accordion')==='1';if(accordion){document.body.classList.add('accordion-editor');document.documentElement.classList.add('listing-accordion-page');}if(!draftView&&!params.get('id'))document.body.classList.add('url-first');const embedded=params.get('embedded')==='1';if(embedded)document.body.classList.add('embedded');
 let id=params.get('id')||crypto.randomUUID(),revision=0,storeId=params.get('store')||undefined,images=[],mainPhotoIndex=0,variants=[],meta=null,metadataSerial=0,dirty=false,busy=false,state='draft',categoryName='',loadedCategory='',amazonImport=null,omittedAspects=[];
 const storage={getItem:k=>sessionStorage.getItem(k)||localStorage.getItem(k),setItem:(k,v)=>{const keep=localStorage.getItem('fulfillment-remember')==='true';(keep?sessionStorage:localStorage).removeItem(k);(keep?localStorage:sessionStorage).setItem(k,v);},removeItem:k=>{sessionStorage.removeItem(k);localStorage.removeItem(k);}};
 const client=window.supabase?.createClient('https://glsuoigdjvoojlfyfznq.supabase.co','sb_publishable_FQ-ki5qoIMTizJProupoBw_tJH6apH5',{auth:{storage,persistSession:true}});
@@ -230,7 +230,7 @@ function createDraftCard(d,store){
  card.dataset.draftId=d.id;
  card.innerHTML=`<summary><input type="checkbox" class="draft-checkbox"><span class="draft-placeholder" aria-hidden="true">▧</span><img class="draft-thumbnail" alt="" hidden><div class="draft-product"><strong></strong><small></small></div><span class="status"></span><a class="button secondary draft-edit" target="_blank" rel="noopener noreferrer">Click to edit</a><button type="button" class="secondary draft-more" aria-label="More draft options" aria-expanded="false">⋯</button><button type="button" class="draft-publish">Review listing</button>
  <div class="draft-options" hidden><a class="draft-source" target="_blank" rel="noopener noreferrer" hidden>View source product</a><a class="draft-note-link" target="_blank" rel="noopener noreferrer">Add an internal note</a></div></summary>
- <div class="draft-preview"><dl><div><dt>Destination</dt><dd></dd></div><div><dt>Supplier</dt><dd>—</dd></div><div><dt>Variants</dt><dd>—</dd></div><div><dt>Internal note</dt><dd>—</dd></div></dl><p class="draft-preview-status" role="status">Loading draft details…</p><button type="button" class="secondary draft-save" disabled>Save changes</button> <button type="button" class="secondary draft-edit-inline">Edit here</button></div>`;
+ <div class="draft-preview"><dl><div><dt>Destination</dt><dd></dd></div><div><dt>Supplier</dt><dd>—</dd></div><div><dt>Variants</dt><dd>—</dd></div><div><dt>Internal note</dt><dd>—</dd></div></dl><p class="draft-preview-status" role="status">Loading draft details…</p><button type="button" class="secondary draft-save" disabled>Save changes</button></div>`;
  const find=s=>card.querySelector(s);
  const [destination,supplier,variants,note]=card.querySelectorAll('dd');
  destination.textContent=store||'eBay';
@@ -255,10 +255,11 @@ function createDraftCard(d,store){
  function openEditor(action){
   card.open=true;
   if(!item.frame){
+   editorObserver.unobserve(card);
    item.frame=document.createElement('iframe');
    item.frame.className='draft-inline-editor';
    item.frame.title='Edit draft: '+label;
-   item.frame.src=editorUrl+'&embedded=1&accordion=1&v=draft-preview1';
+   item.frame.src=editorUrl+'&embedded=1&accordion=1&v=draft-scroll1';
    find('.draft-preview').after(item.frame);
   }
   if(!action)return;
@@ -271,12 +272,22 @@ function createDraftCard(d,store){
    event.stopPropagation();
   }
  };
- find('.draft-edit-inline').onclick=()=>openEditor();
  saveButton.onclick=()=>openEditor('save');
  find('.draft-publish').onclick=()=>openEditor('review');
- card.addEventListener('toggle',()=>{if(card.open)loadDraftPreview(item);});
+ item.openEditor=openEditor;
+ card.addEventListener('toggle',()=>{
+  if(!card.open){editorObserver.unobserve(card);return;}
+  loadDraftPreview(item);
+  if(!item.frame)editorObserver.observe(card);
+ });
  return item;
 }
+const editorObserver=new IntersectionObserver(entries=>{
+ for(const entry of entries){
+  const item=draftCards.get(entry.target.dataset.draftId);
+  if(entry.isIntersecting&&item?.card.open&&!item.frame)item.openEditor();
+ }
+});
 const draftThumbnails=new IntersectionObserver(entries=>{
  for(const entry of entries){
   if(!entry.isIntersecting)continue;

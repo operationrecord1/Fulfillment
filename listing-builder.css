@@ -102,7 +102,8 @@ body{background:#fff;color:#3f4650}a{color:#2474d2}button,.button{background:#24
 .draft-preview dt{color:#53677e;font-size:12px}
 .draft-preview dd{font-size:14px;margin:3px 0 0;overflow-wrap:anywhere;white-space:pre-wrap}
 .draft-preview .draft-save{margin:0}
-.draft-card .draft-inline-editor{height:min(720px,80dvh);width:100%}
+.draft-card .draft-inline-editor{height:min(384px,58dvh);min-height:0;width:100%}
+html.listing-accordion-page{scrollbar-gutter:stable;overscroll-behavior-y:contain}
 html.listing-drafts-page{scrollbar-gutter:stable}
 @media(max-width:700px){
  .draft-card>summary,.draft-card[open]>summary{padding:12px;gap:8px}
