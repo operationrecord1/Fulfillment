@@ -88,6 +88,17 @@ body{background:#fff;color:#3f4650}a{color:#2474d2}button,.button{background:#24
 .draft-card>summary,.draft-card[open]>summary{position:relative;min-height:84px;padding:14px 16px;gap:12px;background:none;cursor:pointer}
 .draft-card>summary:hover{background:#f7faff}
 .draft-card>summary::before{order:0;color:#2474d2;flex:none;margin-left:14px}
+@media (hover:hover){
+ .draft-card:hover::before{
+  content:"";
+  position:absolute;
+  inset:0 auto 0 0;
+  width:44px;
+  background:#fafbfc;
+  z-index:1;
+  pointer-events:none;
+ }
+}
 .draft-card[open]::after{
  content:"";
  position:absolute;
