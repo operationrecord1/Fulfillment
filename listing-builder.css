@@ -88,6 +88,7 @@ body{background:#fff;color:#3f4650}a{color:#2474d2}button,.button{background:#24
 .draft-card>summary,.draft-card[open]>summary{position:relative;min-height:84px;padding:14px 16px;gap:12px;background:none;cursor:pointer}
 .draft-card>summary:hover{background:#f7faff}
 .draft-card>summary::before{order:0;color:#2474d2;flex:none;margin-left:14px}
+.draft-card{--draft-dots:radial-gradient(#101010 20%,transparent 30%) 0 0/3px 3px}
 .draft-card::before{
  content:"";
  position:absolute;
@@ -96,10 +97,30 @@ body{background:#fff;color:#3f4650}a{color:#2474d2}button,.button{background:#24
  width:44px;
  opacity:0;
  transition:opacity 0.3s;
- background:radial-gradient(#101010 20%,transparent 30%) 0 0/3px 3px;
+ background:var(--draft-dots);
  pointer-events:none;
 }
 .draft-card[open]::before{opacity:1}
+.draft-card[open]::after{
+ content:"";
+ position:absolute;
+ inset:0 auto 0 0;
+ width:4px;
+ background:#c5cdd2;
+ z-index:1;
+ pointer-events:none;
+}
+@media (hover:hover){
+ .draft-card[open]>summary:hover::after{
+  content:"";
+  position:absolute;
+  inset:0 auto 0 0;
+  width:4px;
+  background:var(--draft-dots), #fff;
+  z-index:2;
+  pointer-events:none;
+ }
+}
 @media(prefers-reduced-motion:reduce){.draft-card::before{transition:none}}
 .draft-card .draft-checkbox{order:-1;z-index:2;margin:0;position:relative;left:-1px}
 .draft-card .draft-product{order:2;cursor:auto}
