@@ -145,3 +145,6 @@ html.listing-drafts-page{scrollbar-gutter:stable}
 .draft-card[open]{border-color:#e5e5e5;box-shadow:1px 2px 8px rgba(22,70,126,.2)}
 .draft-card>summary:hover{background:transparent}
 @media(hover:hover){.draft-card:hover{border-color:#e5e5e5;box-shadow:1px 2px 8px rgba(22,70,126,.2);z-index:1}}
+
+/* Match the normal Orders row (101px including card borders). */
+.draft-card:not([open])>summary{height:99px;min-height:99px}
