@@ -148,3 +148,9 @@ html.listing-drafts-page{scrollbar-gutter:stable}
 
 /* Match the normal Orders row (101px including card borders). */
 .draft-card:not([open])>summary{height:99px;min-height:99px}
+
+/* Desktop closed drafts: fixed 105px total, with no upper viewport limit. */
+@media(min-width:1025px){
+ .draft-card:not([open]){height:105px;min-height:105px;max-height:105px}
+ .draft-card:not([open])>summary{height:103px;min-height:103px;max-height:103px}
+}
