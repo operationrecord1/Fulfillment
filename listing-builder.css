@@ -134,8 +134,8 @@ html.listing-drafts-page{scrollbar-gutter:stable}
 /* Whole-pixel draft heights, including the card border. */
 .draft-card{box-sizing:border-box}
 .draft-card>summary,.draft-card[open]>summary{box-sizing:border-box;height:113px;min-height:113px;overflow:auto}
-.draft-card[open]{height:585px}
-.draft-card::details-content{display:flex;flex-direction:column;height:470px;min-height:0}
+.draft-card[open]{height:527px}
+.draft-card::details-content{display:flex;flex-direction:column;height:412px;min-height:0}
 .draft-card:not([open])::details-content{display:none}
 .draft-card[open]>.draft-preview{flex:0 1 auto;max-height:160px;overflow:auto;box-sizing:border-box}
 .draft-card .draft-inline-editor{flex:1 1 0;height:0;min-height:0}
