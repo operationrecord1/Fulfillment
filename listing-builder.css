@@ -139,3 +139,9 @@ html.listing-drafts-page{scrollbar-gutter:stable}
 .draft-card:not([open])::details-content{display:none}
 .draft-card[open]>.draft-preview{flex:0 1 auto;max-height:160px;overflow:auto;box-sizing:border-box}
 .draft-card .draft-inline-editor{flex:1 1 0;height:0;min-height:0}
+
+/* Continuous draft rows; reference hover outline and elevation. */
+.draft-card,.draft-card[open]{margin:0;border-radius:0;border-color:transparent;border-bottom-color:#e5e5e5;box-shadow:none}
+.draft-card[open]{border-color:#e5e5e5;box-shadow:1px 2px 8px rgba(22,70,126,.2)}
+.draft-card>summary:hover{background:transparent}
+@media(hover:hover){.draft-card:hover{border-color:#e5e5e5;box-shadow:1px 2px 8px rgba(22,70,126,.2);z-index:1}}
