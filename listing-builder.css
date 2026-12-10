@@ -173,3 +173,7 @@ html.listing-drafts-page{scrollbar-gutter:stable}
 /* Replace the row separator with elevation while hovered or expanded. */
 .draft-card[open]{border-bottom-color:transparent}
 @media(hover:hover){.draft-card:hover{border-bottom-color:transparent}}
+
+/* Expanded header uses elevation only; no silver rail or editor top rule. */
+.draft-card::after{content:none}
+.draft-card .draft-inline-editor{border-top:0}
