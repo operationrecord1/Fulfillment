@@ -1,8 +1,8 @@
-import {mountCategoryPicker} from './listing-category-picker.mjs?v=category-ebay1';
-import {createReadCache} from './listing-category-cache.mjs?v=category-ebay1';
-import {resolveCategoryFallback} from './listing-category-fallback.mjs?v=category-ebay1';
-import {latestCategoryRequest,retryCategoryRead} from './listing-category.mjs?v=category-ebay1';
-import {categoryInput,categoryReview,categoryConfirmationKey} from './supabase/functions/listing-builder/category.mjs?v=category-ebay1';
+import {mountCategoryPicker} from './listing-category-picker.mjs?v=category-ebay2';
+import {createReadCache} from './listing-category-cache.mjs?v=category-ebay2';
+import {resolveCategoryFallback} from './listing-category-fallback.mjs?v=category-ebay2';
+import {latestCategoryRequest,retryCategoryRead} from './listing-category.mjs?v=category-ebay2';
+import {categoryInput,categoryReview,categoryConfirmationKey} from './supabase/functions/listing-builder/category.mjs?v=category-ebay2';
 import {mountDescriptionEditor,cleanDescription} from './listing-description-editor.mjs?v=variation-import1';
 import {installImageTooltips} from './listing-image-tooltips.mjs?v=variation-import1';
 import {mountAspectPicker,readAspect,writeAspect,checkAspectValue} from './listing-specifics.mjs?v=variation-import1';
@@ -177,7 +177,7 @@ async function loadMetadata(saved,prepared){
  $('#specifics-status').textContent='Loading current category requirements from eBay…';
  const result=prepared||await categoryRead('metadata',{category});await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));if(serial!==metadataSerial||category!==field('category').value)return;meta=result;loadedCategory=category;
  renderAspects(saved?.aspects||{});$('#recommended-specifics').textContent=meta.aspects.filter(a=>!a.aspectConstraint?.aspectRequired&&a.aspectConstraint?.aspectUsage==='RECOMMENDED').length+' Recommended item specifics';$('#optional-specifics').textContent=meta.aspects.filter(a=>!a.aspectConstraint?.aspectRequired&&a.aspectConstraint?.aspectUsage!=='RECOMMENDED').length+' Additional item specifics';field('condition').replaceChildren();option(field('condition'),'','Choose condition');for(const c of meta.conditions){if(c.conditionId==='1000')option(field('condition'),c.conditionId,c.conditionDescription||'New');}
- if(saved?.condition&&saved.condition!=='1000'){field('condition').value='';message('This saved draft has a non-new condition. Confirm the product is new before listing.',true);}else if(meta.conditions.some(c=>c.conditionId==='1000'))field('condition').value='1000';else message('This category does not offer New condition. Choose a category that supports new products.',true);
+ if(saved?.condition&&saved.condition!=='1000'){field('condition').value='';message('This saved draft has a non-new condition. Confirm the product is new before listing.',true);}else if(meta.conditions.some(c=>c.conditionId==='1000')){field('condition').value='1000';if(notice.textContent==='This category does not offer New condition. Choose a category that supports new products.')message('Current eBay category requirements loaded.');}else message('This category does not offer New condition. Choose a category that supports new products.',true);
  $('#specifics-status').textContent=categoryName+' · '+meta.aspects.length+' item specifics from eBay · Checked '+new Date(meta.checkedAt).toLocaleTimeString()+'. Required fields have an asterisk.';
  $('#variant-help').textContent=meta.variationsSupported?'This eBay category supports variations. Choose attributes, then add 2–10 combinations.':'eBay does not support variations in this category.';
  const attrs=$('#variant-attributes');attrs.replaceChildren();for(const a of meta.aspects.filter(a=>a.aspectConstraint?.aspectEnabledForVariations)){const o=option(attrs,a.localizedAspectName,a.localizedAspectName);o.selected=Object.keys(variants[0]?.aspects||{}).includes(a.localizedAspectName);}
@@ -360,7 +360,7 @@ function createDraftCard(d,store){
    item.frame=document.createElement('iframe');
    item.frame.className='draft-inline-editor';
    item.frame.title='Edit draft: '+label;
-   item.frame.src=editorUrl+'&embedded=1&accordion=1&v=category-ebay1';
+   item.frame.src=editorUrl+'&embedded=1&accordion=1&v=category-ebay2';
    find('.draft-preview').after(item.frame);
   }
   if(!action)return;
