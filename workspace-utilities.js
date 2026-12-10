@@ -82,6 +82,13 @@
       "message-avatar",
     );
     el.title = name;
+    if (!platform && !safeUrl(url, true)) {
+      const palette = ["#e6c5f1", "#f6bfda", "#d8e8a5", "#bce5e8", "#f8d29b"];
+      let hash = 0;
+      for (const c of name || "?") hash = (hash * 31 + c.charCodeAt(0)) >>> 0;
+      el.style.background = palette[hash % palette.length];
+      el.style.color = "#292929";
+    }
     if (platform) el.append(ebayBadge());
     else if (safeUrl(url, true)) {
       const img = image(url, name, "msg-avatar-image");
@@ -200,7 +207,7 @@
       }
     }
     return (
-      "<!doctype html><html><head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src https://*.ebayimg.com https://*.ebaystatic.com; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\"><meta name=\"referrer\" content=\"no-referrer\"><style>body{margin:0;padding:0;overflow-wrap:anywhere}table{max-width:100%!important}img{max-width:100%;height:auto}a{color:#146b55}p{line-height:1.6}</style></head><body>" +
+      "<!doctype html><html><head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src https://*.ebayimg.com https://*.ebaystatic.com; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\"><meta name=\"referrer\" content=\"no-referrer\"><style>body{margin:0 auto;padding:0;max-width:600px;overflow-wrap:anywhere}table{max-width:100%!important}img{max-width:100%;height:auto}a{color:#146b55}p{line-height:1.6}</style></head><body>" +
       doc.body.innerHTML +
       "</body></html>"
     );
@@ -477,6 +484,10 @@
             ),
           );
           list.append(el);
+        }
+        if (!active) {
+          if (!rows.length && !search.value) thread.replaceChildren();
+          else if (!thread.querySelector(".message-empty")) emptyThread();
         }
         list.scrollTop = scroll;
         renderTools();

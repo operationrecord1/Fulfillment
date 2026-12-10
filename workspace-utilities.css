@@ -1056,3 +1056,53 @@
   border-radius: 50%;
   animation: message-spin 0.8s linear infinite;
 }
+
+#info-article .messages-workspace .message-bubble {
+  font:
+    14px/1.5 Arial,
+    sans-serif;
+  color: #191919;
+  margin: 0;
+}
+#info-article .messages-workspace .message-search input {
+  padding: 0;
+  height: 20px;
+  min-height: 20px;
+  line-height: 20px;
+  box-shadow: none;
+  border: 0;
+  margin: 0;
+  background: transparent;
+}
+#info-article .messages-workspace .message-search {
+  height: 40px;
+  min-height: 40px;
+}
+#info-article .messages-workspace .message-context > div > a {
+  font-size: 14px;
+}
+#info-article .messages-workspace .message-order-link {
+  font-size: 12px;
+}
+.messages-workspace .message-visual,
+.messages-workspace .message-product-image {
+  width: 56px;
+  height: 56px;
+}
+.messages-workspace .message-visual > .message-avatar {
+  width: 56px;
+  height: 56px;
+}
+.messages-workspace .message-visual.has-product > .message-avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 14px;
+}
+.messages-workspace .message-avatar .msg-avatar-image {
+  object-fit: contain;
+}
+@media (max-width: 760px) {
+  #info-article .messages-workspace .message-bubble {
+    font-size: 14px;
+  }
+}
