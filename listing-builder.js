@@ -282,7 +282,7 @@ function createDraftCard(d,store){
    item.frame=document.createElement('iframe');
    item.frame.className='draft-inline-editor';
    item.frame.title='Edit draft: '+label;
-   item.frame.src=editorUrl+'&embedded=1&accordion=1&v=product-new1';
+   item.frame.src=editorUrl+'&embedded=1&accordion=1&v=product-new2';
    find('.draft-preview').after(item.frame);
   }
   if(!action)return;
@@ -344,8 +344,8 @@ async function showDrafts(){
 }
 $('#refresh-drafts').onclick=()=>run(showDrafts);
 function policyDefaultsKey(){return 'fulfilment-listing-policies:'+storeId;}
-function applyPolicyDefaults(){let saved;try{saved=JSON.parse(localStorage.getItem(policyDefaultsKey())||'null');}catch{}if(!saved){$('#policy-defaults-status').textContent='Choose your policies, then save them as defaults for this browser.';return false;}const names=['shipping','returns','payment','location'];if(names.some(n=>![...field(n).options].some(o=>o.value===saved[n]&&o.value))){$('#policy-defaults-status').textContent='A saved policy or location is no longer available. Review and save current defaults.';return false;}for(const n of names)field(n).value=saved[n];$('#policy-defaults-status').textContent='Saved store policies applied from current eBay options.';return true;}
-$('#save-policy-defaults').onclick=()=>{const values=Object.fromEntries(['shipping','returns','payment','location'].map(n=>[n,field(n).value]));if(Object.values(values).some(v=>!v)){message('Choose shipping, return, payment and an existing inventory location first.',true);return;}localStorage.setItem(policyDefaultsKey(),JSON.stringify(values));$('#policy-defaults-status').textContent='Store policy defaults saved in this browser.';};
+function applyPolicyDefaults(){let saved;try{saved=JSON.parse(localStorage.getItem(policyDefaultsKey())||'null');}catch{}if(!saved){$('#policy-defaults-status').textContent='Choose your policies, then save them as defaults for this browser.';return false;}const names=['shipping','returns','payment'];if(saved.location)names.push('location');if(names.some(n=>![...field(n).options].some(o=>o.value===saved[n]&&o.value))){$('#policy-defaults-status').textContent='A saved policy or location is no longer available. Review and save current defaults.';return false;}for(const n of names)field(n).value=saved[n];$('#policy-defaults-status').textContent='Saved store policies applied from current eBay options.';return true;}
+$('#save-policy-defaults').onclick=()=>{const values=Object.fromEntries(['shipping','returns','payment','location'].map(n=>[n,field(n).value]));if(['shipping','returns','payment'].some(n=>!values[n])){message('Choose shipping, return and payment policies first.',true);return;}localStorage.setItem(policyDefaultsKey(),JSON.stringify(values));$('#policy-defaults-status').textContent='Store policy defaults saved in this browser.';};
 field('usePolicyDefaults').onchange=()=>{if(field('usePolicyDefaults').checked){if(!applyPolicyDefaults())field('usePolicyDefaults').checked=false;else markDirty();}};
 
 async function init(){
