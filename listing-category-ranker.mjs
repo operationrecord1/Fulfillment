@@ -1,5 +1,5 @@
-import {categoryWords} from './supabase/functions/listing-builder/category-candidates.mjs?v=category-picker1';
-import {categoryConflict,categoryReview} from './supabase/functions/listing-builder/category.mjs?v=category-picker1';
+import {categoryWords} from './supabase/functions/listing-builder/category-candidates.mjs?v=category-picker2';
+import {categoryConflict,categoryReview} from './supabase/functions/listing-builder/category.mjs?v=category-picker2';
 export function needsCategoryFallback(query,choices){
  const first=choices[0];if(!first)return true;
  if(categoryReview(query,first.path).message)return true;

@@ -16,6 +16,6 @@ export function shortlistCategories(query,leaves,limit=36){
 // Search actual leaf paths, including ancestors, without inventing selectable categories.
 export function searchCategoryLeaves(query,leaves,offset=0,limit=40){
  const raw=String(query||'').trim().toLowerCase(),terms=categoryWords(raw),phrase=terms.join(' ');
- const matches=leaves.map(c=>{const tokens=categoryWords(c.path),leaf=categoryWords(c.name),label=leaf.join(' ');const match=!raw||c.id===raw||(terms.length&&terms.every(t=>tokens.some(w=>w===t||w.startsWith(t))));return {c,match,score:c.id===raw?100:label===phrase?50:label.startsWith(phrase)&&phrase?30:terms.filter(t=>leaf.includes(t)).length*5};}).filter(x=>x.match).sort((a,b)=>b.score-a.score||a.c.path.localeCompare(b.c.path));
+ const matches=leaves.map(c=>{const tokens=categoryWords(c.path),leaf=categoryWords(c.name),label=leaf.join(' ');const match=!raw||c.id===raw||(terms.length&&terms.every(t=>tokens.some(w=>w===t||w.startsWith(t))));return {c,match,score:!raw?0:c.id===raw?100:label===phrase?50:label.startsWith(phrase)&&phrase?30:terms.filter(t=>leaf.includes(t)).length*5};}).filter(x=>x.match).sort((a,b)=>b.score-a.score||a.c.path.localeCompare(b.c.path));
  return {choices:matches.slice(offset,offset+limit).map(x=>x.c),total:matches.length,nextOffset:offset+limit<matches.length?offset+limit:null};
 }
