@@ -1,3 +1,5 @@
+import {flattenCategoryTree,shortlistCategories} from './category-candidates.mjs';
+let categoryTreeCache:any=null,categoryTreePromise:any=null;
 import {importAmazon} from './amazon.mjs';
 import {validateListing, buildInventory, buildOffer, buildGroup, conditionNames} from './model.mjs';
 const base=Deno.env.get('SUPABASE_URL')!;
@@ -70,6 +72,14 @@ Deno.serve(async(req:Request)=>{
    const q=String(body.query||'').trim();if(q.length<3||q.length>80)throw Error('Enter a title between 3 and 80 characters');
    const tree=await ebay('/commerce/taxonomy/v1/get_default_category_tree_id?marketplace_id=EBAY_US');
    return Response.json(await ebay('/commerce/taxonomy/v1/category_tree/'+tree.categoryTreeId+'/get_category_suggestions?q='+encodeURIComponent(q)),{headers});
+  }
+  if(body.action==='category_candidates'){
+   const q=String(body.query||'').trim();if(q.length<3||q.length>80)throw Error('Enter a title between 3 and 80 characters');
+   if(!categoryTreeCache||categoryTreeCache.expires<Date.now()){
+    if(!categoryTreePromise)categoryTreePromise=(async()=>{const ref=await ebay('/commerce/taxonomy/v1/get_default_category_tree_id?marketplace_id=EBAY_US');const tree=await ebay('/commerce/taxonomy/v1/category_tree/'+ref.categoryTreeId);const leaves=flattenCategoryTree(tree);if(!leaves.length)throw Error('eBay category tree is empty');categoryTreeCache={leaves,version:tree.categoryTreeVersion,expires:Date.now()+86400000};})().finally(()=>{categoryTreePromise=null;});
+    await categoryTreePromise;
+   }
+   return Response.json({choices:shortlistCategories(q,categoryTreeCache.leaves),treeVersion:categoryTreeCache.version,marketplace:'EBAY_US'},{headers});
   }
   if(body.action==='metadata')return Response.json(await metadata(String(body.category)),{headers});
   if(body.action==='native_draft')throw Error('Native eBay Seller Hub drafts require eBay partner access and sell.item.draft authorization. Use Save draft for your Fulfilment cloud draft.');

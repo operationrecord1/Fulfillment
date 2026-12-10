@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {flattenCategoryTree,shortlistCategories} from './supabase/functions/listing-builder/category-candidates.mjs';
+import {needsCategoryFallback,rankCategoryCandidates,canAutoSelectFallback} from './listing-category-ranker.mjs';
+import {latestCategoryRequest} from './listing-category.mjs';
+const c=(id,name)=>({id,name,path:'Home / '+name});
+const suggestion=c=>({categorySuggestions:[{category:{categoryId:c.id,categoryName:c.name}}]});
+test('tree retrieval returns only listing leaves with genuine hierarchical paths',()=>{
+ const tree={rootCategoryNode:{category:{categoryId:'0',categoryName:'Root'},childCategoryTreeNodes:[{category:{categoryId:'1',categoryName:'Tools'},childCategoryTreeNodes:[{category:{categoryId:'2',categoryName:'Igniters'},leafCategoryTreeNode:true}]}]}};
+ assert.deepEqual(flattenCategoryTree(tree),[{id:'2',name:'Igniters',path:'Tools / Igniters'}]);
+});
+test('candidate retrieval finds plural product terms without invented IDs',()=>{
+ const leaves=[c('1','Furnace Igniters'),c('2','Central Furnaces'),c('3','Face Cushions')];
+ assert.equal(shortlistCategories('Hot surface furnace igniter',leaves)[0].id,'1');
+ assert.equal(shortlistCategories('zzzzzz',leaves).length,0);
+});
+test('fallback detects empty, incompatible and unrelated primary results',()=>{
+ assert.equal(needsCategoryFallback('Vacuum Sealer',[c('1','Vacuum Sealers')]),false);
+ assert.equal(needsCategoryFallback('pH Test Strips',[c('1','Ornaments & Statues')]),true);
+ assert.equal(needsCategoryFallback('Laptop power bank',[c('1','Chargers & Cradles')]),true);
+ assert.equal(needsCategoryFallback('Stapler',[]),true);
+});
+test('semantic ranking cannot resurrect a contradicted category or NaN score',()=>{
+ const ranked=rankCategoryCandidates('VR Face Cushion',[c('1','PC & Console VR Headsets'),c('2','VR Accessories'),c('3','Other')],[0.99,0.6,NaN]);
+ assert.deepEqual(ranked.map(x=>x.id),['2']);
+});
+test('close scores and ambiguous titles ask for selection, not false certainty',()=>{
+ assert.equal(canAutoSelectFallback('Case',[{...c('1','Phone Cases'),similarity:0.9}]),false);
+ assert.equal(canAutoSelectFallback('Furnace igniter',[{...c('1','Igniters'),similarity:0.55},{...c('2','Parts'),similarity:0.54}]),false);
+ assert.equal(canAutoSelectFallback('Furnace igniter',[{...c('1','Igniters'),similarity:0.7},{...c('2','Parts'),similarity:0.3}]),true);
+});
+test('automatic fallback obtains metadata only for its final chosen eBay ID',async()=>{
+ const seen=[];const r=await latestCategoryRequest().resolve('Furnace igniter',async()=>suggestion(c('1','Central Furnaces')),async id=>{seen.push(id);return {};},async()=>({choices:[c('2','Igniters')],review:false,method:'browser-model'}));
+ assert.deepEqual(seen,['2']);assert.equal(r.method,'browser-model');
+});
+test('review candidates never automatically load metadata or select a category',async()=>{
+ const r=await latestCategoryRequest().resolve('Case',async()=>suggestion(c('1','Phone Cases')),()=>{throw Error('Must not load');},async()=>({choices:[c('1','Phone Cases')],review:true,method:'browser-model'}));
+ assert.equal(r.review,true);assert.equal(r.metadata,null);
+});
+test('a late model result cannot overwrite a new title',async()=>{
+ const resolver=latestCategoryRequest();let release,started;const waiting=new Promise(r=>started=r);
+ const old=resolver.resolve('Old unknown',async()=>({}),async()=>({}),async()=>{started();return new Promise(r=>release=r);});
+ await waiting;const current=await resolver.resolve('Stapler',async()=>suggestion(c('1','Staplers')),async()=>({}));
+ release({choices:[c('2','Old')],review:false,method:'browser-model'});assert.equal(await old,null);assert.equal(current.choices[0].id,'1');
+});
