@@ -29,3 +29,45 @@ test('manual category invalidates metadata already in flight',async()=>{
 test('API errors propagate without fabricated category',async()=>{
  await assert.rejects(latestCategoryRequest().resolve('title',async()=>{throw Error('Unavailable');},async()=>({})),/Unavailable/);
 });
+
+import {categoryInput,categoryReview,categoryConfirmationKey,categoryValidationError} from './supabase/functions/listing-builder/category.mjs';
+import {retryCategoryRead} from './listing-category.mjs';
+test('specific single-word titles remain automatic; empty marketing text is rejected',()=>{
+ for(const title of ['Whisk','Colander','Stapler','Binoculars','Ukulele','Easel','Hammock','Doormat'])assert.equal(categoryInput(title).query,title);
+ for(const title of ['','New product','Brand new item','!!!'])assert.ok(categoryInput(title).problem);
+});
+test('known supplier context resolves a vague short title without invented words',()=>{
+ assert.equal(categoryInput('Case','Hard Eyeglasses Case Protective Storage').query,'Hard Eyeglasses Case Protective Storage');
+ assert.equal(categoryInput('Queen comforter set','Hard Eyeglasses Case').query,'Queen comforter set');
+});
+test('ambiguous recommendations require confirmation bound to title and category',()=>{
+ const d={title:'Case',category:'20349',categoryName:'Cell Phones & Accessories / Cases, Covers & Skins'};
+ assert.ok(categoryValidationError(d));
+ d.categoryConfirmation=categoryConfirmationKey(d);assert.equal(categoryValidationError(d),'');
+ d.title='Ring';assert.ok(categoryValidationError(d));
+ d.title='Case';d.category='2';assert.ok(categoryValidationError(d));
+});
+test('automotive/heavy-equipment mismatch cannot be confirmed past the guard',()=>{
+ const d={title:'Car windshield wiper blades',category:'259689',categoryName:'Business & Industrial / Heavy Equipment / Windshield Wiper Arms & Blades'};
+ d.categoryConfirmation=categoryConfirmationKey(d);assert.match(categoryValidationError(d),/Motors/);
+});
+test('gender-specific branch needs department context or review',()=>{
+ assert.ok(categoryReview('Warm knit winter gloves',"Clothing / Women / Women's Accessories / Gloves").message);
+ assert.equal(categoryReview('Womens warm knit winter gloves',"Clothing / Women / Women's Accessories / Gloves").message,'');
+});
+test('title changes cannot publish with an old automatically selected category',()=>{
+ assert.match(categoryValidationError({title:'Stapler',category:'123',categoryMode:'automatic',categoryTitle:'Whisk'}),/title changed/i);
+});
+test('transient reads retry once; auth failures do not retry',async()=>{
+ let calls=0;
+ assert.equal(await retryCategoryRead(async()=>{if(++calls===1)throw Object.assign(Error('Unavailable'),{status:503});return 'ok';},async()=>{}),'ok');
+ assert.equal(calls,2);calls=0;
+ await assert.rejects(retryCategoryRead(async()=>{calls++;throw Object.assign(Error('Unauthorized'),{status:401});},async()=>{}));
+ assert.equal(calls,1);
+});
+test('superseded errors are ignored rather than overwriting a newer success',async()=>{
+ const c=latestCategoryRequest(),old=deferred();
+ const pending=c.resolve('old',()=>old.promise,async()=>({}));
+ await c.resolve('new',async()=>response('new'),async()=>({}));
+ old.reject(Error('Network failed'));assert.equal(await pending,null);
+});

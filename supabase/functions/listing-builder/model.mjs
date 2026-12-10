@@ -1,8 +1,9 @@
+import {categoryValidationError} from './category.mjs';
 export const conditionNames={'1000':'NEW','1500':'NEW_OTHER','1750':'NEW_WITH_DEFECTS','2000':'CERTIFIED_REFURBISHED','2010':'EXCELLENT_REFURBISHED','2020':'VERY_GOOD_REFURBISHED','2030':'GOOD_REFURBISHED','2500':'SELLER_REFURBISHED','2750':'LIKE_NEW','2990':'PRE_OWNED_EXCELLENT','3000':'USED_EXCELLENT','3010':'PRE_OWNED_FAIR','4000':'USED_VERY_GOOD','5000':'USED_GOOD','6000':'USED_ACCEPTABLE','7000':'FOR_PARTS_OR_NOT_WORKING'};
 const vals=v=>Array.isArray(v)?v.map(String).filter(Boolean):v?[String(v)]:[];
 export function allowedValues(aspect,aspects){return (aspect.aspectValues||[]).filter(v=>!v.valueConstraints?.length||v.valueConstraints.some(c=>vals(aspects[c.applicableForLocalizedAspectName]).some(x=>c.applicableForLocalizedAspectValues.includes(x)))).map(v=>v.localizedValue);}
 export function validateListing(d,meta){
- const errors=[];
+ const errors=[];const categoryError=categoryValidationError(d);if(categoryError)errors.push(categoryError);
  if(d.condition!=='1000')errors.push('Only New products can be listed. Used, refurbished and other conditions are not allowed.');
  if(!d.title?.trim()||d.title.length>80)errors.push('Title must contain 1–80 characters.');
  if(!d.description?.trim())errors.push('Add a description.');
