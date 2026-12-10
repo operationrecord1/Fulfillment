@@ -282,7 +282,7 @@ function createDraftCard(d,store){
    item.frame=document.createElement('iframe');
    item.frame.className='draft-inline-editor';
    item.frame.title='Edit draft: '+label;
-   item.frame.src=editorUrl+'&embedded=1&accordion=1&v=variant-rows2';
+   item.frame.src=editorUrl+'&embedded=1&accordion=1&v=variant-rows3';
    find('.draft-preview').after(item.frame);
   }
   if(!action)return;
