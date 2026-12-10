@@ -104,6 +104,7 @@ Deno.serve(async (req: Request) => {
         "message_list",
         "message_thread",
         "message_reply",
+        "message_image",
         "message_update",
       ].includes(body.action)
     ) {
@@ -229,9 +230,8 @@ Deno.serve(async (req: Request) => {
         });
         return Response.json({ updated: true }, { headers });
       }
-      const messageText = typeof body.text === "string" ? body.text.trim() : "";
-      if (type !== "FROM_MEMBERS" || !messageText || messageText.length > 2000)
-        throw Error("Enter a member reply of up to 2000 characters");
+      if (type !== "FROM_MEMBERS")
+        throw Error("Only member conversations support replies.");
       const current = await ebay(
         path +
           "/" +
@@ -248,9 +248,97 @@ Deno.serve(async (req: Request) => {
         )
       )
         throw Error("Restore this conversation before replying.");
+      if (body.action === "message_image") {
+        if (
+          !context.scopes.includes(
+            "https://api.ebay.com/oauth/api_scope/sell.inventory",
+          )
+        )
+          throw Error(
+            "Reconnect this store with eBay image upload permission.",
+          );
+        if (typeof body.data !== "string" || body.data.length > 7 * 1024 * 1024)
+          throw Error("Choose an image up to 5 MB.");
+        const match =
+          /^data:(image\/(?:jpeg|png|gif|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(
+            body.data,
+          );
+        if (!match) throw Error("Choose a JPG, PNG, GIF or WebP image.");
+        const bytes = Uint8Array.from(atob(match[2]), (c) => c.charCodeAt(0));
+        if (!bytes.length || bytes.length > 5 * 1024 * 1024)
+          throw Error("Choose an image up to 5 MB.");
+        const signature = Array.from(bytes.slice(0, 12));
+        const valid =
+          match[1] === "image/jpeg"
+            ? bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255
+            : match[1] === "image/png"
+              ? signature.slice(0, 8).join() === "137,80,78,71,13,10,26,10"
+              : match[1] === "image/gif"
+                ? String.fromCharCode(...bytes.slice(0, 6)).match(/^GIF8[79]a$/)
+                : String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" &&
+                  String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
+        if (!valid) throw Error("The file does not match its image format.");
+        const name = String(body.name || "image")
+          .replace(/[^a-zA-Z0-9._ -]/g, "_")
+          .slice(0, 100);
+        const form = new FormData();
+        form.append("image", new Blob([bytes], { type: match[1] }), name);
+        const response = await fetch(
+          "https://apim.ebay.com/commerce/media/v1_beta/image/create_image_from_file",
+          {
+            method: "POST",
+            headers: { Authorization: "Bearer " + token },
+            body: form,
+            signal: AbortSignal.timeout(45000),
+          },
+        );
+        const uploaded = await response.json().catch(() => ({}));
+        if (
+          !response.ok ||
+          uploaded.errors?.length ||
+          !/^https:\/\/([a-z0-9-]+\.)?ebayimg\.com\//i.test(
+            uploaded.imageUrl || "",
+          )
+        )
+          throw Error(
+            uploaded.errors?.map((e: any) => e.message).join("; ") ||
+              "eBay could not upload this image.",
+          );
+        return Response.json(
+          { mediaName: name, mediaType: "IMAGE", mediaUrl: uploaded.imageUrl },
+          { headers },
+        );
+      }
+      const messageText = typeof body.text === "string" ? body.text.trim() : "";
+      if (type !== "FROM_MEMBERS" || !messageText || messageText.length > 2000)
+        throw Error("Enter a member reply of up to 2000 characters");
+      const media = body.media ?? [];
+      if (
+        !Array.isArray(media) ||
+        media.length > 5 ||
+        media.some(
+          (m: any) =>
+            m?.mediaType !== "IMAGE" ||
+            typeof m.mediaName !== "string" ||
+            m.mediaName.length > 100 ||
+            typeof m.mediaUrl !== "string" ||
+            m.mediaUrl.length > 2000 ||
+            !/^https:\/\/([a-z0-9-]+\.)?ebayimg\.com\//i.test(m.mediaUrl),
+        )
+      )
+        throw Error("Attach up to five valid eBay images.");
       const result = await ebay("/commerce/message/v1/send_message", "POST", {
         conversationId: id,
         messageText,
+        ...(media.length
+          ? {
+              messageMedia: media.map((m: any) => ({
+                mediaName: m.mediaName,
+                mediaType: "IMAGE",
+                mediaUrl: m.mediaUrl,
+              })),
+            }
+          : {}),
       });
       return Response.json({ ...result, sent: true }, { headers });
     }

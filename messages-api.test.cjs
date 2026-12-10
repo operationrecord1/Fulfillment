@@ -21,12 +21,23 @@ function setup({ authorized = true, denied = false, status = "ACTIVE" } = {}) {
   const context = {
     username: "shop",
     store_id: "store",
-    scopes: ["https://api.ebay.com/oauth/api_scope/commerce.message"],
+    scopes: [
+      "https://api.ebay.com/oauth/api_scope/commerce.message",
+      "https://api.ebay.com/oauth/api_scope/sell.inventory",
+    ],
     access_expires_at: "2099-01-01",
     tokens: { access_token: "test-token" },
   };
   const fetch = async (url, opt = {}) => {
-    calls.push({ url, body: opt.body ? JSON.parse(opt.body) : null });
+    calls.push({
+      url,
+      body:
+        opt.body instanceof FormData
+          ? opt.body
+          : opt.body
+            ? JSON.parse(opt.body)
+            : null,
+    });
     if (url.endsWith("/auth/v1/user"))
       return Response.json({ id: "actor" }, { status: authorized ? 200 : 401 });
     if (url.endsWith("/rpc/listing_builder_worker"))
@@ -41,6 +52,11 @@ function setup({ authorized = true, denied = false, status = "ACTIVE" } = {}) {
         },
         storeLogo: "https://example.com/logo.png",
       });
+    if (url.includes("/create_image_from_file"))
+      return Response.json(
+        { imageUrl: "https://i.ebayimg.com/upload.png" },
+        { status: 201 },
+      );
     if (url.includes("/send_message"))
       return Response.json({ messageId: "sent-1" });
     if (url.includes("/conversation/a?"))
@@ -92,6 +108,10 @@ function setup({ authorized = true, denied = false, status = "ACTIVE" } = {}) {
     Date,
     Error,
     btoa,
+    atob,
+    FormData,
+    Blob,
+    Uint8Array,
   });
   return {
     calls,
@@ -184,4 +204,71 @@ test("invalid message IDs and offsets rejected", async () => {
       .status,
     400,
   );
+});
+
+test("valid image uploads to eBay as multipart and never sends a message", async () => {
+  const t = setup();
+  const r = await t.request({
+    action: "message_image",
+    id: "a",
+    name: "photo.png",
+    data: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB",
+  });
+  assert.equal(r.status, 200);
+  assert.equal((await r.json()).mediaUrl, "https://i.ebayimg.com/upload.png");
+  assert.ok(
+    t.calls
+      .find((c) => c.url.includes("create_image_from_file"))
+      .body.get("image") instanceof Blob,
+  );
+  assert.equal(t.calls.filter((c) => c.url.includes("send_message")).length, 0);
+});
+test("invalid image content and oversized input cannot reach upload", async () => {
+  const t = setup();
+  for (const data of [
+    "data:image/png;base64,SGVsbG8=",
+    "data:image/svg+xml;base64,PHN2Zz4=",
+    "x".repeat(7 * 1024 * 1024 + 1),
+  ]) {
+    assert.equal(
+      (await t.request({ action: "message_image", id: "a", data })).status,
+      400,
+    );
+  }
+  assert.ok(!t.calls.some((c) => c.url.includes("create_image_from_file")));
+});
+test("reply sends exact image fields and rejects foreign hosts or too many attachments", async () => {
+  const t = setup();
+  const media = {
+    mediaType: "IMAGE",
+    mediaName: "photo.png",
+    mediaUrl: "https://i.ebayimg.com/upload.png",
+  };
+  const r = await t.request({
+    action: "message_reply",
+    id: "a",
+    text: "Photo attached",
+    media: [media],
+  });
+  assert.equal(r.status, 200);
+  assert.deepEqual(
+    t.calls.find((c) => c.url.includes("send_message")).body.messageMedia,
+    [media],
+  );
+  for (const images of [
+    [{ ...media, mediaUrl: "https://i.ebayimg.com.evil.test/image" }],
+    Array(6).fill(media),
+  ])
+    assert.equal(
+      (
+        await t.request({
+          action: "message_reply",
+          id: "a",
+          text: "Photo",
+          media: images,
+        })
+      ).status,
+      400,
+    );
+  assert.equal(t.calls.filter((c) => c.url.includes("send_message")).length, 1);
 });

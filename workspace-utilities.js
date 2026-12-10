@@ -10,6 +10,9 @@
     ["Archive", null, "ARCHIVED"],
   ];
   const icons = {
+    image:
+      '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m4 17 5-5 4 4 3-3 4 4"/>',
+    close: '<path d="m6 6 12 12M18 6 6 18"/>',
     search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',
     back: '<path d="m14 6-6 6 6 6"/>',
     refresh:
@@ -46,7 +49,6 @@
     if (name) {
       el.append(icon(name));
       el.setAttribute("aria-label", label);
-      el.title = label;
     }
     return el;
   }
@@ -81,7 +83,6 @@
       platform ? "" : (name || "?").slice(0, 1).toUpperCase(),
       "message-avatar",
     );
-    el.title = name;
     if (!platform && !safeUrl(url, true)) {
       const palette = ["#e6c5f1", "#f6bfda", "#d8e8a5", "#bce5e8", "#f8d29b"];
       let hash = 0;
@@ -141,17 +142,64 @@
     if (mins < 60) return mins + "m";
     if (mins < 1440) return Math.floor(mins / 60) + "h";
     if (mins < 10080) return Math.floor(mins / 1440) + "d";
-    return date.toLocaleDateString(undefined, {
+    return date.toLocaleDateString("en-US", {
+      timeZone: "America/Los_Angeles",
       month: "short",
       day: "numeric",
     });
   }
+  function safeLink(value) {
+    try {
+      const u = new URL(value);
+      if (["https:", "http:", "mailto:"].includes(u.protocol)) return u.href;
+    } catch {}
+    return "";
+  }
   function link(label, url) {
     const a = make("a", label);
-    a.href = safeUrl(url);
+    a.href = safeLink(url);
     a.target = "_blank";
     a.rel = "noopener noreferrer";
     return a;
+  }
+  // Keep member anchors and bare URLs without accepting provider markup or scripts.
+  function memberBody(body) {
+    const out = make("p", "", "message-bubble");
+    function text(value) {
+      const parts = value.split(/(https?:\/\/[^\s<>]+)/g);
+      for (let part of parts) {
+        if (/^https?:\/\//.test(part)) {
+          const tail = part.match(/[.,!?;:)]+$/)?.[0] || "";
+          part = part.slice(0, part.length - tail.length);
+          const href = safeLink(part);
+          out.append(href ? link(part, href) : document.createTextNode(part));
+          if (tail) out.append(document.createTextNode(tail));
+        } else out.append(document.createTextNode(part));
+      }
+    }
+    if (!/<[a-z][\s\S]*>/i.test(body)) text(body);
+    else {
+      const doc = new DOMParser().parseFromString(body, "text/html");
+      doc
+        .querySelectorAll("script,style,template,iframe,object,embed")
+        .forEach((n) => n.remove());
+      function visit(n) {
+        if (n.nodeType === 3) {
+          text(n.textContent);
+          return;
+        }
+        if (n.tagName === "A" && safeLink(n.getAttribute("href"))) {
+          out.append(link(n.textContent, n.getAttribute("href")));
+          return;
+        }
+        if (n.tagName === "BR") out.append(document.createTextNode("\n"));
+        for (const c of n.childNodes) visit(c);
+        if (/^(P|DIV|LI|TR|H[1-6])$/.test(n.tagName))
+          out.append(document.createTextNode("\n"));
+      }
+      visit(doc.body);
+    }
+    return out;
   }
   // Render provider HTML in an isolated document: no scripts, forms, same-origin access or tracking pixels.
   function emailDocument(body) {
@@ -172,6 +220,7 @@
             "action",
             "formaction",
             "id",
+            "title",
           ].includes(a.name)
         )
           el.removeAttribute(a.name);
@@ -182,8 +231,29 @@
           el.removeAttribute("style");
       }
       if (el.tagName === "A") {
-        const href = safeUrl(el.getAttribute("href"));
+        const href = safeLink(el.getAttribute("href"));
         if (href) {
+          const styled = el.getAttribute("style") || "";
+          const parentStyle = el.parentElement?.getAttribute("style") || "";
+          if (
+            el.getAttribute("role") === "button" ||
+            /background(?:-color)?\s*:|border-radius|padding\s*:/i.test(
+              styled,
+            ) ||
+            /background(?:-color)?\s*:|border-radius/i.test(parentStyle) ||
+            /^(see|view) (details|order|refund|payout)$/i.test(
+              el.textContent.trim(),
+            )
+          ) {
+            el.classList.add("message-cta");
+            el.parentElement?.style.removeProperty("background-color");
+            el.parentElement?.style.removeProperty("background");
+            el.parentElement?.removeAttribute("bgcolor");
+          }
+          el.style.removeProperty("color");
+          el.querySelectorAll("*").forEach((child) =>
+            child.style.removeProperty("color"),
+          );
           el.href = href;
           el.target = "_blank";
           el.rel = "noopener noreferrer";
@@ -207,7 +277,7 @@
       }
     }
     return (
-      "<!doctype html><html><head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src https://*.ebayimg.com https://*.ebaystatic.com; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\"><meta name=\"referrer\" content=\"no-referrer\"><style>body{margin:0 auto;padding:0;max-width:600px;overflow-wrap:anywhere}table{max-width:100%!important}img{max-width:100%;height:auto}a{color:#146b55}p{line-height:1.6}</style></head><body>" +
+      "<!doctype html><html><head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src https://*.ebayimg.com https://*.ebaystatic.com; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\"><meta name=\"referrer\" content=\"no-referrer\"><style>body{margin:0 auto;padding:0;max-width:600px;overflow-wrap:anywhere}table{max-width:100%!important}img{max-width:100%;height:auto}a[href],a[href] *{color:#2678d9!important}a[href]:hover,a[href]:hover *{color:#174780!important}a.message-cta{display:inline-block!important;background:#2678d9!important;border:1px solid #2678d9!important;border-radius:6px!important;padding:11px 22px!important;font:600 14px/20px Arial,sans-serif!important;text-decoration:none!important;color:#fff!important}a.message-cta *,a.message-cta:hover *{color:#fff!important}a.message-cta:hover{background:#174780!important;border-color:#174780!important;color:#fff!important}p{line-height:1.6}</style></head><body>" +
       doc.body.innerHTML +
       "</body></html>"
     );
@@ -221,7 +291,7 @@
       }
       page.classList.add("messages-workspace");
       page.innerHTML =
-        '<div class="msg-page-heading"><h1>Messages</h1><button type="button" class="utility-refresh" aria-label="Refresh messages" title="Refresh messages"></button></div><div class="message-layout"><nav aria-label="Message folders"></nav><div class="message-center"><div class="message-search"><input type="search" placeholder="Search messages" aria-label="Search messages"></div><div class="message-tools"></div><div class="message-list"></div><div class="message-pagination"></div></div><article class="message-thread" aria-label="Conversation"></article></div><p role="status" class="message-status"></p>';
+        '<div class="msg-page-heading"><h1>Messages</h1><button type="button" class="utility-refresh" aria-label="Refresh messages"></button></div><div class="message-layout"><nav aria-label="Message folders"></nav><div class="message-center"><div class="message-search"><input type="search" placeholder="Search messages" aria-label="Search messages"></div><div class="message-tools"></div><div class="message-list"></div><div class="message-pagination"></div></div><article class="message-thread" aria-label="Conversation"></article></div><p role="status" class="message-status"></p>';
       const nav = page.querySelector("nav"),
         list = page.querySelector(".message-list"),
         thread = page.querySelector(".message-thread"),
@@ -244,17 +314,16 @@
         offset = 0,
         active = null,
         loading = false,
-        polling = false,
         sending = false,
         storeLogo = "",
         selected = new Set();
       const cache = new Map(),
         drafts = new Map(),
+        attachments = new Map(),
         uncertain = new Map();
       let renderedKey = null;
       let currentData = null,
         currentSignature = "",
-        refreshTimer,
         searchTimer,
         searching = false;
       const key = (x) => x.source + ":" + x.row.conversationId;
@@ -272,6 +341,34 @@
         }
         if (data?.error) throw Error(data.error);
         return data;
+      }
+      let lightbox = null;
+      function showImage(url, name, trigger) {
+        lightbox?.close();
+        const dialog = make("dialog", "", "message-lightbox");
+        dialog.setAttribute("aria-label", name);
+        const close = button("Close image", () => dialog.close(), "close");
+        close.className = "message-lightbox-close";
+        const img = image(url, name, "message-lightbox-image");
+        img.loading = "eager";
+        dialog.append(close, img);
+        dialog.onclick = (event) => {
+          if (event.target === dialog) dialog.close();
+        };
+        dialog.onclose = () => {
+          dialog.remove();
+          if (lightbox === dialog) lightbox = null;
+          if (trigger?.isConnected) trigger.focus();
+        };
+        document.body.append(dialog);
+        lightbox = dialog;
+        dialog.showModal();
+        close.focus();
+      }
+      function clearAttachments(id) {
+        for (const a of attachments.get(id) || [])
+          URL.revokeObjectURL(a.preview);
+        attachments.delete(id);
       }
       function skeleton(target, mode) {
         target.setAttribute("aria-busy", "true");
@@ -392,24 +489,44 @@
           status.textContent =
             "Some messages could not be updated. Select them and try again.";
       }
+      const rowDate = (row) =>
+        Date.parse(row.latestMessage?.createdDate || row.createdDate) || 0;
+      function pageBoundary(p) {
+        return p.data.next ? p.boundary : -Infinity;
+      }
+      function listBoundary() {
+        return folder[1] || pages.length < 2
+          ? -Infinity
+          : Math.max(...pages.map(pageBoundary));
+      }
       function filtered() {
         const q = search.value.trim().toLocaleLowerCase();
-        return rows.filter(
-          (x) =>
-            !q ||
-            [
-              party(x.row, x.seller, x.source),
-              title(x.row),
-              bodyText(x.row.latestMessage?.messageBody || ""),
-              ...(x.row.context?.orders || []).map((o) => o.id),
-            ]
-              .join(" ")
-              .toLocaleLowerCase()
-              .includes(q),
-        );
+        return rows
+          .filter((x) => rowDate(x.row) >= listBoundary())
+          .filter(
+            (x) =>
+              !q ||
+              [
+                party(x.row, x.seller, x.source),
+                title(x.row),
+                bodyText(x.row.latestMessage?.messageBody || ""),
+                ...(x.row.context?.orders || []).map((o) => o.id),
+              ]
+                .join(" ")
+                .toLocaleLowerCase()
+                .includes(q),
+          );
       }
       function renderList() {
         const scroll = list.scrollTop;
+        const listTop = list.getBoundingClientRect().top;
+        const oldAnchor = [...list.children].find(
+          (el) => el.getBoundingClientRect().bottom > listTop,
+        );
+        const anchorKey = oldAnchor?.dataset.key;
+        const anchorOffset = oldAnchor
+          ? oldAnchor.getBoundingClientRect().top - listTop
+          : 0;
         list.removeAttribute("aria-busy");
         list.replaceChildren();
         for (const x of filtered()) {
@@ -417,6 +534,7 @@
             m = row.latestMessage || {},
             who = party(row, seller, source),
             item = make("div", "", "message-row");
+          item.dataset.key = key(x);
           const check = make("input");
           check.type = "checkbox";
           check.checked = selected.has(key(x));
@@ -446,9 +564,6 @@
           const copy = make("span", "", "message-entry-copy"),
             head = make("span", "", "message-entry-head");
           const time = make("time", relative(m.createdDate || row.createdDate));
-          time.title = new Date(
-            m.createdDate || row.createdDate,
-          ).toLocaleString();
           head.append(make("strong", who), time);
           copy.append(head, make("span", title(row), "message-subject"));
           if (m.messageBody && source !== "FROM_EBAY") {
@@ -489,7 +604,12 @@
           if (!rows.length && !search.value) thread.replaceChildren();
           else if (!thread.querySelector(".message-empty")) emptyThread();
         }
-        list.scrollTop = scroll;
+        const anchor = [...list.children].find(
+          (el) => el.dataset.key === anchorKey,
+        );
+        list.scrollTop = anchor
+          ? scroll + anchor.getBoundingClientRect().top - listTop - anchorOffset
+          : scroll;
         renderTools();
         pagination.replaceChildren();
         if (pages.some((p) => p.data.next)) {
@@ -503,7 +623,6 @@
       async function load(nextOffset = 0, quiet = false, append = false) {
         if (disposed) return;
         const version = ++generation;
-        if (!quiet) offset = nextOffset;
         loading = true;
         refresh.disabled = true;
         status.textContent = "";
@@ -525,21 +644,51 @@
             b.setAttribute("aria-pressed", String(folders[i] === folder)),
           );
         try {
-          const types = folder[1] ? [folder[1]] : ["FROM_MEMBERS", "FROM_EBAY"];
+          const types = (
+            folder[1] ? [folder[1]] : ["FROM_MEMBERS", "FROM_EBAY"]
+          ).filter(
+            (source) =>
+              !append ||
+              (pages.find((p) => p.source === source)?.data.next &&
+                (folder[1] ||
+                  pageBoundary(pages.find((p) => p.source === source)) ===
+                    listBoundary())),
+          );
           const result = await Promise.all(
             types.map(async (source) => ({
               source,
               data: await request("message_list", {
                 type: source,
                 status: folder[2],
-                offset: nextOffset,
+                offset: append
+                  ? Number(
+                      pages.find((p) => p.source === source)?.data.offset || 0,
+                    ) + 25
+                  : nextOffset,
                 sent: folder[0] === "Sent",
               }),
             })),
           );
           if (disposed || version !== generation) return;
+          for (const p of result) {
+            p.data.offset = append
+              ? Number(
+                  pages.find((old) => old.source === p.source)?.data.offset ||
+                    0,
+                ) + 25
+              : nextOffset;
+            p.boundary = p.data.conversations?.length
+              ? Math.min(...p.data.conversations.map(rowDate))
+              : (pages.find((old) => old.source === p.source)?.boundary ??
+                Infinity);
+          }
           const latestPages = result;
-          if (!quiet || !pages.length) pages = result;
+          if (append)
+            pages = pages.map(
+              (p) => result.find((n) => n.source === p.source) || p,
+            );
+          else if (!quiet || !pages.length) pages = result;
+          if (!quiet) offset = nextOffset;
           storeLogo =
             latestPages.find((p) => p.data.storeLogo)?.data.storeLogo ||
             storeLogo;
@@ -578,11 +727,16 @@
           }
           loading = false;
           renderList();
-          refresh.title = "Last checked " + new Date().toLocaleTimeString();
+
           return true;
         } catch (error) {
           if (disposed || version !== generation) return;
-          if (!quiet) showError(list, error, () => load(offset));
+          if (append) {
+            status.textContent = error.message;
+            pagination.replaceChildren(
+              button("Try loading more", () => load(offset + 25, false, true)),
+            );
+          } else if (!quiet) showError(list, error, () => load(nextOffset));
           else
             status.textContent =
               "Messages could not refresh. Your current conversation is still available.";
@@ -590,6 +744,8 @@
           if (version === generation) {
             loading = false;
             refresh.disabled = false;
+            if (!status.textContent && !searching)
+              requestAnimationFrame(fillList);
           }
         }
       }
@@ -699,7 +855,8 @@
           );
         for (const m of messages) {
           const date = new Date(m.createdDate),
-            label = date.toLocaleDateString(undefined, {
+            label = date.toLocaleDateString("en-US", {
+              timeZone: "America/Los_Angeles",
               month: "short",
               day: "numeric",
               year: "numeric",
@@ -738,9 +895,8 @@
             frame.srcdoc = emailDocument(m.messageBody);
             content.append(frame);
           } else {
-            content.append(
-              make("p", bodyText(m.messageBody || ""), "message-bubble"),
-            );
+            if (bodyText(m.messageBody || "").trim())
+              content.append(memberBody(m.messageBody));
           }
           for (const media of m.messageMedia || []) {
             const url = safeUrl(media.mediaUrl);
@@ -755,18 +911,23 @@
                   "message-attachment-image",
                 ),
               );
+            if (media.mediaType === "IMAGE")
+              a.onclick = (event) => {
+                event.preventDefault();
+                showImage(url, media.mediaName || "Message attachment", a);
+              };
             content.append(a);
           }
           const time = make(
             "time",
-            date.toLocaleTimeString(undefined, {
+            date.toLocaleTimeString("en-US", {
+              timeZone: "America/Los_Angeles",
               hour: "numeric",
               minute: "2-digit",
             }),
             "message-time",
           );
           time.dateTime = m.createdDate;
-          time.title = date.toLocaleString();
           if (x.source !== "FROM_EBAY") content.append(time);
           item.append(content);
           timeline.append(item);
@@ -795,6 +956,10 @@
             !input.value.trim() || sending || uncertain.has(key(x));
           feedback.setAttribute("role", "status");
           input.oninput = () => {
+            if (
+              feedback.textContent === "Add a message to send with your images."
+            )
+              feedback.textContent = "";
             drafts.set(key(x), input.value);
             send.disabled =
               !input.value.trim() || sending || uncertain.has(key(x));
@@ -805,7 +970,83 @@
               form.requestSubmit();
             }
           };
-          form.append(input, send, feedback);
+          const picker = make("input");
+          picker.type = "file";
+          picker.accept = "image/jpeg,image/png,image/gif,image/webp";
+          picker.multiple = true;
+          picker.hidden = true;
+          picker.setAttribute("aria-label", "Choose images");
+          const attach = button("Attach images", () => picker.click(), "image");
+          attach.className = "message-attach-button";
+          attach.disabled = sending || uncertain.has(key(x));
+          const previews = make("div", "", "message-attachment-previews");
+          function renderPreviews() {
+            previews.replaceChildren();
+            for (const attachment of attachments.get(key(x)) || []) {
+              const tile = make("div", "", "message-attachment-preview");
+              const thumbnail = make("img");
+              thumbnail.src = attachment.preview;
+              thumbnail.alt = attachment.file.name;
+              const remove = button(
+                "Remove " + attachment.file.name,
+                () => {
+                  if (sending || uncertain.has(key(x))) return;
+                  attachments.set(
+                    key(x),
+                    (attachments.get(key(x)) || []).filter(
+                      (a) => a !== attachment,
+                    ),
+                  );
+                  URL.revokeObjectURL(attachment.preview);
+                  renderPreviews();
+                },
+                "close",
+              );
+              remove.disabled = sending || uncertain.has(key(x));
+              tile.append(thumbnail, remove);
+              previews.append(tile);
+            }
+            previews.hidden = !previews.childElementCount;
+          }
+          picker.onchange = () => {
+            const chosen = [...picker.files];
+            picker.value = "";
+            const current = attachments.get(key(x)) || [];
+            if (current.length + chosen.length > 5) {
+              feedback.textContent = "Attach up to 5 images per message.";
+              return;
+            }
+            if (
+              chosen.some(
+                (f) =>
+                  ![
+                    "image/jpeg",
+                    "image/png",
+                    "image/gif",
+                    "image/webp",
+                  ].includes(f.type) ||
+                  !f.size ||
+                  f.size > 5 * 1024 * 1024,
+              )
+            ) {
+              feedback.textContent =
+                "Choose JPG, PNG, GIF or WebP images, up to 5 MB each.";
+              return;
+            }
+            attachments.set(key(x), [
+              ...current,
+              ...chosen.map((file) => ({
+                file,
+                preview: URL.createObjectURL(file),
+              })),
+            ]);
+            feedback.textContent = input.value.trim()
+              ? ""
+              : "Add a message to send with your images.";
+            renderPreviews();
+          };
+          renderPreviews();
+          form.append(previews, attach, picker, input, send, feedback);
           thread.append(form);
           const pending = uncertain.get(key(x));
           if (pending) {
@@ -834,23 +1075,49 @@
             send.disabled = true;
             input.readOnly = true;
             form.setAttribute("aria-busy", "true");
+            attach.disabled = true;
+            let attempted = false;
+            const messageMedia = [];
             try {
+              for (const attachment of attachments.get(key(x)) || []) {
+                if (!attachment.media) {
+                  const dataUrl = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result);
+                    reader.onerror = () =>
+                      reject(Error("Could not read image."));
+                    reader.readAsDataURL(attachment.file);
+                  });
+                  attachment.media = await request("message_image", {
+                    id: x.row.conversationId,
+                    type: x.source,
+                    name: attachment.file.name,
+                    data: dataUrl,
+                  });
+                }
+                messageMedia.push(attachment.media);
+              }
+              attempted = true;
               const result = await request("message_reply", {
                 id: x.row.conversationId,
                 type: x.source,
                 text,
+                ...(messageMedia.length ? { media: messageMedia } : {}),
               });
               if (!result?.sent)
                 throw Error("eBay did not confirm acceptance.");
               drafts.delete(key(x));
+              clearAttachments(key(x));
               input.value = "";
               if (disposed || version !== threadVersion) return;
               const sent = {
                 messageId: result.messageId || "accepted-" + started,
                 senderUsername: x.seller,
                 recipientUsername: party(x.row, x.seller, x.source),
-                messageBody: text,
-                createdDate: new Date(started).toISOString(),
+                messageBody: result.messageBody || text,
+                messageMedia: result.messageMedia || messageMedia,
+                createdDate:
+                  result.createdDate || new Date(started).toISOString(),
                 acceptedLocally: true,
               };
               currentData = {
@@ -864,10 +1131,14 @@
               renderList();
               await open(x, true);
             } catch (error) {
-              uncertain.set(key(x), { text, started });
+              if (attempted)
+                uncertain.set(key(x), { text, started, media: messageMedia });
               if (!disposed && active && key(active) === key(x)) {
                 sending = false;
                 renderThread(x, currentData || { messages: [] }, true);
+                if (!attempted)
+                  thread.querySelector(".message-send-feedback").textContent =
+                    "Image upload failed. Nothing was sent. " + error.message;
               }
             } finally {
               sending = false;
@@ -876,6 +1147,25 @@
             }
           };
         }
+        let followImages = !keepScroll || nearBottom;
+        for (const event of ["wheel", "touchstart", "pointerdown"])
+          timeline.addEventListener(
+            event,
+            () => {
+              followImages = false;
+            },
+            { passive: true },
+          );
+        timeline.querySelectorAll("img").forEach((img) =>
+          img.addEventListener(
+            "load",
+            () => {
+              if (followImages && timeline.isConnected)
+                timeline.scrollTop = timeline.scrollHeight;
+            },
+            { once: true },
+          ),
+        );
         if (keepScroll && !nearBottom) timeline.scrollTop = oldScroll;
         else timeline.scrollTop = timeline.scrollHeight;
       }
@@ -890,8 +1180,10 @@
         if (!quiet) {
           currentSignature = "";
           currentData = cache.get(key(x)) || null;
-          if (currentData) renderThread(x, currentData);
-          else {
+          if (currentData) {
+            renderThread(x, currentData);
+            return;
+          } else {
             renderedKey = null;
             thread.replaceChildren(headerFor(x));
             const card = contextCard(x);
@@ -923,10 +1215,13 @@
               (m) =>
                 m.senderUsername === x.seller &&
                 m.messageBody?.trim() === pending.text &&
+                (m.messageMedia || []).length ===
+                  (pending.media || []).length &&
                 Date.parse(m.createdDate) >= pending.started - 5000,
             )
           ) {
             uncertain.delete(key(x));
+            clearAttachments(key(x));
             drafts.delete(key(x));
             const input = thread.querySelector("textarea");
             if (input) input.value = "";
@@ -939,6 +1234,8 @@
                 (n) =>
                   n.senderUsername === x.seller &&
                   n.messageBody === m.messageBody &&
+                  (n.messageMedia || []).length ===
+                    (m.messageMedia || []).length &&
                   Math.abs(
                     Date.parse(n.createdDate) - Date.parse(m.createdDate),
                   ) < 120000,
@@ -1011,14 +1308,17 @@
             load();
           }),
         );
-      list.onscroll = () => {
+      function fillList() {
         if (
+          !disposed &&
           !loading &&
+          list.clientHeight > 0 &&
           pages.some((p) => p.data.next) &&
-          list.scrollHeight - list.scrollTop - list.clientHeight < 100
+          list.scrollHeight - list.scrollTop - list.clientHeight < 500
         )
           load(offset + 25, false, true);
-      };
+      }
+      list.onscroll = fillList;
       search.oninput = () => {
         selected.clear();
         renderList();
@@ -1048,43 +1348,19 @@
       };
       refresh.onclick = async () => {
         if (sending || loading) return;
-        await load(offset, true);
+        cache.clear();
+        await load(0, true);
         if (active) await open(active, true);
       };
       emptyThread();
       load();
-      let tick = 0;
-      async function poll() {
-        if (
-          disposed ||
-          polling ||
-          loading ||
-          sending ||
-          searching ||
-          document.hidden
-        )
-          return;
-        polling = true;
-        try {
-          tick++;
-          if (active) await open(active, true);
-          if (tick % 4 === 0) await load(0, true);
-        } finally {
-          polling = false;
-        }
-      }
-      refreshTimer = setInterval(poll, 15000);
-      const visible = () => {
-        if (!document.hidden) poll();
-      };
-      document.addEventListener("visibilitychange", visible);
       return () => {
         disposed = true;
         ++generation;
         ++threadVersion;
-        clearInterval(refreshTimer);
         clearTimeout(searchTimer);
-        document.removeEventListener("visibilitychange", visible);
+        lightbox?.close();
+        for (const id of attachments.keys()) clearAttachments(id);
         cache.clear();
         drafts.clear();
       };
