@@ -58,3 +58,15 @@ test('a sole context-consistent candidate can resolve after contradiction filter
  assert.equal(rankCategoryCandidates('VR Face Cushion',[c('1','Corner & Edge Cushions')],[0.8]).length,0);
  assert.equal(rankCategoryCandidates('Rodent Repellent Spray',[c('1','Bear Repellent Sprays')],[0.8]).length,0);
 });
+
+import {resolveCategoryFallback} from './listing-category-fallback.mjs';
+test('ambiguous titles preserve eBay suggestions instead of inventing a specific intent',async()=>{
+ const r=await resolveCategoryFallback('Case',[c('1','Cases, Covers & Skins')],()=>{throw Error('Should not infer extra context');});assert.equal(r.review,true);assert.equal(r.method,'ebay');assert.equal(r.choices[0].id,'1');
+});
+test('air fryer liners cannot select garden liners or a complete fryer',()=>{
+ assert.ok(categoryConflict('Silicone Air Fryer Basket Liners','Home & Garden / Yard, Garden / Basket & Pot Liners'));
+ assert.ok(categoryConflict('Air Fryer Liner','Home / Deep Fryers'));
+ assert.equal(categoryConflict('Air Fryer Liners','Home / Kitchen / Baking Cups & Liners'),'');
+});
+
+import {categoryConflict} from './supabase/functions/listing-builder/category.mjs';

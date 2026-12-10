@@ -1,6 +1,6 @@
-import {resolveCategoryFallback} from './listing-category-fallback.mjs?v=category-local3';
-import {latestCategoryRequest,retryCategoryRead} from './listing-category.mjs?v=category-local3';
-import {categoryInput,categoryReview,categoryConfirmationKey} from './supabase/functions/listing-builder/category.mjs?v=category-local3';
+import {resolveCategoryFallback} from './listing-category-fallback.mjs?v=category-local4';
+import {latestCategoryRequest,retryCategoryRead} from './listing-category.mjs?v=category-local4';
+import {categoryInput,categoryReview,categoryConfirmationKey} from './supabase/functions/listing-builder/category.mjs?v=category-local4';
 import {mountDescriptionEditor,cleanDescription} from './listing-description-editor.mjs?v=variation-import1';
 import {installImageTooltips} from './listing-image-tooltips.mjs?v=variation-import1';
 import {mountAspectPicker,readAspect,writeAspect,checkAspectValue} from './listing-specifics.mjs?v=variation-import1';
@@ -70,7 +70,7 @@ function clearCategory(){
 async function resolveAutomaticCategory(force=false){
  const input=categoryInput(field('title').value,amazonImport?.title),query=input.query;if(state==='published')return;
  if(input.problem){clearCategory();categoryStatus(input.problem,true);return;}
- if(!force&&query===categoryTitle&&field('category').value&&!categoryReview(query,categoryName).blocking){categoryStatus('Recommended by eBay · Selected automatically.');return;}
+ if(!force&&query===categoryTitle&&field('category').value&&!categoryReview(query,categoryName).blocking){categoryStatus('eBay category · Selected automatically.');return;}
  categoryStatus('Finding the best eBay category…');
  const pending=(async()=>{try{
   const result=await categoryRequests.resolve(query,
@@ -86,7 +86,7 @@ async function resolveAutomaticCategory(force=false){
   select.replaceChildren();option(select,chosen.id,chosen.path);select.value=chosen.id;categoryName=chosen.path;categoryMode='automatic';
   if(loadedCategory!==chosen.id)omittedAspects=[];
   await loadMetadata(previous,result.metadata);categoryTitle=query;$('#category-path').textContent=chosen.path;
-  categoryStatus(result.method==='browser-model'?'Matched to an eBay category · Selected automatically.':'Recommended by eBay · Selected automatically.');markDirty();
+  categoryStatus(result.method==='browser-model'?'Matched to an eBay category · Selected automatically.':'eBay category · Selected automatically.');markDirty();
  }catch(e){if(query===categoryQuery()){clearCategory();categoryStatus('Category could not be loaded: '+e.message+' You can save this draft and retry.',true);}}})();
  categoryPending=pending;try{await pending;}finally{if(categoryPending===pending)categoryPending=null;}
 }
@@ -355,7 +355,7 @@ function createDraftCard(d,store){
    item.frame=document.createElement('iframe');
    item.frame.className='draft-inline-editor';
    item.frame.title='Edit draft: '+label;
-   item.frame.src=editorUrl+'&embedded=1&accordion=1&v=category-local3';
+   item.frame.src=editorUrl+'&embedded=1&accordion=1&v=category-local4';
    find('.draft-preview').after(item.frame);
   }
   if(!action)return;
@@ -427,7 +427,7 @@ async function init(){
  if(draftView){$('#page-title').textContent='Drafts';$('#intro').textContent='Pick up where you left off.';$('#editor-layout').hidden=true;$('#draft-list').hidden=false;$('#new-listing').hidden=false;if(embedded)$('#new-listing').href='create-listing.html?embedded=1&store='+encodeURIComponent(storeId||'');await showDrafts();$('#seller').textContent='Fulfilment workspace';message('Cloud drafts loaded.');return;}
  const boot=await api('bootstrap');storeId=boot.store_id;$('#seller').textContent=boot.seller;$('#import-store').textContent='eBay store: '+boot.seller;
  for(const [name,key] of [['shipping','fulfillmentPolicyId'],['returns','returnPolicyId'],['payment','paymentPolicyId'],['location','merchantLocationKey']]){const select=field(name);select.replaceChildren();option(select,'','Choose…');for(const p of boot[name==='location'?'locations':name]||[])option(select,p[key],p.name||p[key]);}
- if(params.get('id')){$('#editor-layout').hidden=false;const saved=await api('get',{id});revision=saved.revision;state=saved.state;const d=saved.data;categoryTitle=d.categoryTitle||d.title||'';categoryMode=d.categoryMode||'manual';categoryConfirmation=d.categoryConfirmation||'';amazonImport=d.amazonImport||null;omittedAspects=d.omittedAspects||[];if(amazonImport)$('#amazon-origin').textContent='Supplier title: '+amazonImport.title+' · Amazon '+amazonImport.asin;categoryName=d.categoryName||d.category||'';if(d.campaign)option(field('campaign'),d.campaign,'Saved campaign '+d.campaign);if(d.category)option(field('category'),d.category,categoryName);for(const e of form.querySelectorAll('[name]'))if(Object.hasOwn(d,e.name)){if(e.type==='checkbox')e.checked=!!d[e.name];else e.value=d[e.name];}descriptionEditor.set(d.description||'');for(const [url,original] of Object.entries(d.watermarkOriginals||{}))watermarkOriginals.set(url,original);images=d.images||[];mainPhotoIndex=0;if(Array.isArray(d.imageDisplayOrder)&&d.imageDisplayOrder.length===images.length&&JSON.stringify([...d.imageDisplayOrder].sort())===JSON.stringify([...images].sort())){images=[...d.imageDisplayOrder];mainPhotoIndex=Number.isInteger(d.mainPhotoIndex)&&d.mainPhotoIndex>=0&&d.mainPhotoIndex<images.length?d.mainPhotoIndex:0;}variants=d.variants||[];renderImages();renderSourceVariant();if(d.category){await loadMetadata(d);$('#category-path').textContent=categoryName;categoryStatus(categoryMode==='automatic'?'Recommended by eBay · '+categoryName.split(' / ').at(-1)+' · Selected automatically.':'Saved category. Editing the title will update the recommendation.');}else renderVariants();$('#draft-state').textContent='Saved · '+new Date(saved.updated_at).toLocaleString();if(state==='published')for(const e of form.elements)e.disabled=true;}
+ if(params.get('id')){$('#editor-layout').hidden=false;const saved=await api('get',{id});revision=saved.revision;state=saved.state;const d=saved.data;categoryTitle=d.categoryTitle||d.title||'';categoryMode=d.categoryMode||'manual';categoryConfirmation=d.categoryConfirmation||'';amazonImport=d.amazonImport||null;omittedAspects=d.omittedAspects||[];if(amazonImport)$('#amazon-origin').textContent='Supplier title: '+amazonImport.title+' · Amazon '+amazonImport.asin;categoryName=d.categoryName||d.category||'';if(d.campaign)option(field('campaign'),d.campaign,'Saved campaign '+d.campaign);if(d.category)option(field('category'),d.category,categoryName);for(const e of form.querySelectorAll('[name]'))if(Object.hasOwn(d,e.name)){if(e.type==='checkbox')e.checked=!!d[e.name];else e.value=d[e.name];}descriptionEditor.set(d.description||'');for(const [url,original] of Object.entries(d.watermarkOriginals||{}))watermarkOriginals.set(url,original);images=d.images||[];mainPhotoIndex=0;if(Array.isArray(d.imageDisplayOrder)&&d.imageDisplayOrder.length===images.length&&JSON.stringify([...d.imageDisplayOrder].sort())===JSON.stringify([...images].sort())){images=[...d.imageDisplayOrder];mainPhotoIndex=Number.isInteger(d.mainPhotoIndex)&&d.mainPhotoIndex>=0&&d.mainPhotoIndex<images.length?d.mainPhotoIndex:0;}variants=d.variants||[];renderImages();renderSourceVariant();if(d.category){await loadMetadata(d);$('#category-path').textContent=categoryName;categoryStatus(categoryMode==='automatic'?'eBay category · '+categoryName.split(' / ').at(-1)+' · Selected automatically.':'Saved category. Editing the title will update the recommendation.');}else renderVariants();$('#draft-state').textContent='Saved · '+new Date(saved.updated_at).toLocaleString();if(state==='published')for(const e of form.elements)e.disabled=true;}
  if(!field('location').value&&field('location').options.length===2)field('location').selectedIndex=1;if(field('usePolicyDefaults').checked)applyPolicyDefaults();
  updateTitleCount();$('#category-query').value=field('title').value.slice(0,80);dirty=false;notifyDraftParent();if(!params.get('id'))$('#single-product').showModal();message(boot.warnings?.length?boot.warnings.join('\n'):'Connected to eBay. Your category is selected automatically from your title.',!!boot.warnings?.length);const currentInput=categoryInput(field('title').value,amazonImport?.title),currentReview=categoryReview(currentInput.query,categoryName);if(params.get('id')&&(currentInput.problem||currentReview.blocking)){clearCategory();categoryStatus(currentInput.problem||currentReview.message,true);}else if((!field('category').value||categoryMode==='automatic'&&categoryTitle!==categoryQuery())&&categoryQuery().length>=3)await resolveAutomaticCategory();
 }
