@@ -70,3 +70,12 @@ test('air fryer liners cannot select garden liners or a complete fryer',()=>{
 });
 
 import {categoryConflict} from './supabase/functions/listing-builder/category.mjs';
+
+test('a compatible focused eBay retry is not overwritten by the model',async()=>{
+ let n=0;const r=await latestCategoryRequest().resolve('Chicken Water Heater Base, Heated Poultry Waterer Base',async()=>++n===1?suggestion(c('bad','Pet Supplies / Fish & Aquariums / Heaters & Chillers')):suggestion(c('good','Backyard Poultry Supplies')),async()=>({}),()=>{throw Error('Model must not overwrite a recovered retry');});assert.equal(r.choices[0].id,'good');
+});
+test('known source-specific instruments do not fall into superficial categories',()=>{
+ assert.ok(categoryConflict('Sterile Skin Staple Remover Kit','Health / Skin Antiseptics & Sterile Solutions'));
+ assert.ok(categoryConflict('Wheel Lock Removal Kit','Tools / Grinding Wheels & Cut-Off Wheels'));
+ assert.ok(categoryConflict('Chicken Water Heater Base','Home / Water Heaters / Standard Water Heaters'));
+});

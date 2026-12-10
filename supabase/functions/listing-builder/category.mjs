@@ -34,16 +34,16 @@ export function categoryValidationError(d){
 export function categoryConflict(query,path){
  const q=String(query||''),p=String(path||'');
  if(/\b(VR|Quest)\b.*\b(cushion|interface|face pad)\b/i.test(q)&&!(/Virtual Reality|\bVR\b/i.test(p)))return 'This VR accessory needs a Virtual Reality category, not a different kind of cushion.';
- if(/\bair fryer\b/i.test(q)&&/Yard, Garden|Plant Care|Pet Supplies/i.test(p))return 'An air fryer product needs a cooking category, not a garden or pet category.';
+ if(/\bair fryer\b/i.test(q)&&/Yard, Garden|Plant Care|Pet Supplies|Home Organization/i.test(p))return 'An air fryer product needs a cooking category, not a garden or pet category.';
  if(/\bair fryer\b.*\b(liner|basket|accessor)/i.test(q)&&/\/\s*(Air Fryers|Fryers|Deep Fryers)$/i.test(p))return 'This is an air fryer accessory, not a complete appliance.';
  const rules=[
   [/\b(rodent|mouse|mice)\b.*\b(spray|repellent)\b/i,/Ultrasonic|Insect Repellent Sprays|Mechanical Repellents|Bear Repellent/i,'rodent spray'],
   [/\bpH\b.*\b(strips|test)\b/i,/Ornaments|Statues|Drug Testing|Glucose|Diabetes/i,'pH testing'],
-  [/\b(chicken|poultry)\b.*\b(water|heater|waterer)\b/i,/Fish & Aquariums/i,'poultry equipment'],
+  [/\b(chicken|poultry)\b.*\b(water|heater|waterer)\b/i,/Fish & Aquariums|Water Heaters/i,'poultry equipment'],
   [/\bfurnace ignit(?:er|or)\b/i,/(?:^|\/)\s*Central Furnaces$/i,'a furnace replacement part'],
   [/\b(VR|Quest)\b.*\b(cushion|interface|face pad)\b/i,/VR Headsets$/i,'a VR accessory'],
-  [/\b(skin|surgical)\b.*\bstaple\b.*\b(remover|removal)\b/i,/Dental Instruments$/i,'skin staple removal'],
-  [/\b(wheel lock|lug nut)\b.*\b(removal|extractor)\b/i,/Drill Bits$/i,'wheel removal tools']
+  [/\b(skin|surgical)\b.*\bstaple\b.*\b(remover|removal)\b/i,/Dental Instruments$|Antiseptics|Office Supplies/i,'skin staple removal'],
+  [/\b(wheel lock|lug nut)\b.*\b(removal|extractor)\b/i,/Drill Bits$|Grinding Wheels|Cut-Off Wheels/i,'wheel removal tools']
  ];
  for(const [titlePattern,pathPattern,type] of rules)if(titlePattern.test(q)&&pathPattern.test(p))return 'eBay returned a category that conflicts with '+type+'. Add more product detail and retry. A matching category is required before publishing.';
  return '';
