@@ -30,11 +30,11 @@ test('close scores and ambiguous titles ask for selection, not false certainty',
  assert.equal(canAutoSelectFallback('Furnace igniter',[{...c('1','Igniters'),similarity:0.7},{...c('2','Parts'),similarity:0.3}]),true);
 });
 test('automatic fallback obtains metadata only for its final chosen eBay ID',async()=>{
- const seen=[];const r=await latestCategoryRequest().resolve('Furnace igniter',async()=>suggestion(c('1','Central Furnaces')),async id=>{seen.push(id);return {};},async()=>({choices:[c('2','Igniters')],review:false,method:'browser-model'}));
+ const seen=[];const r=await latestCategoryRequest().resolve('Furnace igniter',async()=>({categorySuggestions:[]}),async id=>{seen.push(id);return {};},async()=>({choices:[c('2','Igniters')],review:false,method:'browser-model'}));
  assert.deepEqual(seen,['2']);assert.equal(r.method,'browser-model');
 });
 test('review candidates never automatically load metadata or select a category',async()=>{
- const r=await latestCategoryRequest().resolve('Case',async()=>suggestion(c('1','Phone Cases')),()=>{throw Error('Must not load');},async()=>({choices:[c('1','Phone Cases')],review:true,method:'browser-model'}));
+ const r=await latestCategoryRequest().resolve('Case',async()=>({categorySuggestions:[]}),()=>{throw Error('Must not load');},async()=>({choices:[c('1','Phone Cases')],review:true,method:'browser-model'}));
  assert.equal(r.review,true);assert.equal(r.metadata,null);
 });
 test('a late model result cannot overwrite a new title',async()=>{
@@ -71,9 +71,6 @@ test('air fryer liners cannot select garden liners or a complete fryer',()=>{
 
 import {categoryConflict} from './supabase/functions/listing-builder/category.mjs';
 
-test('a compatible focused eBay retry is not overwritten by the model',async()=>{
- let n=0;const r=await latestCategoryRequest().resolve('Chicken Water Heater Base, Heated Poultry Waterer Base',async()=>++n===1?suggestion(c('bad','Pet Supplies / Fish & Aquariums / Heaters & Chillers')):suggestion(c('good','Backyard Poultry Supplies')),async()=>({}),()=>{throw Error('Model must not overwrite a recovered retry');});assert.equal(r.choices[0].id,'good');
-});
 test('known source-specific instruments do not fall into superficial categories',()=>{
  assert.ok(categoryConflict('Sterile Skin Staple Remover Kit','Health / Skin Antiseptics & Sterile Solutions'));
  assert.ok(categoryConflict('Wheel Lock Removal Kit','Tools / Grinding Wheels & Cut-Off Wheels'));

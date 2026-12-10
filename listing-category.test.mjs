@@ -94,19 +94,25 @@ test('observed product-purpose contradictions block even confirmed categories',(
   assert.ok(categoryConflict(title,path),title);assert.ok(categoryValidationError(d),title);
  }
 });
-test('focused retry uses real eBay response and only loads final metadata',async()=>{
- const queries=[],metadata=[];
- const r=await latestCategoryRequest().resolve('110V Chicken Water Heater Base, Heated Poultry Waterer Base, 38W',async q=>{queries.push(q);return queries.length===1?response('wrong'):response('right');},async id=>{metadata.push(id);return {};});
- // Generic responses have no detected conflict and retain eBay ordering.
- assert.equal(queries.length,1);assert.equal(r.choices[0].id,'wrong');
- const actual=await latestCategoryRequest().resolve('Chicken Water Heater Base, Heated Poultry Waterer Base',async q=>{
-  queries.push(q);return {categorySuggestions:[suggestion(q==='Heated Poultry Waterer Base'?'177801':'177799',q==='Heated Poultry Waterer Base'?'Backyard Poultry Supplies':'Pet Supplies / Fish & Aquariums / Heaters & Chillers')]};
- },async id=>{metadata.push(id);return {};});
- assert.equal(actual.choices[0].id,'177801');assert.equal(metadata.at(-1),'177801');assert.ok(!metadata.includes('177799'));
+test('nonempty eBay results cannot be rewritten or rejected by local heuristics',async()=>{
+ for(const title of ['Chicken Water Heater Base, Heated Poultry Waterer Base','VR Face Cushion for Meta Quest 2']){
+  let calls=0;const r=await latestCategoryRequest().resolve(title,async()=>{calls++;return response('183068');},async id=>({id}),()=>{throw Error('Fallback must not run');});
+  assert.equal(calls,1);assert.equal(r.choices[0].id,'183068');assert.equal(r.metadata.id,'183068');assert.equal(r.method,'ebay');
+ }
 });
-test('unresolved contradiction never loads incompatible metadata and does not retry forever',async()=>{
- let calls=0;const r=await latestCategoryRequest().resolve('VR Face Cushion for Meta Quest 2, Facial Interface',async()=>{calls++;return {categorySuggestions:[suggestion('183068','PC & Console VR Headsets')]};},()=>{throw Error('Must not load');});
- assert.equal(calls,2);assert.equal(r.metadata,null);assert.ok(categoryReview(r.query,r.choices[0].path).blocking);
+test('Hairline Powder keeps Hair Color first and does not invoke the model',async()=>{
+ const raw={categorySuggestions:[suggestion('31412','Hair Color'),suggestion('31413','Hair Loss Treatments'),suggestion('11860','Styling Products')]};
+ const r=await latestCategoryRequest().resolve('Hairline Powder, Root Touch Up Powder, Hair Concealer, Dark Brown, With Brush',async()=>raw,async id=>({id}),()=>{throw Error('No fallback');});
+ assert.deepEqual(r.choices.map(x=>x.id),['31412','31413','11860']);assert.equal(r.metadata.id,'31412');
+});
+test('exhausted API failures never enter empty-result fallback',async()=>{
+ let calls=0;await assert.rejects(latestCategoryRequest().resolve('Hair powder',()=>retryCategoryRead(async()=>{calls++;throw Object.assign(Error('Unavailable'),{status:503});},async()=>{}),()=>{},()=>{throw Error('Fallback must not run');}),/Unavailable/);assert.equal(calls,2);
+});
+test('malformed and error responses are not successful empty results',async()=>{
+ for(const raw of [null,{errors:[{message:'Error'}]},{categorySuggestions:'invalid'}])await assert.rejects(latestCategoryRequest().resolve('title',async()=>raw,()=>{},()=>{throw Error('Fallback must not run');}),/Invalid eBay/);
+});
+test('metadata errors do not invoke category fallback',async()=>{
+ await assert.rejects(latestCategoryRequest().resolve('title',async()=>response('1'),async()=>{throw Error('Metadata failed');},()=>{throw Error('Fallback must not run');}),/Metadata failed/);
 });
 test('specific correct matches are not flagged just because they are accessories',()=>{
  assert.equal(categoryConflict('VR Face Cushion','Virtual Reality / Parts & Accessories'),'');

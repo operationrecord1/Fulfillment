@@ -1,10 +1,10 @@
-import {categoryFallbackDecision} from './listing-category-ranker.mjs?v=category-picker4';
-import {categoryConflict,categoryReview} from './supabase/functions/listing-builder/category.mjs?v=category-picker4';
+import {categoryFallbackDecision} from './listing-category-ranker.mjs?v=category-ebay1';
+import {categoryConflict,categoryReview} from './supabase/functions/listing-builder/category.mjs?v=category-ebay1';
 let worker,next=0;
 const pending=new Map();
 function dispose(message){worker?.terminate();worker=null;for(const p of pending.values()){clearTimeout(p.timer);p.reject(Error(message));}pending.clear();}
 function compare(query,choices,progress){
- if(!worker){worker=new Worker(new URL('./listing-category-worker.mjs?v=category-picker4',import.meta.url),{type:'module'});worker.onmessage=({data})=>{const p=pending.get(data.id);if(!p)return;if(data.progress){p.progress(data.progress);return;}clearTimeout(p.timer);pending.delete(data.id);data.error?p.reject(Error(data.error)):p.resolve(data.scores);};worker.onerror=()=>dispose('Category matching could not start. Retry or choose a suggested category.');}
+ if(!worker){worker=new Worker(new URL('./listing-category-worker.mjs?v=category-ebay1',import.meta.url),{type:'module'});worker.onmessage=({data})=>{const p=pending.get(data.id);if(!p)return;if(data.progress){p.progress(data.progress);return;}clearTimeout(p.timer);pending.delete(data.id);data.error?p.reject(Error(data.error)):p.resolve(data.scores);};worker.onerror=()=>dispose('Category matching could not start. Retry or choose a suggested category.');}
  return new Promise((resolve,reject)=>{const id=++next;const timer=setTimeout(()=>dispose('Category matching took too long. Retry or choose a suggested category.'),90000);pending.set(id,{resolve,reject,progress,timer});worker.postMessage({id,query,choices});});
 }
 export async function resolveCategoryFallback(query,original,fetchCandidates,progress=()=>{}){
