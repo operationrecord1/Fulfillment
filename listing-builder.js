@@ -1,8 +1,8 @@
-import {mountCategoryPicker} from './listing-category-picker.mjs?v=category-picker2';
-import {createReadCache} from './listing-category-cache.mjs?v=category-picker2';
-import {resolveCategoryFallback} from './listing-category-fallback.mjs?v=category-picker2';
-import {latestCategoryRequest,retryCategoryRead} from './listing-category.mjs?v=category-picker2';
-import {categoryInput,categoryReview,categoryConfirmationKey} from './supabase/functions/listing-builder/category.mjs?v=category-picker2';
+import {mountCategoryPicker} from './listing-category-picker.mjs?v=category-picker3';
+import {createReadCache} from './listing-category-cache.mjs?v=category-picker3';
+import {resolveCategoryFallback} from './listing-category-fallback.mjs?v=category-picker3';
+import {latestCategoryRequest,retryCategoryRead} from './listing-category.mjs?v=category-picker3';
+import {categoryInput,categoryReview,categoryConfirmationKey} from './supabase/functions/listing-builder/category.mjs?v=category-picker3';
 import {mountDescriptionEditor,cleanDescription} from './listing-description-editor.mjs?v=variation-import1';
 import {installImageTooltips} from './listing-image-tooltips.mjs?v=variation-import1';
 import {mountAspectPicker,readAspect,writeAspect,checkAspectValue} from './listing-specifics.mjs?v=variation-import1';
@@ -150,12 +150,12 @@ function installAspectActions(row,input,controls,a){
  const read=document.createElement('span');read.className='aspect-read';const actions=document.createElement('div');actions.className='aspect-actions';let before=[];
  const refresh=()=>{read.replaceChildren();if(a.aspectConstraint?.aspectRequired){const star=document.createElement('span');star.className='specific-required';star.textContent='* ';star.title='Required by eBay';read.append(star);}read.append(document.createTextNode(readAspect(input).join(', ')||'Does not apply'));read.classList.toggle('is-placeholder',!readAspect(input).length);};
  const button=(text,label,fn)=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=text;b.setAttribute('aria-label',label+' '+a.localizedAspectName);b.title=label;b.onclick=fn;actions.append(b);return b;};
- const finish=()=>{row.classList.remove('is-editing');controls.hidden=true;read.hidden=false;edit.hidden=false;remove.hidden=false;ok.hidden=true;cancel.hidden=true;input.closePicker?.();refreshAspectSummary();syncProductBrand();refresh();};
+ const finish=(refreshAll=true)=>{row.classList.remove('is-editing');controls.hidden=true;read.hidden=false;edit.hidden=false;remove.hidden=false;ok.hidden=true;cancel.hidden=true;input.closePicker?.();if(refreshAll){refreshAspectSummary();syncProductBrand();}refresh();};
  const edit=button('✎','Edit',()=>{before=readAspect(input);row.classList.add('is-editing');controls.hidden=false;read.hidden=true;edit.hidden=true;remove.hidden=true;ok.hidden=false;cancel.hidden=false;input.refreshPicker?.();input.pickerInput.focus();});
  const remove=button('×','Delete',()=>{writeAspect(input,[]);input.dispatchEvent(new Event('change',{bubbles:true}));refresh();if(!a.aspectConstraint?.aspectRequired){row.hidden=true;omittedAspects=[...new Set([...omittedAspects,a.localizedAspectName])];}refreshAspectSummary();markDirty();});
  const ok=button('✓','Confirm',()=>{const error=checkAspectValue(a,readAspect(input),aspectData());if(error){message(a.localizedAspectName+': '+error,true);return;}finish();input.dispatchEvent(new Event('change',{bubbles:true}));markDirty();});
  const cancel=button('×','Cancel',()=>{writeAspect(input,before);finish();input.dispatchEvent(new Event('change',{bubbles:true}));});
- row.append(read,actions);row.refreshRead=refresh;row.setValues=values=>{writeAspect(input,values);refresh();};finish();
+ row.append(read,actions);row.refreshRead=refresh;row.setValues=values=>{writeAspect(input,values);refresh();};finish(false);
 }
 $('#edit-all-specifics').onclick=()=>{for(const row of $('#aspect-fields').querySelectorAll('.aspect-row'))if(!row.hidden&&!row.classList.contains('is-editing'))row.querySelector('button[title="Edit"]').click();};
 function findAspectRow(name){return [...$('#aspect-fields').querySelectorAll('.aspect-row')].find(r=>r.dataset.label===name.toLowerCase());}
@@ -176,7 +176,7 @@ $('#open-add-photo').onclick=()=>$('#add-photo-dialog').showModal();$('#close-ad
 async function loadMetadata(saved,prepared){
  const category=field('category').value;if(!category)return;const serial=++metadataSerial;
  $('#specifics-status').textContent='Loading current category requirements from eBay…';
- const result=prepared||await categoryRead('metadata',{category});if(serial!==metadataSerial||category!==field('category').value)return;meta=result;loadedCategory=category;
+ const result=prepared||await categoryRead('metadata',{category});await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));if(serial!==metadataSerial||category!==field('category').value)return;meta=result;loadedCategory=category;
  renderAspects(saved?.aspects||{});$('#recommended-specifics').textContent=meta.aspects.filter(a=>!a.aspectConstraint?.aspectRequired&&a.aspectConstraint?.aspectUsage==='RECOMMENDED').length+' Recommended item specifics';$('#optional-specifics').textContent=meta.aspects.filter(a=>!a.aspectConstraint?.aspectRequired&&a.aspectConstraint?.aspectUsage!=='RECOMMENDED').length+' Additional item specifics';field('condition').replaceChildren();option(field('condition'),'','Choose condition');for(const c of meta.conditions){if(c.conditionId==='1000')option(field('condition'),c.conditionId,c.conditionDescription||'New');}
  if(saved?.condition&&saved.condition!=='1000'){field('condition').value='';message('This saved draft has a non-new condition. Confirm the product is new before listing.',true);}else if(meta.conditions.some(c=>c.conditionId==='1000'))field('condition').value='1000';else message('This category does not offer New condition. Choose a category that supports new products.',true);
  $('#specifics-status').textContent=categoryName+' · '+meta.aspects.length+' item specifics from eBay · Checked '+new Date(meta.checkedAt).toLocaleTimeString()+'. Required fields have an asterisk.';
@@ -361,7 +361,7 @@ function createDraftCard(d,store){
    item.frame=document.createElement('iframe');
    item.frame.className='draft-inline-editor';
    item.frame.title='Edit draft: '+label;
-   item.frame.src=editorUrl+'&embedded=1&accordion=1&v=category-picker2';
+   item.frame.src=editorUrl+'&embedded=1&accordion=1&v=category-picker3';
    find('.draft-preview').after(item.frame);
   }
   if(!action)return;
