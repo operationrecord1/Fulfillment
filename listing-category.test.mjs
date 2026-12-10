@@ -84,6 +84,7 @@ test('observed product-purpose contradictions block even confirmed categories',(
  ['Rodent Repellent Spray','Garden / Ultrasonic Pest Repellers'],
  ['Rodent Repellent Spray','Garden / Insect Repellent Sprays'],
  ['pH Test Strips for Saliva and Urine','Health / Drug Testing'],
+ ['pH Test Strips for Saliva and Urine','Health / Diabetes Care / Glucose Test Strips'],
  ['Chicken Water Heater Base','Pet Supplies / Fish & Aquariums / Heaters & Chillers'],
  ['Hot Surface Furnace Igniter','Home / Central Furnaces'],
  ['VR Face Cushion for Meta Quest 2','Virtual Reality / PC & Console VR Headsets'],

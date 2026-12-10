@@ -35,14 +35,14 @@ export function categoryConflict(query,path){
  const q=String(query||''),p=String(path||'');
  const rules=[
   [/\b(rodent|mouse|mice)\b.*\b(spray|repellent)\b/i,/Ultrasonic|Insect Repellent Sprays/i,'rodent spray'],
-  [/\bpH\b.*\b(strips|test)\b/i,/Ornaments|Statues|Drug Testing/i,'pH testing'],
+  [/\bpH\b.*\b(strips|test)\b/i,/Ornaments|Statues|Drug Testing|Glucose|Diabetes/i,'pH testing'],
   [/\b(chicken|poultry)\b.*\b(water|heater|waterer)\b/i,/Fish & Aquariums/i,'poultry equipment'],
   [/\bfurnace ignit(?:er|or)\b/i,/\/\s*Central Furnaces$/i,'a furnace replacement part'],
   [/\b(VR|Quest)\b.*\b(cushion|interface|face pad)\b/i,/VR Headsets$/i,'a VR accessory'],
   [/\b(skin|surgical)\b.*\bstaple\b.*\b(remover|removal)\b/i,/Dental Instruments$/i,'skin staple removal'],
   [/\b(wheel lock|lug nut)\b.*\b(removal|extractor)\b/i,/Drill Bits$/i,'wheel removal tools']
  ];
- for(const [titlePattern,pathPattern,type] of rules)if(titlePattern.test(q)&&pathPattern.test(p))return 'eBay returned a category that conflicts with '+type+'. Add more product detail or choose a matching category before publishing.';
+ for(const [titlePattern,pathPattern,type] of rules)if(titlePattern.test(q)&&pathPattern.test(p))return 'eBay returned a category that conflicts with '+type+'. Add more product detail and retry. A matching category is required before publishing.';
  return '';
 }
 export function categoryRetryQuery(query,path){

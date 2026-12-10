@@ -1,4 +1,4 @@
-import {categoryConflict,categoryRetryQuery} from './supabase/functions/listing-builder/category.mjs?v=category-sheet45';
+import {categoryConflict,categoryRetryQuery} from './supabase/functions/listing-builder/category.mjs?v=category-sheet45b';
 // Keep eBay's relevance order; never invent category IDs or confidence scores.
 export function categoryChoices(response){return (response.categorySuggestions||[]).filter(x=>x.category?.categoryId&&x.category?.categoryName).map(x=>({id:String(x.category.categoryId),name:x.category.categoryName,path:[...(x.categoryTreeNodeAncestors||[]).slice().sort((a,b)=>a.categoryTreeNodeLevel-b.categoryTreeNodeLevel).map(a=>a.categoryName),x.category.categoryName].filter(Boolean).join(' / ')}));}
 export function latestCategoryRequest(){let serial=0;return {invalidate(){serial++;},async resolve(query,fetchSuggestions,fetchMetadata){const ticket=++serial;try{let choices=categoryChoices(await fetchSuggestions(query));if(ticket!==serial)return null;
