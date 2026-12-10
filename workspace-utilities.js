@@ -233,27 +233,6 @@
       if (el.tagName === "A") {
         const href = safeLink(el.getAttribute("href"));
         if (href) {
-          const styled = el.getAttribute("style") || "";
-          const parentStyle = el.parentElement?.getAttribute("style") || "";
-          if (
-            el.getAttribute("role") === "button" ||
-            /background(?:-color)?\s*:|border-radius|padding\s*:/i.test(
-              styled,
-            ) ||
-            /background(?:-color)?\s*:|border-radius/i.test(parentStyle) ||
-            /^(see|view) (details|order|refund|payout)$/i.test(
-              el.textContent.trim(),
-            )
-          ) {
-            el.classList.add("message-cta");
-            el.parentElement?.style.removeProperty("background-color");
-            el.parentElement?.style.removeProperty("background");
-            el.parentElement?.removeAttribute("bgcolor");
-          }
-          el.style.removeProperty("color");
-          el.querySelectorAll("*").forEach((child) =>
-            child.style.removeProperty("color"),
-          );
           el.href = href;
           el.target = "_blank";
           el.rel = "noopener noreferrer";
@@ -277,7 +256,7 @@
       }
     }
     return (
-      "<!doctype html><html><head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src https://*.ebayimg.com https://*.ebaystatic.com; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\"><meta name=\"referrer\" content=\"no-referrer\"><style>body{margin:0 auto;padding:0;max-width:600px;overflow-wrap:anywhere}table{max-width:100%!important}img{max-width:100%;height:auto}a[href],a[href] *{color:#2678d9!important}a[href]:hover,a[href]:hover *{color:#174780!important}a.message-cta{display:inline-block!important;background:#2678d9!important;border:1px solid #2678d9!important;border-radius:6px!important;padding:11px 22px!important;font:600 14px/20px Arial,sans-serif!important;text-decoration:none!important;color:#fff!important}a.message-cta *,a.message-cta:hover *{color:#fff!important}a.message-cta:hover{background:#174780!important;border-color:#174780!important;color:#fff!important}p{line-height:1.6}</style></head><body>" +
+      "<!doctype html><html><head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src https://*.ebayimg.com https://*.ebaystatic.com; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\"><meta name=\"referrer\" content=\"no-referrer\"><style>body{margin:0 auto;padding:0;max-width:600px;overflow-wrap:anywhere}table{max-width:100%!important}img{max-width:100%;height:auto}</style></head><body>" +
       doc.body.innerHTML +
       "</body></html>"
     );

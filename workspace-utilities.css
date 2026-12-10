@@ -1111,8 +1111,8 @@
 #info-article .messages-workspace {
   --msg-link: #2678d9;
   --msg-link-hover: #174780;
-  --msg-button: #2678d9;
-  --msg-button-hover: #174780;
+  --msg-button: #006efc;
+  --msg-button-hover: #006efc;
 }
 #info-article .messages-workspace .message-bubble a,
 #info-article .messages-workspace .message-attachment {
