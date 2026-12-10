@@ -1,6 +1,6 @@
-import {resolveCategoryFallback} from './listing-category-fallback.mjs';
-import {latestCategoryRequest,retryCategoryRead} from './listing-category.mjs?v=category-local1';
-import {categoryInput,categoryReview,categoryConfirmationKey} from './supabase/functions/listing-builder/category.mjs?v=category-local1';
+import {resolveCategoryFallback} from './listing-category-fallback.mjs?v=category-local2';
+import {latestCategoryRequest,retryCategoryRead} from './listing-category.mjs?v=category-local2';
+import {categoryInput,categoryReview,categoryConfirmationKey} from './supabase/functions/listing-builder/category.mjs?v=category-local2';
 import {mountDescriptionEditor,cleanDescription} from './listing-description-editor.mjs?v=variation-import1';
 import {installImageTooltips} from './listing-image-tooltips.mjs?v=variation-import1';
 import {mountAspectPicker,readAspect,writeAspect,checkAspectValue} from './listing-specifics.mjs?v=variation-import1';
@@ -355,7 +355,7 @@ function createDraftCard(d,store){
    item.frame=document.createElement('iframe');
    item.frame.className='draft-inline-editor';
    item.frame.title='Edit draft: '+label;
-   item.frame.src=editorUrl+'&embedded=1&accordion=1&v=category-local1';
+   item.frame.src=editorUrl+'&embedded=1&accordion=1&v=category-local2';
    find('.draft-preview').after(item.frame);
   }
   if(!action)return;

@@ -17,8 +17,9 @@ self.onmessage=({data})=>{queue=queue.then(async()=>{
   const texts=choices.map(c=>c.name+'. '+c.path.split(' / ').slice(-3).join(' / '));
   const missing=[...new Set(texts.filter(t=>!vectors.has(t)))];
   for(let i=0;i<missing.length;i+=8){const batch=missing.slice(i,i+8);const output=await model(batch,{pooling:'mean',normalize:true});const rows=output.tolist();batch.forEach((t,j)=>vectors.set(t,rows[j]));}
-  const vector=(await model(query,{pooling:'mean',normalize:true})).tolist()[0];
-  const scores=texts.map(t=>vectors.get(t).reduce((sum,value,i)=>sum+value*vector[i],0));
+  const product=query.split(',')[0].split(/\s+for\s+/i)[0].trim();
+  const queryVectors=(await model([query,product||query],{pooling:'mean',normalize:true})).tolist();
+  const scores=texts.map(t=>{const v=vectors.get(t);return queryVectors.reduce((score,q,j)=>score+(j?0.7:0.3)*v.reduce((sum,value,i)=>sum+value*q[i],0),0);});
   if(vectors.size>1024)vectors.clear();
   self.postMessage({id,scores});
  }catch(error){self.postMessage({id,error:error.message||'Category model unavailable'});}

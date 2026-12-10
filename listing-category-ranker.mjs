@@ -1,5 +1,5 @@
-import {categoryWords} from './supabase/functions/listing-builder/category-candidates.mjs';
-import {categoryConflict,categoryReview} from './supabase/functions/listing-builder/category.mjs';
+import {categoryWords} from './supabase/functions/listing-builder/category-candidates.mjs?v=category-local2';
+import {categoryConflict,categoryReview} from './supabase/functions/listing-builder/category.mjs?v=category-local2';
 export function needsCategoryFallback(query,choices){
  const first=choices[0];if(!first)return true;
  if(categoryReview(query,first.path).message)return true;
@@ -13,5 +13,8 @@ export function rankCategoryCandidates(query,choices,scores){
 export function canAutoSelectFallback(query,ranked){
  const first=ranked[0];if(!first||categoryReview(query,first.path).message)return false;
  // Similarity is not probability. Conservative initial gate, evaluated in live tests.
- return first.similarity>=0.42&&(!ranked[1]||first.similarity-ranked[1].similarity>=0.035);
+ const sameLeaf=ranked[1]&&categoryWords(first.name).join(' ')===categoryWords(ranked[1].name).join(' ');
+ const terms=categoryWords(first.name),title=categoryWords(query);
+ const explicitLeaf=terms.length>=2&&terms.every(t=>title.includes(t));
+ return first.similarity>=0.42&&(!ranked[1]||first.similarity-ranked[1].similarity>=0.035||(sameLeaf&&explicitLeaf));
 }

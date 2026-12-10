@@ -43,3 +43,11 @@ test('a late model result cannot overwrite a new title',async()=>{
  await waiting;const current=await resolver.resolve('Stapler',async()=>suggestion(c('1','Staplers')),async()=>({}));
  release({choices:[c('2','Old')],review:false,method:'browser-model'});assert.equal(await old,null);assert.equal(current.choices[0].id,'1');
 });
+
+test('VR abbreviation retrieves Virtual Reality categories rather than unrelated cushions',()=>{
+ const options=[{id:'vr',name:'Other Virtual Reality Accessories',path:'Consumer Electronics / Virtual Reality / Other Virtual Reality Accessories'},c('foam','Foam Wrap'),c('cushion','Corner & Edge Cushions')];
+ assert.equal(shortlistCategories('VR Face Cushion for Meta Quest 2',options)[0].id,'vr');
+});
+test('equivalent explicit leaf labels can resolve across parallel category branches',()=>{
+ assert.equal(canAutoSelectFallback('Hot Surface Furnace Igniter',[{...c('1','Hot Surface Ignitors'),similarity:0.65},{...c('2','Hot Surface Ignitors'),similarity:0.64}]),true);
+});

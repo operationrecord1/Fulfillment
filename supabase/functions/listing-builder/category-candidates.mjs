@@ -1,6 +1,6 @@
 // Retrieval only: every returned ID/path comes from the current eBay tree.
 const stop=new Set('a an the and or for with in of to by on new pack set kit piece pc pcs inch oz lb ft ml fl black white replacement compatible'.split(' '));
-export function categoryWords(text){return [...new Set(String(text||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').split(/\s+/).filter(w=>w.length>1&&!stop.has(w)&&!/^\d/.test(w)).map(w=>w.length>4?w.replace(/ies$/,'y').replace(/s$/,''):w))];}
+export function categoryWords(text){return [...new Set(String(text||'').toLowerCase().replace(/\bvr\b/g,'virtual reality').replace(/\bigniter(s)?\b/g,'ignitor$1').replace(/[^a-z0-9]+/g,' ').split(/\s+/).filter(w=>w.length>1&&!stop.has(w)&&!/^\d/.test(w)).map(w=>w.length>4?w.replace(/ies$/,'y').replace(/s$/,''):w))];}
 export function flattenCategoryTree(tree){
  const leaves=[];
  function walk(node,parents=[]){if(!node?.category)return;const {categoryId:id,categoryName:name}=node.category,path=[...parents,name];if(node.leafCategoryTreeNode)leaves.push({id:String(id),name,path:path.join(' / ')});else for(const child of node.childCategoryTreeNodes||[])walk(child,path);}
