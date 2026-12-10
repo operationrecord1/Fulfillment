@@ -1,8 +1,8 @@
-import {mountCategoryPicker} from './listing-category-picker.mjs?v=category-picker3';
-import {createReadCache} from './listing-category-cache.mjs?v=category-picker3';
-import {resolveCategoryFallback} from './listing-category-fallback.mjs?v=category-picker3';
-import {latestCategoryRequest,retryCategoryRead} from './listing-category.mjs?v=category-picker3';
-import {categoryInput,categoryReview,categoryConfirmationKey} from './supabase/functions/listing-builder/category.mjs?v=category-picker3';
+import {mountCategoryPicker} from './listing-category-picker.mjs?v=category-picker4';
+import {createReadCache} from './listing-category-cache.mjs?v=category-picker4';
+import {resolveCategoryFallback} from './listing-category-fallback.mjs?v=category-picker4';
+import {latestCategoryRequest,retryCategoryRead} from './listing-category.mjs?v=category-picker4';
+import {categoryInput,categoryReview,categoryConfirmationKey} from './supabase/functions/listing-builder/category.mjs?v=category-picker4';
 import {mountDescriptionEditor,cleanDescription} from './listing-description-editor.mjs?v=variation-import1';
 import {installImageTooltips} from './listing-image-tooltips.mjs?v=variation-import1';
 import {mountAspectPicker,readAspect,writeAspect,checkAspectValue} from './listing-specifics.mjs?v=variation-import1';
@@ -361,7 +361,7 @@ function createDraftCard(d,store){
    item.frame=document.createElement('iframe');
    item.frame.className='draft-inline-editor';
    item.frame.title='Edit draft: '+label;
-   item.frame.src=editorUrl+'&embedded=1&accordion=1&v=category-picker3';
+   item.frame.src=editorUrl+'&embedded=1&accordion=1&v=category-picker4';
    find('.draft-preview').after(item.frame);
   }
   if(!action)return;
