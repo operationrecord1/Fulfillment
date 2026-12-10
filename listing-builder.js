@@ -12,7 +12,8 @@ import {allowedValues,conditionNames} from './supabase/functions/listing-builder
 const $=s=>document.querySelector(s),form=$('#editor'),notice=$('#notice');
 const params=new URLSearchParams(location.search),draftView=params.get('view')==='drafts';
 if(draftView)document.documentElement.classList.add('listing-drafts-page');
-const accordion=params.get('accordion')==='1';if(accordion){document.body.classList.add('accordion-editor');document.documentElement.classList.add('listing-accordion-page');}if(!draftView&&!params.get('id'))document.body.classList.add('url-first');const embedded=params.get('embedded')==='1';if(embedded)document.body.classList.add('embedded');
+const accordion=params.get('accordion')==='1';let editorInitialized=false;if(accordion){document.body.classList.add('accordion-editor');document.documentElement.classList.add('listing-accordion-page');}if(!draftView&&!params.get('id'))document.body.classList.add('url-first');if(params.get('id')){document.querySelector('.product-heading')?.remove();const caption=document.querySelector('#amazon-origin');document.querySelector('.product-title')?.after(caption);}
+const embedded=params.get('embedded')==='1';if(embedded)document.body.classList.add('embedded');
 let id=params.get('id')||crypto.randomUUID(),revision=0,storeId=params.get('store')||undefined,images=[],mainPhotoIndex=0,variants=[],meta=null,metadataSerial=0,dirty=false,busy=false,state='draft',categoryName='',loadedCategory='',amazonImport=null,omittedAspects=[];
 const storage={getItem:k=>sessionStorage.getItem(k)||localStorage.getItem(k),setItem:(k,v)=>{const keep=localStorage.getItem('fulfillment-remember')==='true';(keep?sessionStorage:localStorage).removeItem(k);(keep?localStorage:sessionStorage).setItem(k,v);},removeItem:k=>{sessionStorage.removeItem(k);localStorage.removeItem(k);}};
 const client=window.supabase?.createClient('https://glsuoigdjvoojlfyfznq.supabase.co','sb_publishable_FQ-ki5qoIMTizJProupoBw_tJH6apH5',{auth:{storage,persistSession:true}});
@@ -20,6 +21,7 @@ const field=n=>form.elements.namedItem(n);
 const descriptionEditor=mountDescriptionEditor(field('description'));
 function message(text,error=false){notice.textContent=text;notice.classList.toggle('error',error);}
 async function api(action,extra={}){
+ if(accordion&&['bootstrap','get'].includes(action)){let shared;try{shared=window.parent.readListingDraft;}catch{}if(shared)return shared(window,id,action,extra);}
  if(!client)throw Error('The sign-in library could not load. Reload this page.');
  const {data,error}=await client.functions.invoke('listing-builder',{body:{action,store_id:storeId,...extra}});
  if(error){let detail;try{detail=await error.context.json();}catch{}const failure=Error(detail?.errors?.join('\n')||detail?.error||error.message);failure.status=error.context?.status;throw failure;}
@@ -299,13 +301,15 @@ $('#sync-offer').onclick=()=>run(async()=>{await save();message('Saving an unpub
 $('#publish').onclick=()=>run(async()=>{await save();await api('validate',{id});$('#review-summary').textContent=field('title').value+' · '+(variants.length?variants.length+' variants':'USD '+field('price').value+' · Quantity '+field('quantity').value);$('#publish-review').showModal();});
 $('#cancel-publish').onclick=()=>$('#publish-review').close();
 $('#confirm-publish').onclick=()=>{if(busy)return;$('#publish-review').close();run(async()=>{message('Publishing to eBay… Do not close this page.');const r=await api('publish',{id,revision});state=r.state;dirty=false;$('#draft-state').textContent='Published';message('Published to eBay. Listing ID: '+r.remote.listingId+(r.remote.promotion?.status==='failed'?'\nListing is live, but promotion failed: '+r.remote.promotion.message:r.remote.promotion?.status==='created'?'\nPromotion created.':''));const a=document.createElement('a');a.href='https://www.ebay.com/itm/'+encodeURIComponent(r.remote.listingId);a.target='_blank';a.rel='noopener';a.textContent=' Open eBay listing';notice.append(a);for(const e of form.elements)e.disabled=true;});};
-const draftCards=new Map();
+const draftCards=new Map(),draftReads=createReadCache({ttl:60000});
+function draftRead(action,extra={}){return draftReads.read(JSON.stringify([storeId,action,extra]),()=>api(action,extra));}
+if(draftView)window.readListingDraft=(source,draftId,action,extra={})=>{const item=draftCards.get(draftId);if(!item||item.frame?.contentWindow!==source||!['bootstrap','get'].includes(action)||action==='get'&&extra.id!==draftId)throw Error('Invalid draft reader');return draftRead(action,extra);};
 function updateDraftSelection(){const visible=[...draftCards.values()].filter(i=>!i.card.hidden);const selected=visible.filter(i=>i.check.checked);$('#draft-selected-count').textContent=selected.length+' drafts selected';$('#select-all-drafts').checked=visible.length>0&&selected.length===visible.length;$('#select-all-drafts').indeterminate=selected.length>0&&selected.length<visible.length;$('#expand-selected').disabled=$('#collapse-selected').disabled=!selected.length;}
 $('#select-all-drafts').onchange=()=>{for(const i of draftCards.values())if(!i.card.hidden)i.check.checked=$('#select-all-drafts').checked;updateDraftSelection();};
 for(const [button,open] of [['expand-selected',true],['collapse-selected',false]])$('#'+button).onclick=()=>{for(const i of draftCards.values())if(i.check.checked&&!i.card.hidden)i.card.open=open;};
 function loadDraftPreview(item){
  if(item.previewRequest)return item.previewRequest;
- item.previewRequest=api('get',{id:item.card.dataset.draftId}).then(({data})=>{
+ item.previewRequest=draftRead('get',{id:item.card.dataset.draftId}).then(({data})=>{
   const source=draftUrl(data.source);
   const photo=draftUrl(data.images?.[0]);
   if(photo){item.image.src=photo;item.image.hidden=false;item.placeholder.hidden=true;}
@@ -352,17 +356,22 @@ function createDraftCard(d,store){
   more.setAttribute('aria-expanded',String(!options.hidden));
   if(!options.hidden)loadDraftPreview(item);
  };
- const item={card,title,status,check,image,placeholder,supplier,variants,note,source,options,more,saveButton,previewStatus:find('.draft-preview-status'),search:label.toLowerCase(),frame:null,pendingAction:null};
- function openEditor(action){
-  card.open=true;
+ const opening=document.createElement('div');opening.className='draft-opening';opening.setAttribute('aria-label','Preparing draft editor');opening.innerHTML='<div class="draft-opening-tabs">Product　　Description　　Variants　　Images　　Item specifics</div><label>Title<input readonly tabindex="-1"></label><div class="draft-opening-line"></div><div class="draft-opening-line short"></div>';opening.querySelector('input').value=d.title||'';card.append(opening);
+ const item={card,opening,title,status,check,image,placeholder,supplier,variants,note,source,options,more,saveButton,previewStatus:find('.draft-preview-status'),search:label.toLowerCase(),frame:null,pendingAction:null};
+ function prepareEditor(){
   if(!item.frame){
    editorObserver.unobserve(card);
    item.frame=document.createElement('iframe');
    item.frame.className='draft-inline-editor';
    item.frame.title='Edit draft: '+label;
-   item.frame.src=editorUrl+'&embedded=1&accordion=1&v=category-ebay2';
+   item.frame.src=editorUrl+'&embedded=1&accordion=1&v=draft-fast1';
+   item.frame.style.visibility='hidden';
+   item.frame.loading='eager';
    find('.draft-preview').after(item.frame);
   }
+ }
+ function openEditor(action){
+  card.open=true;prepareEditor();
   if(!action)return;
   if(item.ready)item.frame.contentWindow.postMessage({type:'listing-draft-action',action},location.origin);
   else item.pendingAction=action;
@@ -375,18 +384,19 @@ function createDraftCard(d,store){
  };
  saveButton.onclick=()=>openEditor('save');
  find('.draft-publish').onclick=()=>openEditor('review');
- item.openEditor=openEditor;
+ item.openEditor=openEditor;item.prepareEditor=prepareEditor;
+ card.addEventListener('pointerenter',prepareEditor,{once:true});
+ card.addEventListener('focusin',prepareEditor,{once:true});
  card.addEventListener('toggle',()=>{
-  if(!card.open){editorObserver.unobserve(card);return;}
-  loadDraftPreview(item);
-  if(!item.frame)editorObserver.observe(card);
+  if(!card.open)return;
+  loadDraftPreview(item);prepareEditor();
  });
  return item;
 }
 const editorObserver=new IntersectionObserver(entries=>{
  for(const entry of entries){
   const item=draftCards.get(entry.target.dataset.draftId);
-  if(entry.isIntersecting&&item?.card.open&&!item.frame)item.openEditor();
+  if(entry.isIntersecting&&item&&!item.frame&&[...draftCards.values()].filter(i=>i.frame&&!i.card.open).length<4)item.prepareEditor();
  }
 });
 const draftThumbnails=new IntersectionObserver(entries=>{
@@ -399,8 +409,8 @@ const draftThumbnails=new IntersectionObserver(entries=>{
 });
 
 
-function notifyDraftParent(){if(accordion&&window.parent!==window)window.parent.postMessage({type:'listing-draft-updated',id,title:field('title').value,image:images[0]||'',state,dirty,note:field('internal_note').value,ready:!busy},location.origin);}
-window.addEventListener('message',event=>{if(event.origin!==location.origin)return;if(accordion&&event.source===window.parent&&event.data?.type==='listing-draft-action'){if(event.data.action==='save')$('#save-draft').click();if(event.data.action==='review')$('#publish').click();return;}if(event.data?.type!=='listing-draft-updated')return;const item=draftCards.get(event.data.id);if(!item||item.frame?.contentWindow!==event.source)return;item.title.textContent=event.data.title||'Untitled listing';item.status.textContent=event.data.dirty?'Unsaved changes':event.data.state;item.search=(event.data.title||'Untitled listing').toLowerCase();item.saveButton.disabled=!event.data.dirty;item.ready=!!event.data.ready;if(!event.data.dirty)item.note.textContent=event.data.note||'No internal note';if(item.pendingAction&&item.ready){const action=item.pendingAction;item.pendingAction=null;item.frame.contentWindow.postMessage({type:'listing-draft-action',action},location.origin);}if(event.data.image){try{const url=new URL(event.data.image);if(url.protocol==='https:'){item.image.src=url.href;item.image.hidden=false;item.placeholder.hidden=true;}}catch{}}});
+function notifyDraftParent(){if(accordion&&window.parent!==window)window.parent.postMessage({type:'listing-draft-updated',id,title:field('title').value,image:images[0]||'',state,dirty,note:field('internal_note').value,ready:editorInitialized&&!busy},location.origin);}
+window.addEventListener('message',event=>{if(event.origin!==location.origin)return;if(accordion&&event.source===window.parent&&event.data?.type==='listing-draft-action'){if(event.data.action==='save')$('#save-draft').click();if(event.data.action==='review')$('#publish').click();return;}if(event.data?.type==='listing-draft-load-error'){const item=draftCards.get(event.data.id);if(!item||item.frame?.contentWindow!==event.source)return;item.opening.replaceChildren();const text=document.createElement('p');text.textContent='Draft could not load. '+event.data.message;const retry=document.createElement('button');retry.type='button';retry.textContent='Retry';retry.onclick=()=>{draftReads.clear();item.frame.remove();item.frame=null;item.opening.replaceChildren();item.prepareEditor();};item.opening.append(text,retry);return;}if(event.data?.type!=='listing-draft-updated')return;const item=draftCards.get(event.data.id);if(!item||item.frame?.contentWindow!==event.source)return;item.title.textContent=event.data.title||'Untitled listing';item.status.textContent=event.data.dirty?'Unsaved changes':event.data.state;item.search=(event.data.title||'Untitled listing').toLowerCase();item.saveButton.disabled=!event.data.dirty;item.ready=!!event.data.ready;if(item.ready){item.frame.style.visibility='visible';item.card.classList.add('editor-ready');}if(!event.data.dirty)item.note.textContent=event.data.note||'No internal note';if(item.pendingAction&&item.ready){const action=item.pendingAction;item.pendingAction=null;item.frame.contentWindow.postMessage({type:'listing-draft-action',action},location.origin);}if(event.data.image){try{const url=new URL(event.data.image);if(url.protocol==='https:'){item.image.src=url.href;item.image.hidden=false;item.placeholder.hidden=true;}}catch{}}});
 document.addEventListener('click',event=>{
  for(const {options,more} of draftCards.values()){
   if(options.hidden||options.contains(event.target)||more.contains(event.target))continue;
@@ -415,7 +425,7 @@ async function showDrafts(){
   const item=createDraftCard(d,r.seller||params.get('destination'));
   draftCards.set(d.id,item);
   host.append(item.card);
-  draftThumbnails.observe(item.card);
+  draftThumbnails.observe(item.card);editorObserver.observe(item.card);
  }
  function filter(){const query=$('#draft-search').value.trim().toLowerCase();let matches=0;for(const item of draftCards.values()){item.card.hidden=!item.search.includes(query);if(!item.card.hidden)matches++;}$('#draft-count').textContent=matches+' of '+draftCards.size+' drafts';let empty=$('#draft-empty');if(!empty){empty=document.createElement('p');empty.id='draft-empty';empty.className='draft-empty';host.append(empty);}empty.textContent=draftCards.size?'No drafts match your search.':'No saved drafts yet. Create your first listing to get started.';empty.hidden=matches>0;updateDraftSelection();}
  $('#draft-search').oninput=filter;filter();
@@ -430,17 +440,17 @@ async function init(){
  if(!client)throw Error('Sign-in library could not load. Reload to try again.');
  const {data:{session}}=await client.auth.getSession();if(!session)throw Error('Sign in from the main Fulfilment page, then reopen Create listing.');
  if(draftView){$('#page-title').textContent='Drafts';$('#intro').textContent='Pick up where you left off.';$('#editor-layout').hidden=true;$('#draft-list').hidden=false;$('#new-listing').hidden=false;if(embedded)$('#new-listing').href='create-listing.html?embedded=1&store='+encodeURIComponent(storeId||'');await showDrafts();$('#seller').textContent='Fulfilment workspace';message('Cloud drafts loaded.');return;}
- const boot=await api('bootstrap');storeId=boot.store_id;$('#seller').textContent=boot.seller;$('#import-store').textContent='eBay store: '+boot.seller;
+ const [boot,initialDraft]=await Promise.all([api('bootstrap'),params.get('id')?api('get',{id}):null]);storeId=boot.store_id;$('#seller').textContent=boot.seller;$('#import-store').textContent='eBay store: '+boot.seller;
  for(const [name,key] of [['shipping','fulfillmentPolicyId'],['returns','returnPolicyId'],['payment','paymentPolicyId'],['location','merchantLocationKey']]){const select=field(name);select.replaceChildren();option(select,'','Choose…');for(const p of boot[name==='location'?'locations':name]||[])option(select,p[key],p.name||p[key]);}
- if(params.get('id')){$('#editor-layout').hidden=false;const saved=await api('get',{id});revision=saved.revision;state=saved.state;const d=saved.data;categoryTitle=d.categoryTitle||d.title||'';categoryMode=d.categoryMode||'manual';categorySource=d.categorySource||'';categoryConfirmation=d.categoryConfirmation||'';amazonImport=d.amazonImport||null;omittedAspects=d.omittedAspects||[];if(amazonImport)$('#amazon-origin').textContent='Supplier title: '+amazonImport.title+' · Amazon '+amazonImport.asin;categoryName=d.categoryName||d.category||'';if(d.campaign)option(field('campaign'),d.campaign,'Saved campaign '+d.campaign);if(d.category)option(field('category'),d.category,categoryName);for(const e of form.querySelectorAll('[name]'))if(Object.hasOwn(d,e.name)){if(e.type==='checkbox')e.checked=!!d[e.name];else e.value=d[e.name];}descriptionEditor.set(d.description||'');for(const [url,original] of Object.entries(d.watermarkOriginals||{}))watermarkOriginals.set(url,original);images=d.images||[];mainPhotoIndex=0;if(Array.isArray(d.imageDisplayOrder)&&d.imageDisplayOrder.length===images.length&&JSON.stringify([...d.imageDisplayOrder].sort())===JSON.stringify([...images].sort())){images=[...d.imageDisplayOrder];mainPhotoIndex=Number.isInteger(d.mainPhotoIndex)&&d.mainPhotoIndex>=0&&d.mainPhotoIndex<images.length?d.mainPhotoIndex:0;}variants=d.variants||[];renderImages();renderSourceVariant();if(d.category){await loadMetadata(d);$('#category-path').textContent=categoryName;categoryStatus(categoryMode==='automatic'?automaticCategoryStatus():'Saved category. Editing the title will update the recommendation.');}else renderVariants();$('#draft-state').textContent='Saved · '+new Date(saved.updated_at).toLocaleString();if(state==='published')for(const e of form.elements)e.disabled=true;}
+ if(params.get('id')){$('#editor-layout').hidden=false;const saved=initialDraft;revision=saved.revision;state=saved.state;const d=saved.data;categoryTitle=d.categoryTitle||d.title||'';categoryMode=d.categoryMode||'manual';categorySource=d.categorySource||'';categoryConfirmation=d.categoryConfirmation||'';amazonImport=d.amazonImport||null;omittedAspects=d.omittedAspects||[];if(amazonImport)$('#amazon-origin').textContent='Supplier title: '+amazonImport.title+' · Amazon '+amazonImport.asin;categoryName=d.categoryName||d.category||'';if(d.campaign)option(field('campaign'),d.campaign,'Saved campaign '+d.campaign);if(d.category)option(field('category'),d.category,categoryName);for(const e of form.querySelectorAll('[name]'))if(Object.hasOwn(d,e.name)){if(e.type==='checkbox')e.checked=!!d[e.name];else e.value=d[e.name];}descriptionEditor.set(d.description||'');for(const [url,original] of Object.entries(d.watermarkOriginals||{}))watermarkOriginals.set(url,original);images=d.images||[];mainPhotoIndex=0;if(Array.isArray(d.imageDisplayOrder)&&d.imageDisplayOrder.length===images.length&&JSON.stringify([...d.imageDisplayOrder].sort())===JSON.stringify([...images].sort())){images=[...d.imageDisplayOrder];mainPhotoIndex=Number.isInteger(d.mainPhotoIndex)&&d.mainPhotoIndex>=0&&d.mainPhotoIndex<images.length?d.mainPhotoIndex:0;}variants=d.variants||[];renderImages();renderSourceVariant();if(d.category){await loadMetadata(d);$('#category-path').textContent=categoryName;categoryStatus(categoryMode==='automatic'?automaticCategoryStatus():'Saved category. Editing the title will update the recommendation.');}else renderVariants();$('#draft-state').textContent='Saved · '+new Date(saved.updated_at).toLocaleString();if(state==='published')for(const e of form.elements)e.disabled=true;}
  if(!field('location').value&&field('location').options.length===2)field('location').selectedIndex=1;if(field('usePolicyDefaults').checked)applyPolicyDefaults();
- updateTitleCount();$('#category-query').value=field('title').value.slice(0,80);dirty=false;notifyDraftParent();if(!params.get('id'))$('#single-product').showModal();message(boot.warnings?.length?boot.warnings.join('\n'):'Connected to eBay. Your category is selected automatically from your title.',!!boot.warnings?.length);const currentInput=categoryInput(field('title').value,amazonImport?.title),currentReview=categoryReview(currentInput.query,categoryName);if(params.get('id')&&(currentInput.problem)){clearCategory();categoryStatus(currentInput.problem||currentReview.message,true);}else if((!field('category').value||categoryMode==='automatic'&&categoryTitle!==categoryQuery())&&categoryQuery().length>=3)await resolveAutomaticCategory();
+ updateTitleCount();$('#category-query').value=field('title').value.slice(0,80);dirty=false;editorInitialized=true;notifyDraftParent();if(!params.get('id'))$('#single-product').showModal();message(boot.warnings?.length?boot.warnings.join('\n'):'Connected to eBay. Your category is selected automatically from your title.',!!boot.warnings?.length);const currentInput=categoryInput(field('title').value,amazonImport?.title),currentReview=categoryReview(currentInput.query,categoryName);if(params.get('id')&&(currentInput.problem)){clearCategory();categoryStatus(currentInput.problem||currentReview.message,true);}else if((!field('category').value||categoryMode==='automatic'&&categoryTitle!==categoryQuery())&&categoryQuery().length>=3)await resolveAutomaticCategory();
 }
 const sectionTabs=[...document.querySelectorAll('[role="tab"]')];
 function selectSection(panelId,focus=false){const selected=sectionTabs.find(t=>t.getAttribute('aria-controls')===panelId)||sectionTabs[0];for(const tab of sectionTabs){const active=tab===selected;tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;document.getElementById(tab.getAttribute('aria-controls')).hidden=!active;}if(focus){selected.focus();selected.scrollIntoView({block:'nearest',inline:'nearest'});}}
 for(const [index,tab] of sectionTabs.entries()){tab.onclick=()=>selectSection(tab.getAttribute('aria-controls'));tab.onkeydown=e=>{let next;if(e.key==='ArrowRight')next=(index+1)%sectionTabs.length;else if(e.key==='ArrowLeft')next=(index-1+sectionTabs.length)%sectionTabs.length;else if(e.key==='Home')next=0;else if(e.key==='End')next=sectionTabs.length-1;else return;e.preventDefault();selectSection(sectionTabs[next].getAttribute('aria-controls'),true);};}
 selectSection(location.hash.slice(1));
-run(init);
+run(async()=>{try{await init();}catch(error){if(accordion)window.parent.postMessage({type:'listing-draft-load-error',id,message:error.message},location.origin);throw error;}});
 
 $('#load-campaigns').onclick=()=>run(async()=>{const data=await api('campaigns');const select=field('campaign');select.replaceChildren();option(select,'','Choose campaign');for(const c of data.campaigns)option(select,c.campaignId,c.campaignName);message(data.campaigns.length?'Eligible eBay campaigns loaded.':'No running US fixed-rate cost-per-sale campaigns found. Create one on eBay first.');});
 $('#create-location').onclick=()=>run(async()=>{const result=await api('create_location',{address:{name:$('#location-name').value,city:$('#location-city').value,stateOrProvince:$('#location-state').value,postalCode:$('#location-zip').value}});option(field('location'),result.merchantLocationKey,result.name);field('location').value=result.merchantLocationKey;markDirty();message('Inventory location saved to eBay.');});
@@ -488,7 +498,7 @@ $('#apply-amazon').onclick=()=>{if(!pendingAmazon||busy)return;$('#amazon-review
 function updateSupplier(){const source=detectSupplier($('#amazon-import-url').value);$('#detected-supplier').textContent=source.name;$('#detected-marketplace').textContent=source.market;$('#supplier-support').textContent=!source.url?'':source.automatic?'Product details will be imported before opening the editor.':'Supplier detected. Automatic import is not connected; continue to enter the details manually.';}
 $('#amazon-import-url').addEventListener('input',updateSupplier);
 $('#close-import').onclick=()=>{if(document.body.classList.contains('url-first'))location.href='create-listing.html?view=drafts&v=variation-import1'+(embedded?'&embedded=1':'');else $('#single-product').close();};$('#single-product').addEventListener('cancel',e=>{if(document.body.classList.contains('url-first')){e.preventDefault();$('#close-import').click();}});
-$('#open-import').onclick=()=>{$('#import-error').textContent='';updateSupplier();$('#single-product').showModal();};
+$('#open-import')?.addEventListener('click',()=>{$('#import-error').textContent='';updateSupplier();$('#single-product').showModal();});
 $('#skip-import').onclick=()=>{document.body.classList.remove('url-first');$('#editor-layout').hidden=false;$('#single-product').close();};
 $('#cancel-variant').onclick=()=>$('#variant-source').close();
 $('#manual-variant').onclick=()=>{addManualVariant();$('#variant-source').close();};
