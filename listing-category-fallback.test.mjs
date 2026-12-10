@@ -51,3 +51,10 @@ test('VR abbreviation retrieves Virtual Reality categories rather than unrelated
 test('equivalent explicit leaf labels can resolve across parallel category branches',()=>{
  assert.equal(canAutoSelectFallback('Hot Surface Furnace Igniter',[{...c('1','Hot Surface Ignitors'),similarity:0.65},{...c('2','Hot Surface Ignitors'),similarity:0.64}]),true);
 });
+
+test('a sole context-consistent candidate can resolve after contradiction filtering',()=>{
+ assert.equal(canAutoSelectFallback('VR Face Cushion for Meta Quest 2',[{id:'183073',name:'Other Virtual Reality Accs',path:'Consumer Electronics / Virtual Reality / Other Virtual Reality Accs',similarity:0.37}]),true);
+ assert.equal(canAutoSelectFallback('Unknown device',[{...c('1','Other Accessories'),similarity:0.37}]),false);
+ assert.equal(rankCategoryCandidates('VR Face Cushion',[c('1','Corner & Edge Cushions')],[0.8]).length,0);
+ assert.equal(rankCategoryCandidates('Rodent Repellent Spray',[c('1','Bear Repellent Sprays')],[0.8]).length,0);
+});

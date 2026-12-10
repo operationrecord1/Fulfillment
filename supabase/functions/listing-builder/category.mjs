@@ -33,8 +33,9 @@ export function categoryValidationError(d){
 // Observed product-type contradictions. These checks do not certify other matches.
 export function categoryConflict(query,path){
  const q=String(query||''),p=String(path||'');
+ if(/\b(VR|Quest)\b.*\b(cushion|interface|face pad)\b/i.test(q)&&!(/Virtual Reality|\bVR\b/i.test(p)))return 'This VR accessory needs a Virtual Reality category, not a different kind of cushion.';
  const rules=[
-  [/\b(rodent|mouse|mice)\b.*\b(spray|repellent)\b/i,/Ultrasonic|Insect Repellent Sprays|Mechanical Repellents/i,'rodent spray'],
+  [/\b(rodent|mouse|mice)\b.*\b(spray|repellent)\b/i,/Ultrasonic|Insect Repellent Sprays|Mechanical Repellents|Bear Repellent/i,'rodent spray'],
   [/\bpH\b.*\b(strips|test)\b/i,/Ornaments|Statues|Drug Testing|Glucose|Diabetes/i,'pH testing'],
   [/\b(chicken|poultry)\b.*\b(water|heater|waterer)\b/i,/Fish & Aquariums/i,'poultry equipment'],
   [/\bfurnace ignit(?:er|or)\b/i,/(?:^|\/)\s*Central Furnaces$/i,'a furnace replacement part'],

@@ -1,5 +1,5 @@
-import {categoryWords} from './supabase/functions/listing-builder/category-candidates.mjs?v=category-local2';
-import {categoryConflict,categoryReview} from './supabase/functions/listing-builder/category.mjs?v=category-local2';
+import {categoryWords} from './supabase/functions/listing-builder/category-candidates.mjs?v=category-local3';
+import {categoryConflict,categoryReview} from './supabase/functions/listing-builder/category.mjs?v=category-local3';
 export function needsCategoryFallback(query,choices){
  const first=choices[0];if(!first)return true;
  if(categoryReview(query,first.path).message)return true;
@@ -16,5 +16,7 @@ export function canAutoSelectFallback(query,ranked){
  const sameLeaf=ranked[1]&&categoryWords(first.name).join(' ')===categoryWords(ranked[1].name).join(' ');
  const terms=categoryWords(first.name),title=categoryWords(query);
  const explicitLeaf=terms.length>=2&&terms.every(t=>title.includes(t));
+ const shared=categoryWords(first.path).filter(t=>title.includes(t));
+ if(ranked.length===1&&first.similarity>=0.35&&shared.length>=2)return true;
  return first.similarity>=0.42&&(!ranked[1]||first.similarity-ranked[1].similarity>=0.035||(sameLeaf&&explicitLeaf));
 }
