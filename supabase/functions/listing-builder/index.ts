@@ -20,6 +20,7 @@ Deno.serve(async(req:Request)=>{
   worker=(action:string,extra:any={})=>rpc('listing_builder_worker',{action,payload:{...extra,...identity,...(action==='finish'?{operation_id:claimed?.operation_id}:{})}});
   if(['list','get','save'].includes(body.action)){
    if(body.action==='save'&&(!body.data||typeof body.data!=='object'||Array.isArray(body.data)))throw Error('Invalid draft');
+   if(body.action==='save'&&body.data.condition&&body.data.condition!=='1000')throw Error('Only New products are allowed. Confirm New condition before saving.');
    return Response.json(await worker(body.action,{id:body.id,revision:body.revision,data:body.data}),{headers});
   }
   const context=await worker('context');identity.store_id=context.store_id;

@@ -3,6 +3,7 @@ const vals=v=>Array.isArray(v)?v.map(String).filter(Boolean):v?[String(v)]:[];
 export function allowedValues(aspect,aspects){return (aspect.aspectValues||[]).filter(v=>!v.valueConstraints?.length||v.valueConstraints.some(c=>vals(aspects[c.applicableForLocalizedAspectName]).some(x=>c.applicableForLocalizedAspectValues.includes(x)))).map(v=>v.localizedValue);}
 export function validateListing(d,meta){
  const errors=[];
+ if(d.condition!=='1000')errors.push('Only New products can be listed. Used, refurbished and other conditions are not allowed.');
  if(!d.title?.trim()||d.title.length>80)errors.push('Title must contain 1–80 characters.');
  if(!d.description?.trim())errors.push('Add a description.');
  if(!meta.conditions.some(c=>c.conditionId===d.condition)||!conditionNames[d.condition])errors.push('Select a supported category condition.');

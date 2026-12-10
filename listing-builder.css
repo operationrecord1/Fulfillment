@@ -203,3 +203,20 @@ html.listing-drafts-page{scrollbar-gutter:stable}
 #variant-options-dialog{width:780px;max-width:calc(100vw - 32px);padding:32px;max-height:85vh;overflow:auto}
 #variants dialog::backdrop{background:#0007;backdrop-filter:blur(2px)}
 @media(max-width:600px){#variants .variant-summary{gap:8px;padding:10px 4px;flex-wrap:wrap}#variants .variant-meta{gap:5px}#variants .variant-buy-id,#variants .variant-price{margin:0;padding:0 6px}#variants .variant-edit-dialog{padding:28px 16px}#variants .variant-toolbar{padding:12px 4px}#variants .variant-toolbar button{max-width:150px}}
+
+/* Focused Product tab: details, pricing and store policies in one flow. */
+#product .product-heading,#product .category-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px}
+#product .product-heading h2,#product .category-heading label{margin:0}
+#product .product-heading h2{font-size:20px}
+#product .supplier-caption{font-size:12px;margin:0 0 20px;color:#77818b;overflow-wrap:anywhere}
+#product .product-title{margin-bottom:24px}
+#product .product-title input{font-size:14px}
+#product .product-basics{display:grid;grid-template-columns:1fr 2fr;gap:24px;margin:20px 0 24px}
+#product small{display:block;font-size:12px;font-weight:400;color:#75808b;margin-top:6px}
+#product .product-subsection{border-top:1px solid #e3e7eb;padding-top:24px;margin-top:24px}
+#product .product-subsection h2{font-size:17px;margin:0 0 16px}
+#product .policy-defaults{display:flex;align-items:center;gap:16px;justify-content:space-between;padding:12px 0}
+#product .policy-defaults .check{margin:0}
+#product #policy-defaults-status{font-size:12px}
+#product [hidden]{display:none!important}
+@media(max-width:600px){#product .product-basics{grid-template-columns:1fr;gap:12px}#product .policy-defaults{align-items:flex-start;flex-direction:column}#product .product-heading{flex-wrap:wrap}}
