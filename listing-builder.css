@@ -177,3 +177,29 @@ html.listing-drafts-page{scrollbar-gutter:stable}
 /* Expanded header uses elevation only; no silver rail or editor top rule. */
 .draft-card::after{content:none}
 .draft-card .draft-inline-editor{border-top:0}
+
+/* Compact supplier variant rows, matching the observed draft reference layout. */
+#variants .variant-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 12px;border-bottom:1px solid #e5e5e5}
+#variants .variant-toolbar .check{display:flex;align-items:center;gap:10px;margin:0;font-size:13px;font-weight:400;color:#747b83}
+#variants .variant-toolbar button,#variants .variant-add{background:transparent;border:0;color:#5e646b;font-size:13px;font-weight:600}
+#variants .variant{margin:0;padding:0;border:0;border-bottom:1px solid #e5e5e5;border-radius:0;background:#fff}
+#variants .variant-summary,#variants .source-only{display:flex;align-items:center;gap:16px;padding:10px 12px;min-height:88px}
+#variants .variant-select,#variant-select-all{width:16px;height:16px;min-width:16px;margin:0;accent-color:#2474d2}
+#variants .variant-summary>img,#variants .source-only>img{width:60px;height:60px;object-fit:contain;flex:none}
+#variants .variant-info{min-width:0;flex:1;display:block}
+#variants .variant-info strong{display:block;font-size:14px;font-weight:600;line-height:21px;overflow-wrap:anywhere}
+#variants .variant-meta{display:flex;align-items:center;flex-wrap:wrap;gap:0;margin-top:4px;font-size:12px;color:#747b83}
+#variants .variant-stock{background:#58bd89;color:#fff;padding:1px 4px;font-size:11px;line-height:16px;font-weight:700;white-space:nowrap}
+#variants .variant-stock.out{background:#d86a6a}
+#variants .variant-buy-id,#variants .variant-price{display:inline-block;padding:0 12px;margin-left:12px;border-left:1px solid #d9dde1}
+#variants .variant-edit{display:flex;align-items:center;justify-content:center;gap:8px;width:90px;height:34px;padding:3px 8px;border:1px solid #70777e;border-radius:3px;background:#fff;color:#626970;font-size:13px;font-weight:600;flex:none}
+#variants .variant-delete{display:grid;place-items:center;width:28px;height:34px;padding:0;margin:0 -10px 0 0;border:0;background:transparent;color:#7b8086;flex:none}
+#variants .variant-add{margin:8px 0;padding:10px 12px}
+#variants .variant-edit-dialog{width:780px;max-width:calc(100vw - 32px);max-height:85vh;padding:32px 40px;border-radius:4px;overflow:auto}
+#variants .variant-edit-dialog h2,#variant-options-dialog h2{font-size:24px;margin:0 0 14px}
+#variants .variant-edit-dialog>p{background:#f3f3f3;padding:16px;font-size:13px;margin:0 0 24px}
+#variants .variant-close{position:absolute;right:12px;top:10px;background:none;border:0;font-size:24px;color:#777;padding:0 8px}
+#variants .variant-done{display:block;margin:24px 0 0 auto;min-width:104px}
+#variant-options-dialog{width:780px;max-width:calc(100vw - 32px);padding:32px;max-height:85vh;overflow:auto}
+#variants dialog::backdrop{background:#0007;backdrop-filter:blur(2px)}
+@media(max-width:600px){#variants .variant-summary{gap:8px;padding:10px 4px;flex-wrap:wrap}#variants .variant-meta{gap:5px}#variants .variant-buy-id,#variants .variant-price{margin:0;padding:0 6px}#variants .variant-edit-dialog{padding:28px 16px}#variants .variant-toolbar{padding:12px 4px}#variants .variant-toolbar button{max-width:150px}}
