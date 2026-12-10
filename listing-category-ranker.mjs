@@ -1,5 +1,5 @@
-import {categoryWords} from './supabase/functions/listing-builder/category-candidates.mjs?v=category-local5';
-import {categoryConflict,categoryReview} from './supabase/functions/listing-builder/category.mjs?v=category-local5';
+import {categoryWords} from './supabase/functions/listing-builder/category-candidates.mjs?v=category-local6';
+import {categoryConflict,categoryReview} from './supabase/functions/listing-builder/category.mjs?v=category-local6';
 export function needsCategoryFallback(query,choices){
  const first=choices[0];if(!first)return true;
  if(categoryReview(query,first.path).message)return true;
@@ -19,4 +19,10 @@ export function canAutoSelectFallback(query,ranked){
  const shared=categoryWords(first.path).filter(t=>title.includes(t));
  if(ranked.length===1&&first.similarity>=0.35&&shared.length>=2)return true;
  return first.similarity>=0.42&&(!ranked[1]||first.similarity-ranked[1].similarity>=0.035||(sameLeaf&&explicitLeaf));
+}
+
+export function categoryFallbackDecision(query,choices,scores){
+ const ranked=rankCategoryCandidates(query,choices,scores);
+ const relevant=ranked.filter(c=>c.similarity>=Math.max(0.25,(ranked[0]?.similarity||0)-0.12));
+ return {choices:relevant,review:!canAutoSelectFallback(query,relevant)};
 }

@@ -79,3 +79,9 @@ test('known source-specific instruments do not fall into superficial categories'
  assert.ok(categoryConflict('Wheel Lock Removal Kit','Tools / Grinding Wheels & Cut-Off Wheels'));
  assert.ok(categoryConflict('Chicken Water Heater Base','Home / Water Heaters / Standard Water Heaters'));
 });
+
+import {categoryFallbackDecision} from './listing-category-ranker.mjs';
+test('discarded low-score candidates cannot prevent an otherwise valid auto-selection',()=>{
+ const result=categoryFallbackDecision('VR Face Cushion',[{id:'183073',name:'Other Virtual Reality Accs',path:'Consumer Electronics / Virtual Reality / Other Virtual Reality Accs'},{id:'parts',name:'Parts',path:'Consumer Electronics / Virtual Reality / Parts'}],[0.37,0.1]);assert.equal(result.choices.length,1);assert.equal(result.review,false);
+ assert.ok(categoryConflict('Silicone Air Fryer Liners','Business & Industrial / Cleaning / Trash Bags & Trash Liners'));
+});
