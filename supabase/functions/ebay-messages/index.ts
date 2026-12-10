@@ -29,7 +29,7 @@ Deno.serve(async(req:Request)=>{
    const d=r.status===204?{}:await r.json().catch(()=>({}));
    if(!r.ok||d.errors?.length){const e:any=new Error((d.errors||[]).map((x:any)=>x.message).join('; ')||'eBay request failed ('+r.status+')');e.status=r.status;throw e;}return d;
   }
-  if (['message_list','message_thread','message_reply'].includes(body.action)) {
+  if (['message_list','message_thread','message_reply','message_update'].includes(body.action)) {
    if (!context.scopes.includes('https://api.ebay.com/oauth/api_scope/commerce.message')) {
     return Response.json({error:'Reconnect this store with eBay Messages permission.'},{status:403,headers});
    }
@@ -48,6 +48,15 @@ Deno.serve(async(req:Request)=>{
    if (!/^[a-zA-Z0-9_-]{1,160}$/.test(id)) throw Error('Invalid conversation');
    if (body.action === 'message_thread') {
     return Response.json(await ebay(path+'/'+encodeURIComponent(id)+'?'+query),{headers});
+   }
+   if (body.action === 'message_update') {
+    const updates: Record<string, Record<string, unknown>> = {
+     READ: {read:true}, UNREAD: {read:false}, ARCHIVE: {conversationStatus:'ARCHIVE'},
+     RESTORE: {conversationStatus:'ACTIVE'}
+    };
+    if (!Object.hasOwn(updates,body.update)) throw Error('Invalid conversation update');
+    await ebay('/commerce/message/v1/update_conversation','POST',{conversationId:id,conversationType:type,...updates[body.update]});
+    return Response.json({updated:true},{headers});
    }
    const messageText = typeof body.text === 'string' ? body.text.trim() : '';
    if (type !== 'FROM_MEMBERS' || !messageText || messageText.length > 2000) throw Error('Enter a member reply of up to 2000 characters');

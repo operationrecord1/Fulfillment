@@ -13,3 +13,32 @@
 .message-thread form { margin-top: 14px; }
 .message-thread textarea { display: block; width: 100%; min-height: 90px; margin: 8px 0; box-sizing: border-box; font: inherit; }
 @media (max-width: 850px) { .message-layout { grid-template-columns: 1fr; } .message-layout nav { display: flex; gap: 6px; flex-wrap: wrap; } .message-layout nav button { width: auto; } }
+
+.message-layout { grid-template-columns: minmax(145px, 17%) minmax(250px, 35%) minmax(0, 1fr); align-items: start; }
+.message-center, .message-thread { max-height: max(420px, calc(100dvh - 180px)); }
+.message-center { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.message-tools { display: flex; justify-content: space-between; gap: 10px; padding: 12px 14px; border-bottom: 1px solid #dce5e0; font-size: 13px; }
+.message-list, .message-thread { overflow: auto; }
+.message-row { display: flex; align-items: center; gap: 8px; padding: 5px 10px; border-bottom: 1px solid #eef2ef; }
+.message-row input, .message-tools input { accent-color: #126348; }
+.message-row:has(input:checked) { background: #edf5ef; }
+.message-list .message-entry { display: grid; grid-template-columns: 38px minmax(0,1fr) auto; gap: 10px; align-items: start; margin: 0; border-color: transparent; }
+.message-entry[aria-current=true] { background: #e6f1e9; border-color: #a9c7b4; }
+.message-avatar { display: grid; place-items: center; width: 38px; height: 38px; background: #e3eee7; color: #21573f; border-radius: 10px; font-weight: 650; }
+.message-avatar.platform { background: #e9eef8; color: #345582; font-size: 11px; }
+.message-entry-copy > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.message-entry-copy > span, .message-entry time { font-size: 12px; }
+.message-entry-copy small, .message-entry time { color: #52665c; }
+.message-entry.unread strong::after { content: ' •'; color: #126348; }
+.message-thread header { gap: 12px; }
+.message-thread header button { white-space: nowrap; }
+@media (max-width: 850px) {
+  .message-layout { grid-template-columns: 1fr; }
+  .workspace-utility:not(.message-open) .message-thread { display: none; }
+  .workspace-utility.message-open .message-center { display: none; }
+}
+
+.message-tools { flex-wrap: wrap; }
+.message-tools div { display: flex; flex-wrap: wrap; gap: 5px; width: 100%; }
+.message-tools button { padding: 5px 8px; }
+.workspace-utility button:disabled { opacity: .45; cursor: default; }
