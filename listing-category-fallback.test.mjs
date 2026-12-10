@@ -89,3 +89,8 @@ test('discarded low-score candidates cannot prevent an otherwise valid auto-sele
 test('domain guards on an empty path do not skip candidate retrieval',async()=>{
  await assert.rejects(()=>resolveCategoryFallback('VR Face Cushion',[{id:'183073',name:'Other Virtual Reality Accs',path:'Consumer Electronics / Virtual Reality / Other Virtual Reality Accs'}],async()=>{throw Error('candidate retrieval reached');}),/candidate retrieval reached/);
 });
+
+test('reusable fryer accessories reject whole gas fryers and disposable packaging',()=>{
+ assert.ok(categoryConflict('Silicone Air Fryer Basket Liners Reusable','Business / Commercial Deep Fryers / Gas Fryers'));
+ assert.ok(categoryConflict('Silicone Air Fryer Basket Liners Reusable','Food Service / Restaurant Disposables / Food Packaging Wraps & Liners'));
+});

@@ -35,7 +35,8 @@ export function categoryConflict(query,path){
  const q=String(query||''),p=String(path||'');
  if(/\b(VR|Quest)\b.*\b(cushion|interface|face pad)\b/i.test(q)&&!(/Virtual Reality|\bVR\b/i.test(p)))return 'This VR accessory needs a Virtual Reality category, not a different kind of cushion.';
  if(/\bair fryer\b/i.test(q)&&!(/Kitchen|Food Service|Appliance|Bakeware|Baking|Cooking/i.test(p)))return 'An air fryer product needs a cooking category.';
- if(/\bair fryer\b.*\b(liner|basket|accessor)/i.test(q)&&/\/\s*(Air Fryers|Fryers|Deep Fryers)$/i.test(p))return 'This is an air fryer accessory, not a complete appliance.';
+ if(/\bair fryer\b.*\b(liner|basket|accessor)/i.test(q)&&/\/\s*[^/]*Fryers$/i.test(p))return 'This is an air fryer accessory, not a complete appliance.';
+ if(/\breusable\b/i.test(q)&&/Disposables/i.test(p))return 'A reusable product should not be categorized as disposable.';
  const rules=[
   [/\b(rodent|mouse|mice)\b.*\b(spray|repellent)\b/i,/Ultrasonic|Insect Repellent Sprays|Mechanical Repellents|Bear Repellent/i,'rodent spray'],
   [/\bpH\b.*\b(strips|test)\b/i,/Ornaments|Statues|Drug Testing|Glucose|Diabetes/i,'pH testing'],
