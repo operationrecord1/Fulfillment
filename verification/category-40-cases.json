@@ -1,0 +1,245 @@
+{
+  "method": "Title-based test drafts. First eight titles based on researched product names; remaining titles are controlled test inputs, not claimed Amazon imports.",
+  "cases": [
+    {
+      "number": 1,
+      "title": "OXO Good Grips Garlic Press",
+      "kind": "clear",
+      "expected": "Garlic presses"
+    },
+    {
+      "number": 2,
+      "title": "Etekcity Digital Kitchen Scale Stainless Steel",
+      "kind": "clear",
+      "expected": "Kitchen scales"
+    },
+    {
+      "number": 3,
+      "title": "Bodum Brazil French Press Coffee Maker",
+      "kind": "clear",
+      "expected": "French presses"
+    },
+    {
+      "number": 4,
+      "title": "LiBa Waterproof PEVA Shower Curtain Liner",
+      "kind": "clear",
+      "expected": "Shower curtains"
+    },
+    {
+      "number": 5,
+      "title": "OXO Good Grips Glass Salad Spinner",
+      "kind": "clear",
+      "expected": "Salad spinners"
+    },
+    {
+      "number": 6,
+      "title": "Logitech C920s Pro HD Webcam",
+      "kind": "clear",
+      "expected": "Webcams"
+    },
+    {
+      "number": 7,
+      "title": "Logitech K380 Bluetooth Keyboard",
+      "kind": "clear",
+      "expected": "Computer keyboards"
+    },
+    {
+      "number": 8,
+      "title": "Fiskars Micro Tip Pruning Snips",
+      "kind": "clear",
+      "expected": "Garden pruning tools"
+    },
+    {
+      "number": 9,
+      "title": "Mens Genuine Leather Belt Black",
+      "kind": "clear",
+      "expected": "Mens belts"
+    },
+    {
+      "number": 10,
+      "title": "Ceramic Flower Pot with Drainage Hole",
+      "kind": "clear",
+      "expected": "Plant pots"
+    },
+    {
+      "number": 11,
+      "title": "Stainless Steel Insulated Water Bottle 24oz",
+      "kind": "clear",
+      "expected": "Water bottles"
+    },
+    {
+      "number": 12,
+      "title": "Electric Rice Cooker 6 Cup Nonstick",
+      "kind": "clear",
+      "expected": "Rice cookers"
+    },
+    {
+      "number": 13,
+      "title": "Memory Foam Bed Pillow with Washable Cover",
+      "kind": "clear",
+      "expected": "Bed pillows"
+    },
+    {
+      "number": 14,
+      "title": "Thermal Blackout Window Curtains Pair",
+      "kind": "clear",
+      "expected": "Curtains"
+    },
+    {
+      "number": 15,
+      "title": "Dog Rubber Chew Toy for Aggressive Chewers",
+      "kind": "clear",
+      "expected": "Dog toys"
+    },
+    {
+      "number": 16,
+      "title": "Aquarium Air Pump with Air Stone",
+      "kind": "clear",
+      "expected": "Aquarium air pumps"
+    },
+    {
+      "number": 17,
+      "title": "Car Windshield Wiper Blades Pair 24 and 18 Inch",
+      "kind": "clear",
+      "expected": "Wiper blades"
+    },
+    {
+      "number": 18,
+      "title": "Bicycle Floor Pump with Pressure Gauge",
+      "kind": "clear",
+      "expected": "Bicycle pumps"
+    },
+    {
+      "number": 19,
+      "title": "Acoustic Guitar Capo Quick Release",
+      "kind": "clear",
+      "expected": "Guitar capos"
+    },
+    {
+      "number": 20,
+      "title": "USB C Hub 7 in 1 HDMI Adapter",
+      "kind": "clear",
+      "expected": "USB hubs"
+    },
+    {
+      "number": 21,
+      "title": "LED Desk Lamp Adjustable Dimmable",
+      "kind": "clear",
+      "expected": "Desk lamps"
+    },
+    {
+      "number": 22,
+      "title": "Digital Alarm Clock with Large Display",
+      "kind": "clear",
+      "expected": "Alarm clocks"
+    },
+    {
+      "number": 23,
+      "title": "Artist Acrylic Paint Brush Set",
+      "kind": "clear",
+      "expected": "Artists paint brushes"
+    },
+    {
+      "number": 24,
+      "title": "Resistance Bands for Exercise Set",
+      "kind": "clear",
+      "expected": "Resistance bands"
+    },
+    {
+      "number": 25,
+      "title": "Whisk",
+      "kind": "single-word",
+      "expected": "Kitchen whisks"
+    },
+    {
+      "number": 26,
+      "title": "Colander",
+      "kind": "single-word",
+      "expected": "Colanders"
+    },
+    {
+      "number": 27,
+      "title": "Stapler",
+      "kind": "single-word",
+      "expected": "Staplers"
+    },
+    {
+      "number": 28,
+      "title": "Binoculars",
+      "kind": "single-word",
+      "expected": "Binoculars"
+    },
+    {
+      "number": 29,
+      "title": "Ukulele",
+      "kind": "single-word",
+      "expected": "Ukuleles"
+    },
+    {
+      "number": 30,
+      "title": "Easel",
+      "kind": "single-word",
+      "expected": "Art easels"
+    },
+    {
+      "number": 31,
+      "title": "Hammock",
+      "kind": "single-word",
+      "expected": "Hammocks"
+    },
+    {
+      "number": 32,
+      "title": "Doormat",
+      "kind": "single-word",
+      "expected": "Door mats"
+    },
+    {
+      "number": 33,
+      "title": "Desk holder for pages while reading adjustable metal cookbook stand",
+      "kind": "awkward",
+      "expected": "Book stands"
+    },
+    {
+      "number": 34,
+      "title": "Little power brick for iPhone USB C 20W wall charger",
+      "kind": "awkward",
+      "expected": "Phone wall chargers"
+    },
+    {
+      "number": 35,
+      "title": "Warm hands knit winter gloves touchscreen",
+      "kind": "awkward",
+      "expected": "Winter gloves"
+    },
+    {
+      "number": 36,
+      "title": "Kitchen thing to open wine bottles corkscrew",
+      "kind": "awkward",
+      "expected": "Corkscrews"
+    },
+    {
+      "number": 37,
+      "title": "Mouse",
+      "kind": "ambiguous",
+      "expected": "Insufficient context: computer mouse or other product"
+    },
+    {
+      "number": 38,
+      "title": "Ring",
+      "kind": "ambiguous",
+      "expected": "Insufficient context: jewelry or other product"
+    },
+    {
+      "number": 39,
+      "title": "Case",
+      "kind": "ambiguous",
+      "expected": "Insufficient context: which case"
+    },
+    {
+      "number": 40,
+      "title": "New product",
+      "kind": "uninformative",
+      "expected": "No product type provided"
+    }
+  ]
+}
