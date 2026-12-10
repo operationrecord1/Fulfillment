@@ -88,17 +88,6 @@ body{background:#fff;color:#3f4650}a{color:#2474d2}button,.button{background:#24
 .draft-card>summary,.draft-card[open]>summary{position:relative;min-height:84px;padding:14px 16px;gap:12px;background:none;cursor:pointer}
 .draft-card>summary:hover{background:#f7faff}
 .draft-card>summary::before{order:0;color:#2474d2;flex:none;margin-left:14px}
-@media (hover:hover){
- .draft-card[open]:hover::before{
-  content:"";
-  position:absolute;
-  inset:0 auto 0 0;
-  width:44px;
-  background:#fafbfc;
-  z-index:1;
-  pointer-events:none;
- }
-}
 .draft-card::after{
  content:"";
  position:absolute;
@@ -175,3 +164,8 @@ html.listing-drafts-page{scrollbar-gutter:stable}
 @media(prefers-reduced-motion:reduce){
  .draft-card,.draft-card::after,.draft-card::details-content{transition:none!important}
 }
+
+/* Draft editor begins directly below a persistent header divider. */
+.draft-card>.draft-preview{display:none}
+.draft-card>summary{border-bottom:1px solid transparent}
+.draft-card[open]>summary{border-bottom-color:#e5e5e5}
