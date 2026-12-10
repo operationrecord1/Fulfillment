@@ -1,5 +1,5 @@
-import {latestCategoryRequest,retryCategoryRead} from './listing-category.mjs?v=category-guard41';
-import {categoryInput,categoryReview,categoryConfirmationKey} from './supabase/functions/listing-builder/category.mjs?v=category-guard41';
+import {latestCategoryRequest,retryCategoryRead} from './listing-category.mjs?v=category-sheet45';
+import {categoryInput,categoryReview,categoryConfirmationKey} from './supabase/functions/listing-builder/category.mjs?v=category-sheet45';
 import {mountDescriptionEditor,cleanDescription} from './listing-description-editor.mjs?v=variation-import1';
 import {installImageTooltips} from './listing-image-tooltips.mjs?v=variation-import1';
 import {mountAspectPicker,readAspect,writeAspect,checkAspectValue} from './listing-specifics.mjs?v=variation-import1';
@@ -334,7 +334,7 @@ function createDraftCard(d,store){
    item.frame=document.createElement('iframe');
    item.frame.className='draft-inline-editor';
    item.frame.title='Edit draft: '+label;
-   item.frame.src=editorUrl+'&embedded=1&accordion=1&v=category-guard41';
+   item.frame.src=editorUrl+'&embedded=1&accordion=1&v=category-sheet45';
    find('.draft-preview').after(item.frame);
   }
   if(!action)return;

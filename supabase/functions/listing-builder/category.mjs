@@ -12,6 +12,7 @@ export function categoryInput(title,sourceTitle=''){
  return {query:raw.slice(0,80),problem:''};
 }
 export function categoryReview(query,path){
+ const conflict=categoryConflict(query,path);if(conflict)return {message:conflict,blocking:true};
  const tokens=words(query),p=String(path||'');
  if(tokens.length===1&&ambiguous.has(tokens[0]))return {message:'This title can describe different products. Add the product type or confirm that this category matches your item.',blocking:false};
  if(/\b(car|truck|automotive|windshield|windscreen)\b/i.test(query)&&/Heavy Equipment/i.test(p))return {message:'This automotive title was matched to Heavy Equipment. eBay Motors needs its own category tree; do not publish this recommendation.',blocking:true};
@@ -27,4 +28,28 @@ export function categoryValidationError(d){
  if(review.blocking)return review.message;
  if(review.message&&d.categoryConfirmation!==categoryConfirmationKey(d))return review.message;
  return '';
+}
+
+// Observed product-type contradictions. These checks do not certify other matches.
+export function categoryConflict(query,path){
+ const q=String(query||''),p=String(path||'');
+ const rules=[
+  [/\b(rodent|mouse|mice)\b.*\b(spray|repellent)\b/i,/Ultrasonic|Insect Repellent Sprays/i,'rodent spray'],
+  [/\bpH\b.*\b(strips|test)\b/i,/Ornaments|Statues|Drug Testing/i,'pH testing'],
+  [/\b(chicken|poultry)\b.*\b(water|heater|waterer)\b/i,/Fish & Aquariums/i,'poultry equipment'],
+  [/\bfurnace ignit(?:er|or)\b/i,/\/\s*Central Furnaces$/i,'a furnace replacement part'],
+  [/\b(VR|Quest)\b.*\b(cushion|interface|face pad)\b/i,/VR Headsets$/i,'a VR accessory'],
+  [/\b(skin|surgical)\b.*\bstaple\b.*\b(remover|removal)\b/i,/Dental Instruments$/i,'skin staple removal'],
+  [/\b(wheel lock|lug nut)\b.*\b(removal|extractor)\b/i,/Drill Bits$/i,'wheel removal tools']
+ ];
+ for(const [titlePattern,pathPattern,type] of rules)if(titlePattern.test(q)&&pathPattern.test(p))return 'eBay returned a category that conflicts with '+type+'. Add more product detail or choose a matching category before publishing.';
+ return '';
+}
+export function categoryRetryQuery(query,path){
+ if(!categoryConflict(query,path))return '';
+ const q=String(query),parts=q.split(',').map(s=>s.trim());
+ if(/poultry/i.test(q))return parts.find(s=>/poultry/i.test(s))||'';
+ if(/skin.*staple/i.test(q)&&/surgical/i.test(q))return 'Surgical Skin Staple Remover';
+ if(/wheel lock/i.test(q)&&/lug nut/i.test(q))return 'Wheel Lock Lug Nut Removal Tool';
+ return parts[0].split(/\s+for\s+/i)[0].trim();
 }

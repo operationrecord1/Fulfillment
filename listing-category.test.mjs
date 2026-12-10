@@ -77,3 +77,38 @@ test('unusable letter-only input cannot accept unrelated live inventory suggesti
  assert.equal(categoryInput('zxqvplmnzzqq','Logitech Wireless Computer Mouse').query,'Logitech Wireless Computer Mouse');
  assert.equal(categoryInput('USB-C Hub').query,'USB-C Hub');
 });
+
+import {categoryConflict} from './supabase/functions/listing-builder/category.mjs';
+test('observed product-purpose contradictions block even confirmed categories',()=>{
+ for(const [title,path] of [
+ ['Rodent Repellent Spray','Garden / Ultrasonic Pest Repellers'],
+ ['Rodent Repellent Spray','Garden / Insect Repellent Sprays'],
+ ['pH Test Strips for Saliva and Urine','Health / Drug Testing'],
+ ['Chicken Water Heater Base','Pet Supplies / Fish & Aquariums / Heaters & Chillers'],
+ ['Hot Surface Furnace Igniter','Home / Central Furnaces'],
+ ['VR Face Cushion for Meta Quest 2','Virtual Reality / PC & Console VR Headsets'],
+ ['Sterile Skin Staple Remover Kit','Medical / Dental Instruments'],
+ ['Wheel Lock Removal Kit, Lug Nut Extractor Set','Tools / Drill Bits']]){
+  const d={title,category:'real-ebay-id',categoryName:path};d.categoryConfirmation=categoryConfirmationKey(d);
+  assert.ok(categoryConflict(title,path),title);assert.ok(categoryValidationError(d),title);
+ }
+});
+test('focused retry uses real eBay response and only loads final metadata',async()=>{
+ const queries=[],metadata=[];
+ const r=await latestCategoryRequest().resolve('110V Chicken Water Heater Base, Heated Poultry Waterer Base, 38W',async q=>{queries.push(q);return queries.length===1?response('wrong'):response('right');},async id=>{metadata.push(id);return {};});
+ // Generic responses have no detected conflict and retain eBay ordering.
+ assert.equal(queries.length,1);assert.equal(r.choices[0].id,'wrong');
+ const actual=await latestCategoryRequest().resolve('Chicken Water Heater Base, Heated Poultry Waterer Base',async q=>{
+  queries.push(q);return {categorySuggestions:[suggestion(q==='Heated Poultry Waterer Base'?'177801':'177799',q==='Heated Poultry Waterer Base'?'Backyard Poultry Supplies':'Pet Supplies / Fish & Aquariums / Heaters & Chillers')]};
+ },async id=>{metadata.push(id);return {};});
+ assert.equal(actual.choices[0].id,'177801');assert.equal(metadata.at(-1),'177801');assert.ok(!metadata.includes('177799'));
+});
+test('unresolved contradiction never loads incompatible metadata and does not retry forever',async()=>{
+ let calls=0;const r=await latestCategoryRequest().resolve('VR Face Cushion for Meta Quest 2, Facial Interface',async()=>{calls++;return {categorySuggestions:[suggestion('183068','PC & Console VR Headsets')]};},()=>{throw Error('Must not load');});
+ assert.equal(calls,2);assert.equal(r.metadata,null);assert.ok(categoryReview(r.query,r.choices[0].path).blocking);
+});
+test('specific correct matches are not flagged just because they are accessories',()=>{
+ assert.equal(categoryConflict('VR Face Cushion','Virtual Reality / Parts & Accessories'),'');
+ assert.equal(categoryConflict('Hot Surface Furnace Igniter','HVAC / HVAC & Refrigeration Igniters'),'');
+ assert.equal(categoryConflict('Surgical Skin Staple Remover','Medical / Other Medical, Lab & Dental Supplies'),'');
+});
