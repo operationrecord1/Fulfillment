@@ -71,3 +71,9 @@ test('superseded errors are ignored rather than overwriting a newer success',asy
  await c.resolve('new',async()=>response('new'),async()=>({}));
  old.reject(Error('Network failed'));assert.equal(await pending,null);
 });
+
+test('unusable letter-only input cannot accept unrelated live inventory suggestions',()=>{
+ assert.ok(categoryInput('zxqvplmnzzqq').problem);
+ assert.equal(categoryInput('zxqvplmnzzqq','Logitech Wireless Computer Mouse').query,'Logitech Wireless Computer Mouse');
+ assert.equal(categoryInput('USB-C Hub').query,'USB-C Hub');
+});

@@ -4,10 +4,11 @@ const generic=new Set(['new','brand','product','products','item','items','thing'
 const ambiguous=new Set(['case','cover','stand','holder','adapter','charger','ring','mouse','apple','pad','board','screen','filter']);
 export function categoryInput(title,sourceTitle=''){
  const raw=String(title||'').trim(),source=String(sourceTitle||'').trim(),tokens=words(raw),useful=tokens.filter(w=>!generic.has(w)&&!/^\d+$/.test(w));
- const unclear=!useful.length||(tokens.length===1&&ambiguous.has(tokens[0]));
+ const unusable=tokens.length===1&&/^[b-df-hj-np-tv-z]{7,}$/.test(tokens[0]);
+ const unclear=unusable||!useful.length||(tokens.length===1&&ambiguous.has(tokens[0]));
  const sourceUseful=words(source).filter(w=>!generic.has(w)&&!/^\d+$/.test(w));
  if((!raw||unclear)&&sourceUseful.length>=2)return {query:source.slice(0,80),problem:''};
- if(!useful.length||raw.length<3)return {query:'',problem:'Add the product type to your title so eBay can recommend a category.'};
+ if(unusable||!useful.length||raw.length<3)return {query:'',problem:'Add the product type to your title so eBay can recommend a category.'};
  return {query:raw.slice(0,80),problem:''};
 }
 export function categoryReview(query,path){
