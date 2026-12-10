@@ -131,9 +131,9 @@ html.listing-drafts-page{scrollbar-gutter:stable}
 .draft-card[open]>.draft-preview{flex:0 1 auto;max-height:160px;overflow:auto;box-sizing:border-box}
 .draft-card .draft-inline-editor{flex:1 1 0;height:0;min-height:0}
 
-/* Continuous draft rows; reference hover outline and elevation. */
+/* Closed rows remain continuous; expanded cards use reference spacing and elevation. */
 .draft-card,.draft-card[open]{margin:0;border-radius:0;border-color:transparent;border-bottom-color:#e5e5e5;box-shadow:none}
-.draft-card[open]{border-color:#e5e5e5;box-shadow:1px 2px 8px rgba(22,70,126,.2)}
+.draft-card[open]{margin-bottom:10px;border-radius:4px;border-color:#e5e5e5;box-shadow:1px 2px 8px rgba(22,70,126,.2)}
 .draft-card>summary:hover{background:transparent}
 @media(hover:hover){.draft-card:hover{border-color:#e5e5e5;box-shadow:1px 2px 8px rgba(22,70,126,.2);z-index:1}}
 
@@ -156,7 +156,7 @@ html.listing-drafts-page{scrollbar-gutter:stable}
 /* Keep the summary stationary and reveal the editor without a layout jump. */
 .draft-card[open]::after{opacity:1}
 @media(min-width:1025px){
- .draft-card,.draft-card[open],.draft-card:not([open]){min-height:0;max-height:none;overflow:clip;transition:height 280ms cubic-bezier(.2,0,0,1)}
+ .draft-card,.draft-card[open],.draft-card:not([open]){min-height:0;max-height:none;overflow:clip;transition:height 280ms cubic-bezier(.2,0,0,1),margin-bottom 280ms cubic-bezier(.2,0,0,1)}
  .draft-card>summary,.draft-card[open]>summary,.draft-card:not([open])>summary{height:103px;min-height:103px;max-height:103px}
  .draft-card::details-content,.draft-card:not([open])::details-content{display:flex;height:0;overflow:clip;transition:height 280ms cubic-bezier(.2,0,0,1),content-visibility 280ms allow-discrete}
  .draft-card[open]::details-content{height:415px}
