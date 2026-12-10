@@ -34,7 +34,7 @@ field('title').addEventListener('input',updateTitleCount);
 $('#save-draft').onclick=()=>run(async()=>{await save();dirty=false;if(accordion){message('Draft saved. You can collapse this card and keep editing another draft.');return;}if(embedded)window.parent.location.hash='#workspace/listings/drafts';else location.href='create-listing.html?view=drafts&v=variation-import1&store='+encodeURIComponent(storeId);});
 const categoryRequests=latestCategoryRequest();let categoryTimer,categoryPending=null,categoryTitle='',categoryMode='automatic';
 const categoryQuery=()=>String(field('title').value.trim()||amazonImport?.title||'').slice(0,80);
-function categoryStatus(text,error=false){$('#category-status').textContent=text;$('#category-status').classList.toggle('error',error);}
+function categoryStatus(text,error=false){const selected=field('category').selectedOptions[0];$('#category-display').value=field('category').value?(selected?.textContent||'').split(' / ').at(-1):'';$('#category-display').title=categoryName||'';$('#category-status').textContent=text;$('#category-status').classList.toggle('error',error);}
 async function resolveAutomaticCategory(force=false){
  const query=categoryQuery();if(state==='published'||query.length<3)return;
  if(!force&&query===categoryTitle&&field('category').value){categoryStatus('Recommended by eBay · '+categoryName.split(' / ').at(-1)+' · Selected automatically.');return;}
@@ -44,7 +44,7 @@ async function resolveAutomaticCategory(force=false){
   if(!result||query!==categoryQuery())return;
   if(!result.choices.length){categoryStatus('eBay found no matching category. Make the title more specific or retry.',true);return;}
   const previous=collect(),select=field('category'),chosen=result.choices[0];
-  select.replaceChildren();for(const c of result.choices)option(select,c.id,c.path);
+  select.replaceChildren();option(select,chosen.id,chosen.path);
   select.value=chosen.id;categoryName=chosen.path;categoryMode='automatic';
   if(loadedCategory!==chosen.id)omittedAspects=[];
   await loadMetadata(previous,result.metadata);categoryTitle=query;$('#category-path').textContent=chosen.path;
