@@ -12,3 +12,10 @@ export function shortlistCategories(query,leaves,limit=36){
  const frequency=new Map();const indexed=leaves.map(c=>{const tokens=categoryWords(c.path);for(const t of tokens)frequency.set(t,(frequency.get(t)||0)+1);return {c,tokens,leaf:categoryWords(c.name)};});
  return indexed.map(({c,tokens,leaf})=>{let score=0;for(const t of terms)if(tokens.includes(t)){const weight=Math.log(1+leaves.length/(frequency.get(t)||1));score+=weight*(leaf.includes(t)?2:0.4)*(head.includes(t)?1.5:1);}return {...c,retrievalScore:score};}).filter(c=>c.retrievalScore>0).sort((a,b)=>b.retrievalScore-a.retrievalScore).slice(0,limit);
 }
+
+// Search actual leaf paths, including ancestors, without inventing selectable categories.
+export function searchCategoryLeaves(query,leaves,offset=0,limit=40){
+ const raw=String(query||'').trim().toLowerCase(),terms=categoryWords(raw),phrase=terms.join(' ');
+ const matches=leaves.map(c=>{const tokens=categoryWords(c.path),leaf=categoryWords(c.name),label=leaf.join(' ');const match=!raw||c.id===raw||(terms.length&&terms.every(t=>tokens.some(w=>w===t||w.startsWith(t))));return {c,match,score:c.id===raw?100:label===phrase?50:label.startsWith(phrase)&&phrase?30:terms.filter(t=>leaf.includes(t)).length*5};}).filter(x=>x.match).sort((a,b)=>b.score-a.score||a.c.path.localeCompare(b.c.path));
+ return {choices:matches.slice(offset,offset+limit).map(x=>x.c),total:matches.length,nextOffset:offset+limit<matches.length?offset+limit:null};
+}
