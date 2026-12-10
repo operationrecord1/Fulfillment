@@ -168,4 +168,4 @@ html.listing-drafts-page{scrollbar-gutter:stable}
 /* Draft editor begins directly below a persistent header divider. */
 .draft-card>.draft-preview{display:none}
 .draft-card>summary{border-bottom:1px solid transparent}
-.draft-card[open]>summary{border-bottom-color:#e5e5e5}
+.draft-card[open]>summary{border-bottom-color:transparent;box-shadow:1px 2px 8px rgba(22,70,126,.2);z-index:2}
