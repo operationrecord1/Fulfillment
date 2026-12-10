@@ -236,3 +236,5 @@ html.listing-drafts-page{scrollbar-gutter:stable}
 .draft-opening label{font-size:13px}.draft-opening input{background:#fff;color:#4f5660}
 .draft-opening-line{height:36px;background:#f5f7f9;border-radius:3px;margin-top:24px}.draft-opening-line.short{width:48%}
 .accordion-editor #notice:not(.error){display:none}
+
+.saved-draft-editor #amazon-origin:empty{display:none}

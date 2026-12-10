@@ -12,7 +12,7 @@ import {allowedValues,conditionNames} from './supabase/functions/listing-builder
 const $=s=>document.querySelector(s),form=$('#editor'),notice=$('#notice');
 const params=new URLSearchParams(location.search),draftView=params.get('view')==='drafts';
 if(draftView)document.documentElement.classList.add('listing-drafts-page');
-const accordion=params.get('accordion')==='1';let editorInitialized=false;if(accordion){document.body.classList.add('accordion-editor');document.documentElement.classList.add('listing-accordion-page');}if(!draftView&&!params.get('id'))document.body.classList.add('url-first');if(params.get('id')){document.querySelector('.product-heading')?.remove();const caption=document.querySelector('#amazon-origin');document.querySelector('.product-title')?.after(caption);}
+const accordion=params.get('accordion')==='1';let editorInitialized=false;if(accordion){document.body.classList.add('accordion-editor');document.documentElement.classList.add('listing-accordion-page');}if(!draftView&&!params.get('id'))document.body.classList.add('url-first');if(params.get('id')){document.body.classList.add('saved-draft-editor');document.querySelector('.product-heading')?.remove();const caption=document.querySelector('#amazon-origin');document.querySelector('.product-title')?.after(caption);}
 const embedded=params.get('embedded')==='1';if(embedded)document.body.classList.add('embedded');
 let id=params.get('id')||crypto.randomUUID(),revision=0,storeId=params.get('store')||undefined,images=[],mainPhotoIndex=0,variants=[],meta=null,metadataSerial=0,dirty=false,busy=false,state='draft',categoryName='',loadedCategory='',amazonImport=null,omittedAspects=[];
 const storage={getItem:k=>sessionStorage.getItem(k)||localStorage.getItem(k),setItem:(k,v)=>{const keep=localStorage.getItem('fulfillment-remember')==='true';(keep?sessionStorage:localStorage).removeItem(k);(keep?localStorage:sessionStorage).setItem(k,v);},removeItem:k=>{sessionStorage.removeItem(k);localStorage.removeItem(k);}};
@@ -177,7 +177,7 @@ $('#open-add-photo').onclick=()=>$('#add-photo-dialog').showModal();$('#close-ad
 async function loadMetadata(saved,prepared){
  const category=field('category').value;if(!category)return;const serial=++metadataSerial;
  $('#specifics-status').textContent='Loading current category requirements from eBay…';
- const result=prepared||await categoryRead('metadata',{category});await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));if(serial!==metadataSerial||category!==field('category').value)return;meta=result;loadedCategory=category;
+ const result=prepared||await categoryRead('metadata',{category});if(!accordion||editorInitialized)await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));if(serial!==metadataSerial||category!==field('category').value)return;meta=result;loadedCategory=category;
  renderAspects(saved?.aspects||{});$('#recommended-specifics').textContent=meta.aspects.filter(a=>!a.aspectConstraint?.aspectRequired&&a.aspectConstraint?.aspectUsage==='RECOMMENDED').length+' Recommended item specifics';$('#optional-specifics').textContent=meta.aspects.filter(a=>!a.aspectConstraint?.aspectRequired&&a.aspectConstraint?.aspectUsage!=='RECOMMENDED').length+' Additional item specifics';field('condition').replaceChildren();option(field('condition'),'','Choose condition');for(const c of meta.conditions){if(c.conditionId==='1000')option(field('condition'),c.conditionId,c.conditionDescription||'New');}
  if(saved?.condition&&saved.condition!=='1000'){field('condition').value='';message('This saved draft has a non-new condition. Confirm the product is new before listing.',true);}else if(meta.conditions.some(c=>c.conditionId==='1000')){field('condition').value='1000';if(notice.textContent==='This category does not offer New condition. Choose a category that supports new products.')message('Current eBay category requirements loaded.');}else message('This category does not offer New condition. Choose a category that supports new products.',true);
  $('#specifics-status').textContent=categoryName+' · '+meta.aspects.length+' item specifics from eBay · Checked '+new Date(meta.checkedAt).toLocaleTimeString()+'. Required fields have an asterisk.';
@@ -364,7 +364,7 @@ function createDraftCard(d,store){
    item.frame=document.createElement('iframe');
    item.frame.className='draft-inline-editor';
    item.frame.title='Edit draft: '+label;
-   item.frame.src=editorUrl+'&embedded=1&accordion=1&v=draft-fast1';
+   item.frame.src=editorUrl+'&embedded=1&accordion=1&v=draft-fast2';
    item.frame.style.visibility='hidden';
    item.frame.loading='eager';
    find('.draft-preview').after(item.frame);
