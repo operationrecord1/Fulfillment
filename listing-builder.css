@@ -99,12 +99,14 @@ body{background:#fff;color:#3f4650}a{color:#2474d2}button,.button{background:#24
   pointer-events:none;
  }
 }
-.draft-card[open]::after{
+.draft-card::after{
  content:"";
  position:absolute;
  inset:0 auto 0 0;
  width:4px;
  background:#c5cdd2;
+ opacity:0;
+ transition:opacity 240ms ease;
  z-index:1;
  pointer-events:none;
 }
@@ -161,3 +163,15 @@ html.listing-drafts-page{scrollbar-gutter:stable}
 #draft-list input[type=checkbox]{appearance:none;width:16px;min-width:16px;height:16px;min-height:16px;box-sizing:border-box;flex-shrink:0;border:1px solid #aeb6bf;border-radius:4px;background:transparent;padding:0;box-shadow:none;cursor:pointer;accent-color:#000;transition:none}
 #draft-list input[type=checkbox]:checked:not(:indeterminate){border-color:#333;background:#333 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m2.4 6 2.3 2.3 4.9-5' fill='none' stroke='white' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px 12px no-repeat}
 #draft-list input[type=checkbox]:indeterminate{border-color:#333;background:linear-gradient(white,white) center/8px 2px no-repeat #333}
+
+/* Keep the summary stationary and reveal the editor without a layout jump. */
+.draft-card[open]::after{opacity:1}
+@media(min-width:1025px){
+ .draft-card,.draft-card[open],.draft-card:not([open]){min-height:0;max-height:none;overflow:clip;transition:height 280ms cubic-bezier(.2,0,0,1)}
+ .draft-card>summary,.draft-card[open]>summary,.draft-card:not([open])>summary{height:103px;min-height:103px;max-height:103px}
+ .draft-card::details-content,.draft-card:not([open])::details-content{display:flex;height:0;overflow:clip;transition:height 280ms cubic-bezier(.2,0,0,1),content-visibility 280ms allow-discrete}
+ .draft-card[open]::details-content{height:415px}
+}
+@media(prefers-reduced-motion:reduce){
+ .draft-card,.draft-card::after,.draft-card::details-content{transition:none!important}
+}
