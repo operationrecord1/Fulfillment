@@ -521,7 +521,10 @@
             selected.has(key(x)),
           ]);
           const previousRow = existing.get(key(x));
-          if (previousRow?.dataset.signature === signature) {
+          if (
+            previousRow?.dataset.signature === signature &&
+            previousRow.querySelector("input").checked === selected.has(key(x))
+          ) {
             children.push(previousRow);
             continue;
           }
