@@ -450,13 +450,10 @@ test("pagination retries the same offset after failure and skips exhausted sourc
     return { data: { seller: "shop", offset: b.offset, conversations: [] } };
   });
   await wait();
-  t.d.querySelector(".message-pagination button").click();
+  scrollForNext(t);
   await wait();
   await wait();
-  assert.match(
-    t.d.querySelector(".message-pagination").textContent,
-    /Try loading more/,
-  );
+  assert.match(t.d.querySelector(".message-pagination").textContent, /^$/);
   t.d.querySelector(".message-pagination button").click();
   await wait();
   await wait();
@@ -509,7 +506,7 @@ test("mixed inbox exposes older members only after notification pages reach thei
     t.d.querySelector(".message-list").textContent,
     /September member/,
   );
-  t.d.querySelector(".message-pagination button").click();
+  scrollForNext(t);
   await wait();
   await wait();
   const titles = [...t.d.querySelectorAll(".message-subject")].map(
@@ -529,3 +526,14 @@ test("mixed inbox exposes older members only after notification pages reach thei
   );
   t.close();
 });
+
+function scrollForNext(t) {
+  const list = t.d.querySelector(".message-list");
+  Object.defineProperties(list, {
+    clientHeight: { value: 600, configurable: true },
+    scrollHeight: { value: 2000, configurable: true },
+  });
+  list.scrollTop = 1300;
+  list.onscroll();
+  list.scrollTop = 0;
+}

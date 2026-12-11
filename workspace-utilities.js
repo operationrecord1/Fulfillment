@@ -507,13 +507,30 @@
           ? oldAnchor.getBoundingClientRect().top - listTop
           : 0;
         list.removeAttribute("aria-busy");
-        list.replaceChildren();
+        const existing = new Map(
+          [...list.children]
+            .filter((el) => el.dataset.key)
+            .map((el) => [el.dataset.key, el]),
+        );
+        const children = [];
         for (const x of filtered()) {
+          const signature = JSON.stringify([
+            x.row,
+            x.seller,
+            active && key(active) === key(x),
+            selected.has(key(x)),
+          ]);
+          const previousRow = existing.get(key(x));
+          if (previousRow?.dataset.signature === signature) {
+            children.push(previousRow);
+            continue;
+          }
           const { row, source, seller } = x,
             m = row.latestMessage || {},
             who = party(row, seller, source),
             item = make("div", "", "message-row");
           item.dataset.key = key(x);
+          item.dataset.signature = signature;
           const check = make("input");
           check.type = "checkbox";
           check.checked = selected.has(key(x));
@@ -553,32 +570,25 @@
           }
           entry.append(visual, copy);
           item.append(check, entry);
-          list.append(item);
+          children.push(item);
         }
         if (!filtered().length) {
           const el = make("div", "", "message-list-empty");
-          if (!search.value) {
-            el.append(
-              Object.assign(make("img", "", "message-mailbox"), {
-                src: "https://i.ebayimg.com/00/s/MTUwMFgxNTAw/z/GD4AAOSwCYBlzRIZ/$_1.PNG?set_id=2",
-                alt: "",
-              }),
-            );
-          }
           el.append(
             make(
               "h2",
               search.value ? "No matching messages" : "No messages here",
             ),
-            make(
-              "p",
-              search.value
-                ? "Try a buyer name, product title or order number."
-                : "New messages will appear here.",
-            ),
           );
-          list.append(el);
+          children.push(el);
         }
+        const wanted = new Set(children);
+        for (const child of [...list.children])
+          if (!wanted.has(child)) child.remove();
+        children.forEach((child, index) => {
+          if (list.children[index] !== child)
+            list.insertBefore(child, list.children[index] || null);
+        });
         if (!active) {
           if (!rows.length && !search.value) thread.replaceChildren();
           else if (!thread.querySelector(".message-empty")) emptyThread();
@@ -591,17 +601,16 @@
           : scroll;
         renderTools();
         pagination.replaceChildren();
-        if (pages.some((p) => p.data.next)) {
-          const more = button("More messages", () =>
-            load(offset + 25, false, true),
-          );
-          more.disabled = loading;
-          pagination.append(more);
-        }
       }
       async function load(nextOffset = 0, quiet = false, append = false) {
         if (disposed) return;
         const version = ++generation;
+        const loadingIndicator = append
+          ? setTimeout(() => {
+              if (!disposed && version === generation && loading)
+                skeleton(pagination, "more");
+            }, 150)
+          : null;
         loading = true;
         refresh.disabled = true;
         status.textContent = "";
@@ -713,14 +722,22 @@
           if (append) {
             status.textContent = error.message;
             pagination.replaceChildren(
-              button("Try loading more", () => load(offset + 25, false, true)),
+              button(
+                "Retry loading messages",
+                () => load(offset + 25, false, true),
+                "refresh",
+              ),
             );
           } else if (!quiet) showError(list, error, () => load(nextOffset));
           else
             status.textContent =
               "Messages could not refresh. Your current conversation is still available.";
         } finally {
+          clearTimeout(loadingIndicator);
           if (version === generation) {
+            pagination.removeAttribute("aria-busy");
+            if (pagination.querySelector(".message-wait"))
+              pagination.replaceChildren();
             loading = false;
             refresh.disabled = false;
             if (!status.textContent && !searching)
@@ -1293,7 +1310,7 @@
           !loading &&
           list.clientHeight > 0 &&
           pages.some((p) => p.data.next) &&
-          list.scrollHeight - list.scrollTop - list.clientHeight < 500
+          list.scrollHeight - list.scrollTop - list.clientHeight < 240
         )
           load(offset + 25, false, true);
       }
@@ -1315,6 +1332,7 @@
               !disposed &&
               search.value.trim() === q &&
               folder === searchFolder &&
+              filtered().length < 20 &&
               pages.some((p) => p.data.next)
             ) {
               if (!(await load(offset + 25, false, true))) break;

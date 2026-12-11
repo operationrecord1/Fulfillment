@@ -1252,3 +1252,60 @@ dialog.message-lightbox .message-lightbox-close:focus-visible {
   width: 24px;
   height: 24px;
 }
+
+/* Reuse the workspace checkbox states in Messages. */
+
+/* Static states adapted from KhaledMatalkah's MIT-licensed Tame Owl 66. */
+#info-article .messages-workspace input[type="checkbox"] {
+  appearance: none !important;
+  inline-size: 16px;
+  block-size: 16px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  border: 1px solid #aeb6bf !important;
+  border-radius: 4px;
+  background: transparent;
+  transition: none;
+  animation: none;
+}
+#info-article
+  .messages-workspace
+  input[type="checkbox"]:checked:not(:indeterminate) {
+  border-color: #333 !important;
+  background: #333
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m2.4 6 2.3 2.3 4.9-5' fill='none' stroke='white' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center/12px 12px no-repeat;
+}
+#info-article .messages-workspace input[type="checkbox"]:focus-visible {
+  outline: 2px solid #466a97;
+  outline-offset: 2px;
+}
+#info-article
+  .messages-workspace
+  .message-tools
+  input[type="checkbox"]:indeterminate {
+  border-color: #333 !important;
+  background: #333 linear-gradient(#fff, #fff) center/8px 2px no-repeat;
+}
+@media (forced-colors: active) {
+  #info-article .messages-workspace input[type="checkbox"] {
+    appearance: auto !important;
+  }
+}
+
+.message-pagination {
+  border-top: 0;
+  justify-content: center;
+  padding: 0;
+  min-height: 0;
+}
+.message-pagination .message-wait {
+  padding: 10px;
+  min-height: 0;
+  flex: none;
+}
+.message-pagination .message-spinner {
+  width: 18px;
+  height: 18px;
+  border-width: 2px;
+}
