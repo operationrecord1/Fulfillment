@@ -34,7 +34,20 @@ window.WorkspaceSidebar={mount({root,nav,profile,userId,investor,onCreate}){
   try{localStorage.setItem(key,value?'closed':'open');}catch{}
  }
  let saved=false;try{saved=localStorage.getItem(key)==='closed';}catch{}toggle.onclick=()=>collapse(!root.classList.contains('ws-collapsed'),true);
- const tip=document.createElement('div');tip.className='ws-tooltip';tip.setAttribute('role','tooltip');tip.hidden=true;root.append(tip);function hideTip(){tip.hidden=true;}function showTip(e){const target=e.target.closest('a,button');if(!target||!root.classList.contains('ws-collapsed')||!matchMedia('(min-width:1025px)').matches)return;tip.textContent=target.getAttribute('aria-label')||target.textContent;const r=target.getBoundingClientRect();tip.style.left=(side.getBoundingClientRect().right+8)+'px';tip.style.top=Math.max(8,Math.min(innerHeight-40,r.top+(r.height-32)/2))+'px';tip.hidden=false;}
+ const tip=document.createElement('div');tip.className='ws-tooltip';tip.setAttribute('role','tooltip');tip.hidden=true;
+ const tipLabel=document.createTextNode('');tip.append(tipLabel);root.append(tip);let tipTarget=null;
+ function hideTip(){if(!tip.hidden)tip.hidden=true;tipTarget=null;}
+ function showTip(e){
+  const target=e.target.closest('a,button');
+  if(!target||!root.classList.contains('ws-collapsed')||!matchMedia('(min-width:1025px)').matches)return;
+  if(tipTarget===target&&!tip.hidden)return;
+  const r=target.getBoundingClientRect(),right=side.getBoundingClientRect().right;
+  // Keep one text node: replacing tooltip children invalidates document-wide
+  // relational CSS selectors, even though only a tiny tooltip changed.
+  tipLabel.data=target.getAttribute('aria-label')||target.textContent;
+  tip.style.left=(right+8)+'px';tip.style.top=Math.max(8,Math.min(innerHeight-40,r.top+(r.height-32)/2))+'px';
+  tipTarget=target;tip.hidden=false;
+ }
  side.addEventListener('pointerover',showTip,{signal:events.signal});side.addEventListener('focusin',showTip,{signal:events.signal});side.addEventListener('pointerleave',hideTip,{signal:events.signal});side.addEventListener('focusout',hideTip,{signal:events.signal});nav.addEventListener('click',hideTip,{signal:events.signal});
  const search=document.createElement('dialog');search.className='ws-search-dialog';search.setAttribute('aria-label','Search workspace');search.innerHTML='<div class="ws-search-title"><strong>Search workspace</strong><button type="button" aria-label="Close search">×</button></div><input type="search" aria-label="Find a page" placeholder="Find a page…"><div class="ws-search-results"></div>';root.append(search);
  const input=search.querySelector('input'),results=search.querySelector('.ws-search-results');function find(){results.replaceChildren();for(const a of nav.querySelectorAll('a')){const label=a.getAttribute('aria-label');if(!label.toLowerCase().includes(input.value.trim().toLowerCase()))continue;const b=document.createElement('button');b.type='button';b.innerHTML=icon(a.dataset.page)+'<span></span>';b.querySelector('span').textContent=label;b.onclick=()=>{search.close();a.click();};results.append(b);}if(!results.children.length){const p=document.createElement('p');p.textContent='No pages found';results.append(p);}}
