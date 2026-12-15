@@ -20,7 +20,7 @@ window.WorkspaceSidebar={mount({root,nav,profile,userId,investor,onCreate}){
   const panels=moving?Array.from(root.children).filter(el=>el.matches('.om-head,.om-main,section,.om-settings-surface')&&el.getClientRects().length):[];
   const starts=panels.map(el=>el.getBoundingClientRect().left);
   const previousScale=moving?new DOMMatrixReadOnly(getComputedStyle(side,'::before').transform).a:1;
-  stopMotion();root.classList.toggle('ws-collapsed',value);
+  stopMotion();root.classList.toggle('ws-collapsed',value);side.classList.toggle('ws-compact',value);
   toggle.setAttribute('aria-expanded',String(!value));toggle.setAttribute('aria-label',value?'Expand sidebar':'Collapse sidebar');hideTip();
   if(moving){
    const timing={duration:180,easing:'cubic-bezier(.2,.8,.2,1)'};

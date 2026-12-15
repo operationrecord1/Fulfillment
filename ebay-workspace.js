@@ -22,12 +22,21 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',readOnly=fal
  const savedTitleItemIds=new Map();
  let titleFrame=0,columnFrame=0;
  let titlesFitted=false;
+ let titleFitCache=new WeakMap();
  function fitOrderTitles(){
   if(view!=='orders'||disposed)return;
   const fitting=mobileOrderTitles.matches||desktopOrderTitles.matches;
   if(!fitting&&!titlesFitted)return;
   titlesFitted=fitting;
-  const titles=[...container.querySelectorAll('.commerce-title[data-full-title]')];
+  // Sidebar movement often leaves fixed-width order titles unchanged. Read
+  // dimensions first and leave their word visibility untouched in that case.
+  const titles=[...container.querySelectorAll('.commerce-title[data-full-title]')].filter(title=>{
+   const box=title.getBoundingClientRect();if(!box.width)return false;
+   const style=getComputedStyle(title);
+   const key=JSON.stringify([box.width,box.height,style.font,style.letterSpacing,style.lineHeight,title.dataset.fullTitle,fitting,mobileOrderTitles.matches]);
+   if(titleFitCache.get(title)===key)return false;
+   titleFitCache.set(title,key);return true;
+  });
   for(const title of titles){
    for(const word of title.querySelectorAll('[hidden]'))word.hidden=false;
    const dots=title.querySelector('.commerce-title-ellipsis');
@@ -144,7 +153,7 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',readOnly=fal
   syncOrderColumnOrder();
   mobileOrderTitles.addEventListener('change',scheduleOrderTitles);
   desktopOrderTitles.addEventListener('change',scheduleOrderTitles);
-  document.fonts.ready.then(()=>{if(!disposed){badgeBounds.clear();for(const marker of container.querySelectorAll(".commerce-badge-baseline"))delete marker.dataset.bounds;scheduleOrderTitles();}});
+  document.fonts.ready.then(()=>{if(!disposed){titleFitCache=new WeakMap();badgeBounds.clear();for(const marker of container.querySelectorAll(".commerce-badge-baseline"))delete marker.dataset.bounds;scheduleOrderTitles();}});
  }
  function resizeOrderColumns(){
   if(!columnFrame)columnFrame=requestAnimationFrame(()=>{
