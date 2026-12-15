@@ -1,10 +1,11 @@
+import {withSiteCors, isSiteOrigin} from './site-origin.mjs';
 const base = Deno.env.get("SUPABASE_URL")!;
 const key =
   JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}").default ||
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ||
   "";
 const headers = {
-  "Access-Control-Allow-Origin": "https://fulfilment.site",
+  "Access-Control-Allow-Origin": "https://sourcefy.site",
   "Access-Control-Allow-Headers":
     "authorization, apikey, content-type, x-client-info",
   "Cache-Control": "no-store",
@@ -24,7 +25,7 @@ async function rpc(name: string, body: unknown) {
   if (!r.ok) throw Error(d.message || "Listing storage unavailable");
   return d;
 }
-Deno.serve(async (req: Request) => {
+Deno.serve(withSiteCors(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers });
   if (req.method !== "POST")
     return new Response("Method not allowed", { status: 405, headers });
@@ -351,4 +352,4 @@ Deno.serve(async (req: Request) => {
       error instanceof Error ? error.message : "eBay Messages is unavailable.";
     return Response.json({ error: message }, { status: 400, headers });
   }
-});
+}));

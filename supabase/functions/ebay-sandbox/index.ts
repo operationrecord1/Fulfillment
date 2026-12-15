@@ -1,10 +1,11 @@
+import {withSiteCors, isSiteOrigin} from './site-origin.mjs';
 import {categoryOptions,fixture,fixtureLookup} from './fixtures.mjs';
 import {XMLParser,XMLValidator} from 'npm:fast-xml-parser@5.12.1';
 import {messagePayload,orders,listings,jsonRequest,trading,ownItem,listingChange,checkTracking,sendTracking,validateTracking,SandboxError,TrackingError,xmlEscape} from './provider.mjs';
 import {newState,hashState} from '../ebay-connect/oauth.mjs';
 const backend=Deno.env.get('SUPABASE_URL')!;
 const key=JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS')||'{}').default||Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';
-const origin='https://fulfilment.site';
+const origin='https://sourcefy.site';
 const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Access-Control-Allow-Methods':'POST,OPTIONS','Cache-Control':'no-store','Referrer-Policy':'no-referrer'};
 const scopes=['','/sell.inventory','/sell.fulfillment','/commerce.identity.readonly','/commerce.message','/sell.listing','/sell.order.read','/sell.cancellation.read','/sell.return.read','/sell.refund.read','/commerce.usernote'].map(s=>'https://api.ebay.com/oauth/api_scope'+s);
 const parser=new XMLParser({ignoreAttributes:false,parseTagValue:false,processEntities:false});
@@ -16,7 +17,7 @@ async function oauth(config:any,values:any){
  const r=await fetch('https://api.sandbox.ebay.com/identity/v1/oauth2/token',{method:'POST',redirect:'error',headers:{Authorization:'Basic '+btoa(config.client_id+':'+config.client_secret),'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(values),signal:AbortSignal.timeout(20000)});
  const d=await r.json().catch(()=>null);if(!r.ok||!d?.access_token||!Number.isFinite(d.expires_in))throw Error('Sandbox authorization expired, declined, or unavailable. Reconnect.');return {...d,expires_at:Date.now()+d.expires_in*1000};
 }
-Deno.serve(async(req:Request)=>{
+Deno.serve(withSiteCors(async(req:Request)=>{
  if(req.method==='OPTIONS')return new Response(null,{headers});
  let actor='',action='',attempt='',kind='',target='',sent=false,accepted=false;
  const response=(data:any,status=200)=>Response.json({...data,environment:'sandbox'},{status,headers});
@@ -32,7 +33,7 @@ Deno.serve(async(req:Request)=>{
    return new Response(null,{status:303,headers:{...headers,Location:origin+'/#workspace/sandbox/connection'}});
   }
   if(req.method!=='POST')return response({error:'Method not allowed'},405);
-  if(req.headers.get('origin')&&req.headers.get('origin')!==origin)return response({error:'Origin not allowed'},403);
+  if(req.headers.get('origin')&&!isSiteOrigin(req.headers.get('origin')))return response({error:'Origin not allowed'},403);
   const userResponse=await fetch(backend+'/auth/v1/user',{headers:{apikey:key,Authorization:req.headers.get('authorization')||''},signal:AbortSignal.timeout(10000)});
   if(!userResponse.ok)return response({error:'Sign in required'},401);actor=(await userResponse.json()).id;
   const raw=await req.text();if(raw.length>30000)throw Error('Request too large');const body=JSON.parse(raw);action=body.action;
@@ -153,4 +154,4 @@ Deno.serve(async(req:Request)=>{
   if(actor&&action)try{await rpc(actor,'event',{name:action,outcome:uncertain?'unknown':'error',detail});}catch{}
   return response({error:detail,state:uncertain?'unknown':'error',blocked:true},400);
  }
-});
+}));

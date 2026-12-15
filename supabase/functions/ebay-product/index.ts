@@ -1,11 +1,12 @@
+import {withSiteCors, isSiteOrigin} from './site-origin.mjs';
 import {trading,xml} from '../ebay-notes/provider.mjs';
 import {refreshAccess} from '../ebay-sync/provider.mjs';
 const base=Deno.env.get('SUPABASE_URL')!;
 const keys=JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS')||'{}');
 const key=keys.default||Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';
-const headers={'Access-Control-Allow-Origin':'https://fulfilment.site','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Cache-Control':'no-store'};
+const headers={'Access-Control-Allow-Origin':'https://sourcefy.site','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Cache-Control':'no-store'};
 async function rpc(name:string,body:unknown={}){const r=await fetch(base+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('Product Access Unavailable');return r.json();}
-Deno.serve(async(req:Request)=>{
+Deno.serve(withSiteCors(async(req:Request)=>{
  if(req.method==='OPTIONS')return new Response('ok',{headers});
  if(req.method!=='POST')return new Response('Method Not Allowed',{status:405,headers});
  try{
@@ -23,4 +24,4 @@ Deno.serve(async(req:Request)=>{
   }
   return Response.json({items},{headers});
  }catch(e){console.error('Product detail:',e.message);return Response.json({error:'Product Details Could Not Load from eBay. Please Try Again.'},{status:502,headers});}
-});
+}));

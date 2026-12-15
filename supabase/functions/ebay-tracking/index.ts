@@ -1,11 +1,12 @@
+import {withSiteCors, isSiteOrigin} from './site-origin.mjs';
 import {inspectOrder,publishTracking,validateTracking,TrackingError} from './provider.mjs';
 import {refreshAccess} from '../ebay-sync/provider.mjs';
 const base=Deno.env.get('SUPABASE_URL')!;
 const keys=JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS')||'{}');
 const key=keys.default||Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';
-const headers={'Access-Control-Allow-Origin':'https://fulfilment.site','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Cache-Control':'no-store'};
+const headers={'Access-Control-Allow-Origin':'https://sourcefy.site','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Cache-Control':'no-store'};
 async function rpc(name:string,body:unknown){const r=await fetch(base+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('Order action could not be authorized or saved. Refresh and try again.');return r.json();}
-Deno.serve(async(req:Request)=>{
+Deno.serve(withSiteCors(async(req:Request)=>{
  if(req.method==='OPTIONS')return new Response('ok',{headers});
  if(req.method!=='POST')return new Response('Method not allowed',{status:405,headers});
  const response=(d:unknown)=>Response.json(d,{headers});
@@ -48,4 +49,4 @@ Deno.serve(async(req:Request)=>{
   if(work&&attempt&&!uncertain){try{await work('transition',{attempt_id:attempt,state:'rejected',message:e.message});}catch{}}
   return response({error:String(e.message||'Tracking action failed').slice(0,600),blocked:true,state:uncertain?'unknown':'error'});
  }
-});
+}));

@@ -1,10 +1,11 @@
+import {withSiteCors, isSiteOrigin} from './site-origin.mjs';
 import {backendUrl,isAdmin,rpc} from '../sheets-sync/backend.ts';
 const redirectUri=backendUrl+'/functions/v1/sheets-oauth/callback';
 const owner='operation.record1@gmail.com';
-const cors={'Access-Control-Allow-Origin':'https://fulfilment.site','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Access-Control-Allow-Methods':'POST,OPTIONS','Cache-Control':'no-store'};
+const cors={'Access-Control-Allow-Origin':'https://sourcefy.site','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Access-Control-Allow-Methods':'POST,OPTIONS','Cache-Control':'no-store'};
 const bytes=(value:Uint8Array)=>btoa(String.fromCharCode(...value)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
 const digest=async(value:string)=>bytes(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))));
-Deno.serve(async(req:Request)=>{
+Deno.serve(withSiteCors(async(req:Request)=>{
  const url=new URL(req.url);
  if(req.method==='OPTIONS')return new Response('ok',{headers:cors});
  try{
@@ -38,4 +39,4 @@ Deno.serve(async(req:Request)=>{
  }catch{
   return new Response('Google connection could not be completed. Please restart the connection from the administrator session.',{status:400,headers:cors});
  }
-});
+}));

@@ -1,3 +1,4 @@
+import {withSiteCors, isSiteOrigin} from './site-origin.mjs';
 import {flattenCategoryTree,shortlistCategories,searchCategoryLeaves} from './category-candidates.mjs';
 let categoryTreeCache:any=null,categoryTreePromise:any=null,treeRef:any=null,treeRefPromise:any=null;
 const metadataReads=new Map<string,any>();
@@ -5,12 +6,12 @@ import {importAmazon} from './amazon.mjs';
 import {validateListing, buildInventory, buildOffer, buildGroup, conditionNames} from './model.mjs';
 const base=Deno.env.get('SUPABASE_URL')!;
 const key=JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS')||'{}').default||Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';
-const headers={'Access-Control-Allow-Origin':'https://fulfilment.site','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Cache-Control':'no-store'};
+const headers={'Access-Control-Allow-Origin':'https://sourcefy.site','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Cache-Control':'no-store'};
 async function rpc(name:string,body:unknown){
  const r=await fetch(base+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
  const d=await r.json();if(!r.ok)throw Error(d.message||'Listing storage unavailable');return d;
 }
-Deno.serve(async(req:Request)=>{
+Deno.serve(withSiteCors(async(req:Request)=>{
  if(req.method==='OPTIONS')return new Response('ok',{headers});
  if(req.method!=='POST')return new Response('Method not allowed',{status:405,headers});
  let identity:any, claimed:any, worker:any;
@@ -147,4 +148,4 @@ Deno.serve(async(req:Request)=>{
   console.error('Listing builder:',e.message);
   return Response.json({error:e.message||'Listing request failed',...(claimed?{retryAfterSeconds:300}:{})},{status:400,headers});
  }
-});
+}));

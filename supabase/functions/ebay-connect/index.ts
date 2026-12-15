@@ -1,21 +1,22 @@
+import {withSiteCors, isSiteOrigin} from './site-origin.mjs';
 import {authorizationUrl,newState,hashState,exchangeCode,sellerIdentity} from './oauth.mjs';
 import scopes from './scopes.json' with {type:'json'};
 const backend=Deno.env.get('SUPABASE_URL')!;
 const keys=JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS')||'{}');
 const key=keys.default||Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';
-const origin='https://fulfilment.site';
+const origin='https://sourcefy.site';
 const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Access-Control-Allow-Methods':'POST,OPTIONS','Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
 async function rpc(action:string,payload:unknown={}){
  const response=await fetch(backend+'/rest/v1/rpc/ebay_connection_worker',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({action,payload}),signal:AbortSignal.timeout(20000)});
  if(!response.ok)throw Error('Connection storage failed');return response.json();
 }
 function message(text:string,status=200){return new Response(text,{status,headers:{...headers,'Content-Type':'text/plain; charset=utf-8'}});}
-Deno.serve(async(req:Request)=>{
+Deno.serve(withSiteCors(async(req:Request)=>{
  const url=new URL(req.url);
  if(req.method==='OPTIONS')return new Response(null,{headers});
  try{
   if(req.method==='POST'&&url.pathname.endsWith('/start')){
-   if(req.headers.get('Origin')!==origin)return message('Origin not allowed.',403);
+   if(!isSiteOrigin(req.headers.get('Origin')))return message('Origin not allowed.',403);
    const authorization=req.headers.get('Authorization');if(!authorization?.startsWith('Bearer '))return message('Sign in first.',401);
    const identity=await fetch(backend+'/auth/v1/user',{headers:{apikey:key,Authorization:authorization},signal:AbortSignal.timeout(15000)});
    if(!identity.ok)return message('Sign in first.',401);
@@ -45,4 +46,4 @@ Deno.serve(async(req:Request)=>{
   // Do not log codes, credentials, provider response bodies, or tokens.
   return message('eBay connection could not be completed. Your existing order data is unchanged. Start again from your workspace.',400);
  }
-});
+}));

@@ -1,8 +1,9 @@
+import {withSiteCors, isSiteOrigin} from './site-origin.mjs';
 import { shell, acknowledgementEmail, approvalEmail, ownerEmail as ownerNotification } from "./email-layout.mjs";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const cors = {
-  "Access-Control-Allow-Origin": "https://fulfilment.site",
+  "Access-Control-Allow-Origin": "https://sourcefy.site",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-fulfillment-webhook-secret",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json",
@@ -12,7 +13,7 @@ const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}") as Record<string,string>;
 const serviceKey = secretKeys.default ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const admin = createClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
-const appUrl = "https://fulfilment.site";
+const appUrl = "https://sourcefy.site";
 const fromAddress = Deno.env.get("FULFILLMENT_FROM_EMAIL") ?? "Fulfilment <no-reply@mail.fulfilment.site>";
 const ownerEmail = Deno.env.get("FULFILLMENT_ADMIN_EMAIL") ?? "operationrecord1@gmail.com";
 
@@ -122,7 +123,7 @@ async function notifyRequest(r:any){
   return {email_sent:true,owner_notified:b};
 }
 
-Deno.serve(async(req:Request)=>{
+Deno.serve(withSiteCors(async(req:Request)=>{
   if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
   if(req.method!=="POST")return json({error:"Method not allowed."},405);
   if(!serviceKey)return json({error:"Server admin key is not configured."},503);
@@ -210,4 +211,4 @@ Deno.serve(async(req:Request)=>{
     }
     return json({error:"Unknown action."},400);
   }catch(error){console.error("fulfillment-access error",error);return json({error:"The request could not be completed. Please try again."},500);}
-});
+}));
