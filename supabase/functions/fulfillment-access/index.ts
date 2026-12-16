@@ -14,7 +14,7 @@ const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}") as R
 const serviceKey = secretKeys.default ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const admin = createClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
 const appUrl = "https://sourcefy.site";
-const fromAddress = Deno.env.get("FULFILLMENT_FROM_EMAIL") ?? "Fulfilment <no-reply@mail.fulfilment.site>";
+const fromAddress = Deno.env.get("FULFILLMENT_FROM_EMAIL") ?? "Fulfilment <no-reply@mail.sourcefy.site>";
 const ownerEmail = Deno.env.get("FULFILLMENT_ADMIN_EMAIL") ?? "operationrecord1@gmail.com";
 
 function esc(v: string) { return v.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!)); }

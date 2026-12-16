@@ -9,7 +9,7 @@ Deno.serve(async(req:Request)=>{
   const candidate=req.headers.get('x-fulfillment-webhook-secret');
   if(!candidate||!await rpc('verify_fulfillment_webhook',{candidate}))return new Response('Unauthorized',{status:401});
   const key=Deno.env.get('BREVO_API_KEY');if(!key)return new Response('Email provider not configured',{status:503});
-  const from=Deno.env.get('FULFILLMENT_FROM_EMAIL')||'no-reply@mail.fulfilment.site';
+  const from=Deno.env.get('FULFILLMENT_FROM_EMAIL')||'no-reply@mail.sourcefy.site';
   let sent=0;const start=Date.now();
   for(let i=0;i<10&&Date.now()-start<40000;i++){
    const job=await rpc('due_refund_mail_worker',{action:'claim'});if(!job)break;if(job.skipped)continue;
