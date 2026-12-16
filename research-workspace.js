@@ -1,0 +1,71 @@
+(function(){
+ const el=(tag,text='',cls='')=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;};
+ const button=(text,fn,cls='')=>{const n=el('button',text,cls);n.type='button';n.onclick=fn;return n;};
+ const money=n=>typeof n==='number'?new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n):'Not reported';
+ const stamp=v=>v?new Date(v).toLocaleString():'';
+ function photo(url,title){const n=el('img');try{const u=new URL(url);if(u.protocol==='https:'&&['m.media-amazon.com','images-na.ssl-images-amazon.com'].includes(u.hostname))n.src=u.href;}catch{}n.alt=title;n.loading='lazy';n.width=64;n.height=64;n.referrerPolicy='no-referrer';n.onerror=()=>{n.removeAttribute('src');n.alt='Image unavailable';};return n;}
+ function link(label,url){const n=el('a',label);try{const u=new URL(url);if(u.protocol==='https:'&&u.hostname==='www.amazon.com')n.href=u.href;}catch{}n.target='_blank';n.rel='noopener noreferrer';return n;}
+ function checkbox(label,fn){const n=el('input');n.type='checkbox';n.setAttribute('aria-label',label);n.onchange=()=>fn(n.checked);return n;}
+ window.ResearchWorkspace={mount(page,client,storeId){
+  page.classList.add('research-workspace');
+  page.innerHTML='<header class="research-heading"><div><h1>Research</h1><p>Keep promising products in one place.</p></div></header><div class="research-toolbar"><div class="research-search"><input type="search" placeholder="Search title or ASIN" aria-label="Search research"></div><span class="research-count"></span></div><div class="research-scroll"><div class="research-table"><div class="research-columns"><span class="research-select-all"></span><span>Product</span><span>Price</span><span>Prime</span><span>Rating</span><span>Monthly bought</span><span>Returns</span><span>Variants</span></div><div class="research-rows"></div></div></div><footer class="research-footer"></footer><p class="research-status" role="status" aria-live="polite"></p>';
+  const rowsHost=page.querySelector('.research-rows'),status=page.querySelector('.research-status'),count=page.querySelector('.research-count'),search=page.querySelector('input[type=search]'),footer=page.querySelector('.research-footer');
+  let rows=[],total=0,offset=0,disposed=false,version=0,timer,dialog=null,busy=false;
+  const selected=new Set(),expanded=new Set(),cache=new Map(),pending=new Map();
+  const selectAll=checkbox('Select all products on this page',checked=>{rows.forEach(r=>checked?selected.add(r.id):selected.delete(r.id));render();});
+  page.querySelector('.research-select-all').append(selectAll);
+  async function request(action,fields={}){const {data,error}=await client.functions.invoke('research-products',{body:{action,store_id:storeId,...fields}});if(error){let message;try{message=(await error.context.json()).error;}catch{}throw Error(message||error.message||'Research request failed.');}if(data?.error)throw Error(data.error);return data;}
+  function metric(value,sub=''){const n=el('div','', 'research-metric');n.append(el('span',value));if(sub)n.append(el('small',sub));return n;}
+  function counters(){count.textContent=selected.size?selected.size+' selected':total+' '+(total===1?'product':'products');selectAll.checked=!!rows.length&&rows.every(r=>selected.has(r.id));selectAll.indeterminate=rows.some(r=>selected.has(r.id))&&!selectAll.checked;}
+  function detailsContent(panel,r){
+   const d=r.data;panel.replaceChildren();
+   const heading=el('div','', 'research-detail-heading');heading.append(el('strong','Product details'),link('View source product ↗',d.url));panel.append(heading);
+   const facts=el('dl','', 'research-facts');
+   for(const [label,value] of [['Supplier','Amazon · United States'],['Availability',d.availability||'Not reported'],['Returns',d.returnsText||'Not reported'],['Checked',stamp(d.capturedAt)]]){const pair=el('div');pair.append(el('dt',label),el('dd',value));facts.append(pair);}panel.append(facts);
+   if(d.sourceMethod==='saved-amazon-page')panel.append(el('p','Imported from a saved Amazon page. Values reflect that page, not a fresh live check.','research-muted'));
+   const variants=el('section','', 'research-variants');variants.append(el('h3','Variants'+(d.variants?.length?' ('+d.variants.length+')':'')));
+   if(d.variants?.length){for(const v of d.variants){const row=el('div','', 'research-variant');if(v.image)row.append(photo(v.image,'Variant'));const info=el('div');info.append(el('strong',Object.entries(v.options||{}).map(([k,x])=>k+': '+x).join(' · ')||'Selected product'),link(v.asin,v.url));row.append(info,metric(money(v.price)),metric(v.inStock===true?'In stock':v.inStock===false?'Out of stock':'Stock not reported'));variants.append(row);}variants.append(el('p','Price and stock are shown only for variants verified from their own product page.','research-muted'));}
+   else variants.append(el('p','No variation data reported by the supplier.','research-muted'));panel.append(variants);
+   const desc=el('section','', 'research-description');desc.append(el('h3','Description'));if(d.features?.length){const list=el('ul');d.features.forEach(t=>list.append(el('li',t)));desc.append(list);}if(d.description)desc.append(el('p',d.description));if(!d.description&&!d.features?.length)desc.append(el('p','Description not reported.'));panel.append(desc);
+  }
+  async function showDetails(panel,r){
+   if(cache.has(r.id)){detailsContent(panel,cache.get(r.id));return;}
+   panel.textContent='Loading product details…';panel.setAttribute('aria-busy','true');
+   try{if(!pending.has(r.id))pending.set(r.id,request('get',{id:r.id}).finally(()=>pending.delete(r.id)));const result=await pending.get(r.id);if(disposed)return;cache.set(r.id,result);if(panel.isConnected)detailsContent(panel,result);}
+   catch(e){if(!disposed&&panel.isConnected){panel.replaceChildren(el('p',e.message),button('Retry',()=>showDetails(panel,r)));}}finally{panel.removeAttribute('aria-busy');}
+  }
+  function render(){
+   rowsHost.replaceChildren();
+   if(!rows.length){const empty=el('div','', 'research-empty');empty.append(el('h2',search.value?'No matching products':'Start your product research'),el('p',search.value?'Try another title or ASIN.':'Add an Amazon URL or ASIN to collect its source information.'));rowsHost.append(empty);}
+   rows.forEach(r=>{
+    const d=r.data,card=el('article','', 'research-card'),row=el('div','', 'research-row'),pick=checkbox('Select '+d.title,checked=>{checked?selected.add(r.id):selected.delete(r.id);card.classList.toggle('is-selected',checked);counters();});pick.checked=selected.has(r.id);card.classList.toggle('is-selected',pick.checked);
+    const select=el('div','', 'research-select');select.append(pick);
+    const product=el('div','', 'research-product'),toggle=button('','', 'research-toggle');toggle.setAttribute('aria-label','Expand '+d.title);toggle.setAttribute('aria-expanded',String(expanded.has(r.id)));toggle.textContent=expanded.has(r.id)?'⌄':'›';
+    const info=el('div','', 'research-product-copy'),title=button(d.title,()=>toggle.click(),'research-title');title.title=d.title;
+    info.append(title,link(d.asin,d.url),el('small','Amazon · Checked '+new Date(d.capturedAt).toLocaleDateString()));product.append(toggle,photo(d.image,d.title),info);
+    row.append(select,product,metric(money(d.price)),metric(d.prime===true?'Prime':d.prime===false?'Non-Prime':'Not reported'),metric(d.rating==null?'Not reported':'★ '+d.rating,d.ratingCount==null?'':d.ratingCount.toLocaleString()+' ratings'),metric(d.monthlyBought||'Not reported'),metric(d.returnable===true?'Returnable':d.returnable===false?'Non-returnable':'Not reported'),metric(d.variantCount==null?'Not reported':String(d.variantCount)));
+    const panel=el('div','', 'research-details');panel.id='research-details-'+r.id;toggle.setAttribute('aria-controls',panel.id);panel.hidden=!expanded.has(r.id);card.classList.toggle('is-expanded',!panel.hidden);
+    toggle.onclick=()=>{const open=panel.hidden;panel.hidden=!open;toggle.textContent=open?'⌄':'›';toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',(open?'Collapse ':'Expand ')+d.title);card.classList.toggle('is-expanded',open);open?expanded.add(r.id):expanded.delete(r.id);if(open)showDetails(panel,r);};
+    row.onclick=e=>{if(!e.target.closest('button,a,input'))toggle.click();};card.append(row,panel);rowsHost.append(card);if(!panel.hidden)showDetails(panel,r);
+   });
+   counters();footer.replaceChildren();const prev=button('Previous',()=>load(Math.max(0,offset-50))),next=button('Next',()=>load(offset+50));prev.disabled=offset===0||busy;next.disabled=offset+rows.length>=total||busy;footer.append(el('span',total?(offset+1)+'–'+(offset+rows.length)+' of '+total:'0 products'),prev,next);
+  }
+  async function load(start=0){const own=++version;busy=true;rowsHost.setAttribute('aria-busy','true');status.textContent='Loading research…';try{const data=await request('list',{offset:start,query:search.value.trim()});if(disposed||own!==version)return;rows=data.items;total=data.total;offset=data.offset;selected.clear();render();status.textContent='';}catch(e){if(!disposed&&own===version){status.replaceChildren(el('span',e.message+' '),button('Retry',()=>load(start)));}}finally{if(own===version){busy=false;rowsHost.removeAttribute('aria-busy');if(!disposed)footer.querySelectorAll('button').forEach((b,i)=>b.disabled=i===0?offset===0:offset+rows.length>=total);}}}
+  function addResearch(){
+   if(dialog)return;const previous=document.activeElement;dialog=el('dialog','', 'research-dialog');dialog.setAttribute('aria-labelledby','research-dialog-title');
+   const form=el('form'),head=el('div','', 'research-dialog-heading'),close=button('×',()=>dialog.close(),'research-dialog-close');close.setAttribute('aria-label','Close new research');const h=el('h2','New research');h.id='research-dialog-title';head.append(h,close);
+   const label=el('label','Amazon product URL or ASIN'),input=el('input');input.type='text';input.placeholder='https://www.amazon.com/dp/…';input.required=true;input.maxLength=2000;label.append(input);
+   const saved=el('details','', 'research-saved-page'),summary=el('summary','Import a saved Amazon page'),file=el('input');file.type='file';file.accept='.html,.htm,text/html';file.setAttribute('aria-label','Saved Amazon HTML page');saved.append(summary,el('p','If Amazon blocks a live request, save the product page as HTML and choose it here. Its original capture date may differ.'),file);
+   const feedback=el('p','', 'research-import-status');feedback.setAttribute('role','status');const submit=el('button','Add research','research-primary');submit.type='submit';form.append(head,el('p','Collect the main image, source price and available product information.'),label,saved,feedback,submit);dialog.append(form);document.body.append(dialog);
+   let importing=false;dialog.addEventListener('cancel',e=>{if(importing)e.preventDefault();});dialog.addEventListener('close',()=>{dialog.remove();dialog=null;previous?.focus();});
+   form.onsubmit=async e=>{e.preventDefault();if(importing)return;importing=true;submit.disabled=true;close.disabled=true;input.readOnly=true;feedback.textContent='Collecting product information…';form.setAttribute('aria-busy','true');
+    try{const f=file.files[0];if(f&&f.size>6000000)throw Error('Choose an HTML file smaller than 6 MB.');const result=await request(f?'import_html':'import',{url:input.value.trim(),...(f?{html:await f.text()}: {})});if(disposed)return;cache.set(result.id,result);search.value='';await load(0);status.textContent='Research saved. Source values checked '+stamp(result.data.capturedAt)+'.';dialog?.close();}
+    catch(error){feedback.textContent=error.message;}finally{importing=false;submit.disabled=false;close.disabled=false;input.readOnly=false;form.removeAttribute('aria-busy');}
+   };dialog.showModal();input.focus();
+  }
+  page.querySelector('.research-heading').append(button('+ New research',addResearch,'research-primary'));
+  const refresh=button('Refresh list',()=>load(offset));page.querySelector('.research-toolbar').append(refresh);
+  search.oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>load(0),250);};load();
+  return ()=>{disposed=true;++version;clearTimeout(timer);dialog?.close();cache.clear();pending.clear();page.classList.remove('research-workspace');};
+ }};
+})();

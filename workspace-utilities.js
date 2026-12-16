@@ -264,9 +264,7 @@
   window.WorkspaceUtilities = {
     mount(page, name, client, storeId) {
       if (name === "research") {
-        page.innerHTML =
-          '<h1>Research</h1><div class="utility-panel"><h2>Product research</h2><p>Research tools will appear here when available.</p></div>';
-        return () => {};
+        return window.ResearchWorkspace.mount(page,client,storeId);
       }
       page.classList.add("messages-workspace");
       page.innerHTML =
