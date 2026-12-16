@@ -26,7 +26,7 @@
 .research-card:hover>.research-row,.research-card.is-expanded>.research-row{background:#fcfdff;box-shadow:0 3px 7px -5px #738397}
 .research-card.is-selected>.research-row{background:#f1f7ff}
 .research-select{display:flex;justify-content:center}
-.research-workspace input[type=checkbox]{appearance:none!important;width:16px!important;height:16px!important;min-width:16px;border:1px solid #a5adb8!important;border-radius:3px!important;background:white!important;margin:0;cursor:pointer;position:relative}
+.research-workspace input[type=checkbox]{appearance:none!important;width:16px!important;height:16px!important;min-width:16px;padding:0!important;border:1px solid #a5adb8!important;border-radius:3px!important;background:white!important;margin:0;cursor:pointer;position:relative}
 .research-workspace input[type=checkbox]:checked,.research-workspace input[type=checkbox]:indeterminate{background:#2675d9!important;border-color:#2675d9!important}
 .research-workspace input[type=checkbox]:checked:after{content:'';position:absolute;left:4px;top:1px;width:5px;height:9px;border:solid white;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .research-workspace input[type=checkbox]:indeterminate:after{content:'';position:absolute;left:3px;right:3px;top:6px;height:2px;background:white}
@@ -60,5 +60,5 @@
 .research-saved-page{margin:18px 0;font-size:12px;color:#74808d}.research-saved-page summary{cursor:pointer}.research-saved-page input{max-width:100%}
 .research-dialog .research-import-status{color:#536276}.research-dialog .research-primary{display:block;margin-left:auto}
 .research-workspace :focus-visible,.research-dialog :focus-visible{outline:2px solid #2675d9;outline-offset:3px}
-@media(max-width:1024px){.research-workspace{padding-top:24px!important}}
-@media(max-width:700px){.research-workspace{padding:16px!important}.research-heading{align-items:flex-start}.research-heading p{max-width:180px}.research-toolbar{flex-wrap:wrap;gap:10px}.research-search{max-width:none;flex-basis:100%}.research-heading .research-primary{white-space:nowrap}}
+@media(max-width:1024px){.research-workspace{padding-top:88px!important;padding-bottom:80px!important}}
+@media(max-width:700px){.research-workspace{padding:88px 16px 80px!important}.research-heading{align-items:flex-start}.research-heading p{max-width:180px}.research-toolbar{flex-wrap:wrap;gap:10px}.research-search{max-width:none;flex-basis:100%}.research-heading .research-primary{white-space:nowrap}}
