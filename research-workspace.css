@@ -83,7 +83,7 @@
 .research-card-image img{width:100%;height:100%;display:block;object-fit:contain;filter:none;mix-blend-mode:normal}
 .research-grid-copy{padding:13px 1px 2px}
 .research-grid-source{font-size:11px;color:#74808d;margin-bottom:8px}
-.research-grid-copy .research-title{font-size:14px;line-height:20px;min-height:40px;font-weight:500}
+.research-grid-copy .research-title{font-size:14px;line-height:20px;min-height:40px;font-weight:500;max-width:100%;min-width:0;overflow-wrap:anywhere}
 .research-grid-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:13px 0 7px}
 .research-grid-bottom strong{font-size:18px;font-weight:600;color:#25354a}
 .research-workspace .research-grid-bottom button{padding:5px 8px;font-size:11px;border-color:transparent;color:#2675d9}
