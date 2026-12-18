@@ -43,7 +43,7 @@ export function researchProduct(html,source) {
  const descriptionDoc=parseHTML(p.description||'').document;
  const description=clean(descriptionDoc.body?.textContent||descriptionDoc.textContent).slice(0,20000);
  const features=[...document.querySelectorAll('#feature-bullets li')].map(x=>clean(x.textContent)).filter(Boolean).slice(0,20);
- return {supplier:'Amazon',asin:p.asin,url:p.url,title:p.title,image:p.images[0],price,currency:'USD',prime,rating:ratingMatch?Number(ratingMatch[1]):null,ratingCount:countMatch?Number(countMatch[1].replaceAll(',','')):null,monthlyBought:/bought.*past month/i.test(monthly)?monthly:null,returnable,returnsText:returnsText||null,inStock,availability:availability||null,variantCount,selectedOptions:p.selectedOptions,variants,description,features,capturedAt:p.capturedAt,sourceMethod:'amazon-page',marketplace:'Amazon US'};
+ return {supplier:'Amazon',asin:p.asin,url:p.url,title:p.title,image:p.images[0],images:p.images,price,currency:'USD',prime,rating:ratingMatch?Number(ratingMatch[1]):null,ratingCount:countMatch?Number(countMatch[1].replaceAll(',','')):null,monthlyBought:/bought.*past month/i.test(monthly)?monthly:null,returnable,returnsText:returnsText||null,inStock,availability:availability||null,variantCount,selectedOptions:p.selectedOptions,variants,description,features,capturedAt:p.capturedAt,sourceMethod:'amazon-page',marketplace:'Amazon US'};
 }
 export async function collectResearch(value,{fetcher=fetch}={}) {
  const source=sourceInput(value);
