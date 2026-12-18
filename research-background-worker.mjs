@@ -2,7 +2,8 @@
 export function analyseBackground(pixels,width,height){
  const n=width*height,mask=new Uint8Array(n),queue=new Int32Array(n);let head=0,tail=0,border=0,whiteBorder=0;
  const white=i=>{const p=i*4,r=pixels[p],g=pixels[p+1],b=pixels[p+2];return pixels[p+3]<10||(Math.min(r,g,b)>=244&&Math.max(r,g,b)-Math.min(r,g,b)<10);};
- const add=i=>{if(!mask[i]&&white(i)){mask[i]=1;queue[tail++]=i;}};
+ const pass=i=>{const p=i*4,r=pixels[p],g=pixels[p+1],b=pixels[p+2];return pixels[p+3]<10||(Math.min(r,g,b)>=225&&Math.max(r,g,b)-Math.min(r,g,b)<14);};
+ const add=i=>{if(!mask[i]&&pass(i)){mask[i]=1;queue[tail++]=i;}};
  for(let x=0;x<width;x++){for(const i of [x,(height-1)*width+x]){border++;if(white(i))whiteBorder++;add(i);}}
  for(let y=1;y<height-1;y++){for(const i of [y*width,y*width+width-1]){border++;if(white(i))whiteBorder++;add(i);}}
  if(whiteBorder/border<.82)return {mode:'original',color:'#f1f3f5',mask:null};
@@ -26,9 +27,9 @@ if(typeof self!=='undefined'&&typeof document==='undefined')self.onmessage=async
   const rgb=result.color.match(/[a-f\d]{2}/gi).map(v=>parseInt(v,16)),source=new Uint8ClampedArray(image.data);
   for(let i=0;i<result.mask.length;i++){if(!result.mask[i])continue;const p=i*4;
    // Dark and colored pixels (including fine pin edges) are never rewritten.
-   const shade=Math.min(source[p],source[p+1],source[p+2])/255;
-   for(let c=0;c<3;c++)image.data[p+c]=Math.round(rgb[c]*shade);image.data[p+3]=255;
+   const value=Math.min(source[p],source[p+1],source[p+2]),t=Math.max(0,Math.min(1,(value-225)/25)),weight=t*t*(3-2*t);
+   for(let c=0;c<3;c++)image.data[p+c]=Math.round(source[p+c]-(255-rgb[c])*weight);image.data[p+3]=255;
   }
-  ctx.putImageData(image,0,0);const blob=await canvas.convertToBlob({type:'image/webp',quality:.96});self.postMessage({id,mode:result.mode,color:result.color,blob});
+  ctx.putImageData(image,0,0);const blob=await canvas.convertToBlob({type:'image/png'});self.postMessage({id,mode:result.mode,color:result.color,blob});
  }catch{self.postMessage({id,mode:'original',color:'#f1f3f5'});}
 };

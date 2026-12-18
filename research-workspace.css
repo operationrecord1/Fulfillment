@@ -177,6 +177,7 @@
 .research-grid-bottom .research-nonreturnable{color:#9c5329}
 .research-image-stage{transition:background-color .2s}
 .research-dialog .research-image-open:hover,.research-workspace .research-image-open:hover{background:transparent}
+.research-image-stage[data-background=soft] .research-image-open{padding:12px;box-sizing:border-box}
 .research-images-off .research-dialog-product{display:block;max-width:850px}
 @media(min-width:1600px){.research-shelf-track>.research-grid-card{flex-basis:calc((100% - 66px)/4)}}
 @media(max-width:1100px){.research-shelf-track>.research-grid-card{flex-basis:calc((100% - 22px)/2)}}
