@@ -205,7 +205,7 @@
 .research-workspace .research-image-open,.research-dialog .research-image-open{padding:16px;box-sizing:border-box}
 .research-workspace .research-image-stage:hover .research-image-open img,.research-dialog .research-image-stage:hover .research-image-open img{transform:none}
 .research-grid-card.is-selected .research-image-stage{outline:none}
-.research-grid-card.is-selected .research-image-stage:before{display:none}
+.research-grid-card.is-selected .research-image-stage:after{border:0;box-shadow:none}
 .research-grid-copy{padding:16px 6px 0}
 .research-grid-card .research-select{top:10px;left:10px;border:1px solid #e1e6ed}
 .research-grid-card.is-selected .research-select{border-color:var(--research-accent)}
