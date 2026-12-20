@@ -177,10 +177,19 @@
 .research-grid-bottom .research-nonreturnable{color:#9c5329}
 .research-image-stage{transition:background-color .2s}
 .research-dialog .research-image-open:hover,.research-workspace .research-image-open:hover{background:transparent}
-.research-image-stage[data-background=soft] .research-image-open{padding:12px;box-sizing:border-box}
+.research-image-stage[data-background=soft] .research-image-open{padding:0;box-sizing:border-box}
 .research-images-off .research-dialog-product{display:block;max-width:850px}
 @media(min-width:1600px){.research-shelf-track>.research-grid-card{flex-basis:calc((100% - 66px)/4)}}
 @media(max-width:1100px){.research-shelf-track>.research-grid-card{flex-basis:calc((100% - 22px)/2)}}
 @media(max-width:700px){.research-shelf-track>.research-grid-card{flex-basis:100%}.research-shelf-heading h2{font-size:17px}.research-gallery.is-card-gallery .research-image-stage{padding:0}.research-dialog-product{display:flex;flex-direction:column;gap:10px}.research-dialog-product>.research-gallery{position:static;max-width:520px;margin:auto}.research-dialog-product>*{width:100%}.research-product-dialog{padding:18px}.research-dialog-product .research-detail-title{font-size:22px}.research-image-stage{padding:0}.research-photos-view .research-grid-copy{position:static;opacity:1;transform:none;pointer-events:auto}.research-grid-copy .research-title{min-height:0}.research-card-slot{height:auto;min-height:44px}.research-workspace .research-card-slot button{position:static;transform:none}.research-card-slot>small{display:none}}
 @media(hover:none){.research-workspace .research-photo-arrow{opacity:1;pointer-events:auto;transform:translate(0,-50%)}.research-photo-counter{opacity:1}.research-image-stage:hover .research-image-open img{transform:none}.research-workspace .research-card-slot button{position:static;transform:none}.research-card-slot>small{display:none}.research-card-slot{height:auto;min-height:44px}}
 @media(prefers-reduced-motion:reduce){.research-workspace *,.research-product-dialog *{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+/* Reference selection badge: always visible; hover never paints the whole card. */
+.research-grid-card .research-select{top:12px;left:12px;display:flex;align-items:center;gap:6px;padding:7px 8px;background:#fff;border:0;border-radius:5px;cursor:pointer;color:var(--research-accent);font-size:12px;font-weight:600;line-height:18px;transition:background-color .16s,color .16s}
+.research-grid-card.is-selected .research-select{background:var(--research-accent);color:#fff}
+.research-grid-card .research-select:hover{box-shadow:0 0 0 2px #2463bd25}
+.research-grid-card.is-selected .research-select input{border-color:#ffffffaa!important}
+.research-grid-card .research-select:focus-within{outline:2px solid var(--research-accent);outline-offset:3px}
+.research-shelf-track{scrollbar-width:none}
+.research-shelf-track::-webkit-scrollbar{display:none}

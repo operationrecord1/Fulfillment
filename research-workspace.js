@@ -79,9 +79,10 @@
    page.querySelectorAll('.research-shelf-track').forEach(t=>shelfPositions.set(t.dataset.shelf,t.scrollLeft));
    rowsHost.replaceChildren();
    if(!rows.length){const empty=el('div','', 'research-empty');empty.append(el('h2',search.value?'No matching products':'Start your product research'),el('p',search.value?'Try another title or ASIN.':'Add an Amazon URL or ASIN to collect its source information.'));rowsHost.append(empty);}
-   rows.forEach(r=>{
+   rows.forEach((r,rowIndex)=>{
     const d=r.data,card=el('article','', 'research-card'),row=el('div','', 'research-row'),pick=checkbox('Select '+d.title,checked=>{checked?selected.add(r.id):selected.delete(r.id);card.classList.toggle('is-selected',checked);counters();});pick.checked=selected.has(r.id);card.classList.toggle('is-selected',pick.checked);
-    const select=el('div','', 'research-select');select.append(pick);
+    const select=el('label','', 'research-select');select.append(pick);
+    if(view!=='rows')select.append(el('span','#'+(offset+rowIndex+1),'research-serial'));
     if(view!=='rows'){
      card.classList.add('research-grid-card');card.dataset.productId=r.id;card.dataset.group=d.testGroup||'';const visual=imagesOn?gallery(d,true,()=>openProduct(r)):null;
      const copy=el('div','', 'research-grid-copy'),supplier=el('div','Amazon · '+d.asin,'research-grid-source'),title=button(d.title,()=>openProduct(r),'research-title');title.title=d.title;

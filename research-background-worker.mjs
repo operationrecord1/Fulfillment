@@ -17,6 +17,15 @@ export function analyseBackground(pixels,width,height){
  return {mode:'soft',color,mask};
 }
 
+// A uniform, very light photographic wash preserves every contour, including
+// enclosed whites and fine translucent objects. No segmentation or pixel removal.
+export function tonePhoto(source,color){
+ const rgb=color.match(/[a-f\d]{2}/gi).map(v=>parseInt(v,16));
+ const tint=rgb.map(v=>Math.round(255-(255-v)*.45));
+ const pixels=new Uint8ClampedArray(source);
+ for(let p=0;p<pixels.length;p+=4)for(let c=0;c<3;c++)pixels[p+c]=Math.round(source[p+c]*tint[c]/255);
+ return {pixels,color:'#'+tint.map(v=>v.toString(16).padStart(2,'0')).join('')};
+}
 if(typeof self!=='undefined'&&typeof document==='undefined')self.onmessage=async({data:{id,url}})=>{
  try{
   const parsed=new URL(url);if(parsed.protocol!=='https:'||!['m.media-amazon.com','images-na.ssl-images-amazon.com'].includes(parsed.hostname))throw Error('Unsupported image');
@@ -24,12 +33,7 @@ if(typeof self!=='undefined'&&typeof document==='undefined')self.onmessage=async
   const bitmap=await createImageBitmap(await response.blob());const scale=Math.min(1,1000/Math.max(bitmap.width,bitmap.height)),width=Math.round(bitmap.width*scale),height=Math.round(bitmap.height*scale),canvas=new OffscreenCanvas(width,height),ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(bitmap,0,0,width,height);bitmap.close();
   const image=ctx.getImageData(0,0,width,height),result=analyseBackground(image.data,width,height);
   if(!result.mask){self.postMessage({id,mode:result.mode,color:result.color});return;}
-  const rgb=result.color.match(/[a-f\d]{2}/gi).map(v=>parseInt(v,16)),source=new Uint8ClampedArray(image.data);
-  for(let i=0;i<result.mask.length;i++){if(!result.mask[i])continue;const p=i*4;
-   // Dark and colored pixels (including fine pin edges) are never rewritten.
-   const value=Math.min(source[p],source[p+1],source[p+2]),t=Math.max(0,Math.min(1,(value-225)/25)),weight=t*t*(3-2*t);
-   for(let c=0;c<3;c++)image.data[p+c]=Math.round(source[p+c]-(255-rgb[c])*weight);image.data[p+3]=255;
-  }
+  const toned=tonePhoto(image.data,result.color);image.data.set(toned.pixels);result.color=toned.color;
   ctx.putImageData(image,0,0);const blob=await canvas.convertToBlob({type:'image/png'});self.postMessage({id,mode:result.mode,color:result.color,blob});
  }catch{self.postMessage({id,mode:'original',color:'#f1f3f5'});}
 };
