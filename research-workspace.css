@@ -186,10 +186,13 @@
 @media(prefers-reduced-motion:reduce){.research-workspace *,.research-product-dialog *{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 
 /* Reference selection badge: always visible; hover never paints the whole card. */
-.research-grid-card .research-select{top:12px;left:12px;display:flex;align-items:center;gap:6px;padding:7px 8px;background:#fff;border:0;border-radius:5px;cursor:pointer;color:var(--research-accent);font-size:12px;font-weight:600;line-height:18px;transition:background-color .16s,color .16s}
+.research-grid-card .research-select{top:13px;left:13px;display:flex;align-items:center;gap:7px;padding:6px 9px;background:#fff;border:0;border-radius:7px;cursor:pointer;color:var(--research-accent);font-size:13px;font-weight:650;line-height:19px;box-shadow:0 1px 4px #1524420c;transition:background-color .16s,color .16s}
 .research-grid-card.is-selected .research-select{background:var(--research-accent);color:#fff}
-.research-grid-card .research-select:hover{box-shadow:0 0 0 2px #2463bd25}
+.research-grid-card .research-select:hover{box-shadow:0 1px 4px #1524420c}
 .research-grid-card.is-selected .research-select input{border-color:#ffffffaa!important}
 .research-grid-card .research-select:focus-within{outline:2px solid var(--research-accent);outline-offset:3px}
 .research-shelf-track{scrollbar-width:none}
 .research-shelf-track::-webkit-scrollbar{display:none}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.research-grid-card .research-image-stage:hover .research-image-open img{transform:scale(1.045)}}
+.research-grid-card.is-selected .research-image-stage:after{content:'';position:absolute;inset:0;border:3px solid var(--research-accent);border-radius:inherit;pointer-events:none;z-index:1}
+.research-images-off .research-grid-card .research-select{position:static;width:max-content}
