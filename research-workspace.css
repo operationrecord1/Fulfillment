@@ -196,3 +196,20 @@
 @media(hover:hover) and (prefers-reduced-motion:no-preference){.research-grid-card .research-image-stage:hover .research-image-open img{transform:scale(1.045)}}
 .research-grid-card.is-selected .research-image-stage:after{content:'';position:absolute;inset:0;border:3px solid var(--research-accent);border-radius:inherit;pointer-events:none;z-index:1}
 .research-images-off .research-grid-card .research-select{position:static;width:max-content}
+
+/* Neutral marketplace cards: source pixels remain unchanged in every gallery. */
+.research-workspace .research-grid-card{padding:14px;border:1px solid #d6e1ec;border-radius:5px;background:#fff;transition:border-color .16s,box-shadow .16s}
+.research-workspace .research-grid-card:hover{border:1px solid #aec2d8;box-shadow:0 3px 12px #233d5910}
+.research-workspace .research-grid-card.is-selected{border-color:var(--research-accent);background:#fff;box-shadow:inset 0 0 0 1px var(--research-accent)}
+.research-workspace .research-image-stage,.research-dialog .research-image-stage{background:#fff;border-radius:3px;border:0;transition:none}
+.research-workspace .research-image-open,.research-dialog .research-image-open{padding:16px;box-sizing:border-box}
+.research-workspace .research-image-stage:hover .research-image-open img,.research-dialog .research-image-stage:hover .research-image-open img{transform:none}
+.research-grid-card.is-selected .research-image-stage{outline:none}
+.research-grid-card.is-selected .research-image-stage:before{display:none}
+.research-grid-copy{padding:16px 6px 0}
+.research-grid-card .research-select{top:10px;left:10px;border:1px solid #e1e6ed}
+.research-grid-card.is-selected .research-select{border-color:var(--research-accent)}
+.research-dialog .research-image-stage{border:1px solid #e1e6ed}
+.research-photos-view .research-grid-copy{left:1px;right:1px;bottom:1px;padding:12px}
+@media(max-width:700px){.research-workspace .research-grid-card{padding:10px}.research-workspace .research-image-open,.research-dialog .research-image-open{padding:12px}.research-grid-copy{padding:12px 4px 0}}
+@media(prefers-reduced-motion:reduce){.research-workspace .research-grid-card{transition:none}}
