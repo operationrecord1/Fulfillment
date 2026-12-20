@@ -213,3 +213,8 @@
 .research-photos-view .research-grid-copy{left:1px;right:1px;bottom:1px;padding:12px}
 @media(max-width:700px){.research-workspace .research-grid-card{padding:10px}.research-workspace .research-image-open,.research-dialog .research-image-open{padding:12px}.research-grid-copy{padding:12px 4px 0}}
 @media(prefers-reduced-motion:reduce){.research-workspace .research-grid-card{transition:none}}
+
+/* Supplier and return metadata share one line; rating remains right aligned. */
+.research-grid-source{display:flex;align-items:baseline;justify-content:space-between;gap:6px 12px;flex-wrap:wrap}
+.research-source-meta{display:inline-flex;align-items:baseline;gap:5px;flex-wrap:wrap;min-width:0}
+.research-grid-source .research-rating{margin-left:auto;flex-shrink:0}

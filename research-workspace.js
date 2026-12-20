@@ -81,12 +81,13 @@
    rows.forEach((r,rowIndex)=>{
     const d=r.data,card=el('article','', 'research-card'),row=el('div','', 'research-row'),pick=checkbox('Select '+d.title,checked=>{checked?selected.add(r.id):selected.delete(r.id);card.classList.toggle('is-selected',checked);counters();});pick.checked=selected.has(r.id);card.classList.toggle('is-selected',pick.checked);
     const select=el('label','', 'research-select');select.append(pick);
-    if(view!=='rows')select.append(el('span','#'+(offset+rowIndex+1),'research-serial'));
+    if(view!=='rows')select.append(el('span',String(offset+rowIndex+1),'research-serial'));
     if(view!=='rows'){
      card.classList.add('research-grid-card');card.dataset.productId=r.id;card.dataset.group=d.testGroup||'';const visual=imagesOn?gallery(d,true,()=>openProduct(r)):null;
      const copy=el('div','', 'research-grid-copy'),supplier=el('div','Amazon · '+d.asin,'research-grid-source'),title=button(d.title,()=>openProduct(r),'research-title');title.title=d.title;
-     supplier.textContent='';const supplierName=el('span','Amazon'),prime=el('span',d.prime===true?'Prime':d.prime===false?'Non-Prime':'Prime unverified',d.prime===true?'research-prime':'research-unknown'),rating=el('span',d.rating==null?'Rating unverified':'★ '+d.rating+' '+(d.ratingCount==null?'(count unverified)':'('+d.ratingCount.toLocaleString()+')'),'research-rating');supplier.append(supplierName,el('span','·'),prime,rating);
-     const bottom=el('div','', 'research-grid-bottom');bottom.append(el('strong',money(d.price)),el('small',d.returnable===true?'Returnable':d.returnable===false?'Non-returnable':'Returns unverified',d.returnable===false?'research-nonreturnable':''));bottom.lastChild.title=d.returnsText||'Return policy has not been verified from the supplier.';
+     supplier.textContent='';const supplierName=el('span','Amazon'),prime=el('span',d.prime===true?'Prime':d.prime===false?'Non-Prime':'Prime unverified',d.prime===true?'research-prime':'research-unknown'),rating=el('span',d.rating==null?'Rating unverified':'★ '+d.rating+' '+(d.ratingCount==null?'(count unverified)':'('+d.ratingCount.toLocaleString()+')'),'research-rating');const returnsLabel=d.returnable===false?'Non-returnable':d.returnable===true?(/(?:buyer pays return shipping|customer pays return shipping|return shipping fees apply|return shipping costs apply)/i.test(d.returnsText||'')?'Paid returnable':'Returnable'):'Returns unverified';
+     const returns=el('span',returnsLabel,d.returnable===false?'research-nonreturnable':'research-return-status');returns.title=d.returnsText||'Return policy has not been verified from the supplier.';const sourceMeta=el('span','','research-source-meta');sourceMeta.append(supplierName,prime,el('span','·'),returns);supplier.append(sourceMeta,rating);
+     const bottom=el('div','', 'research-grid-bottom');bottom.append(el('strong',money(d.price)));
      const slot=el('div','','research-card-slot');slot.append(el('small','Checked '+new Date(d.capturedAt).toLocaleDateString()),button('View product details',()=>openProduct(r),'research-primary'));
      const sourceId=el('div',d.asin,'research-source-id');copy.append(supplier,title,bottom,sourceId,slot);card.append(select);if(visual)card.append(visual);card.append(copy);rowsHost.append(card);return;
     }
