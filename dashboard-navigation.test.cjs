@@ -10,3 +10,8 @@ nav.navigateWorkspace('#workspace/orders');nav.syncWorkspaceRoute();assert.equal
 for(const [route,page] of [['research','research'],['messages','messages'],['sandbox','sandbox'],['listings/drafts','drafts'],['listings/create','create']]){nav.navigateWorkspace('#workspace/'+route);nav.syncWorkspaceRoute();assert.equal(visible,page);}
 console.log('PASS: sidebar destinations retain existing routes');
 
+nav.navigateWorkspace('#workspace/dashboard');nav.syncWorkspaceRoute();assert.equal(visible,'commerce-dashboard');
+nav.navigateWorkspace('#workspace');nav.syncWorkspaceRoute();assert.equal(visible,'orders');
+nav.backWorkspace();assert.equal(visible,'commerce-dashboard');
+console.log('PASS: new Dashboard and existing Overview remain independent; Back restores Dashboard');
+

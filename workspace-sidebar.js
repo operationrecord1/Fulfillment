@@ -1,6 +1,6 @@
 (function(){'use strict';
 const paths={dashboard:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',orders:'M4 9h16v12H4zM4 9l3-5h10l3 5M9 13h6',listings:'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5',research:'M15 15l6 6M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0',messages:'M4 4h16v13H9l-5 4zM8 8h8M8 12h5',sandbox:'M9 3h6M10 3v6l-6 10v2h16v-2L14 9V3M7 15h10',settings:'M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',create:'M12 5v14M5 12h14',search:'M15 15l6 6M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0',panel:'M3 4h18v16H3zM9 4v16'};
-const icon=name=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[name]+'"/></svg>';
+const icon=name=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[name==='commerce-dashboard'?'dashboard':name]+'"/></svg>';
 window.WorkspaceSidebar={mount({root,nav,profile,userId,investor,onCreate}){
  const events=new AbortController(),key='fulfilment.sidebar.'+userId;
  const side=document.createElement('aside');side.className='workspace-sidebar';side.setAttribute('aria-label','Workspace sidebar');
