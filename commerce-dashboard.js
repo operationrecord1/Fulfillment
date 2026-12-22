@@ -21,11 +21,40 @@ const types=[
 ['Item not received','Response required','Buyer reports the parcel has not arrived. Respond within 18 hours.','Add tracking|Reply|Issue refund'],
 ['Payment disputes','Evidence requested','Payment not recognized · Submit delivery evidence within 2 days','Submit evidence|Accept dispute'],
 ['Unread buyer messages','Unread','Can you confirm when this will arrive?','Reply|Mark read'],
-['Buyer offers received','Offer expires in 6 hours','Buyer offered $18.00 for one item · Listed at $24.99','Accept $18|Counteroffer|Decline'],
+['Buyer offers received','Review buyer offer','Buyer offered $18.00 for one item · Listed at $24.99','Accept $18|Counteroffer|Decline'],
 ['Eligible to send offers','3 interested buyers','Seller-initiated discount · Choose a price below the listing price.','Send offer'],
 ['Awaiting feedback','Delivered','Delivery confirmed · Feedback not yet left','Leave feedback']];
 const prices=[24.99,45.99,33.49,37.99,11.49,31.49,39.49,33.49,24.99,74.49,31.49];
 const snapshots=new WeakMap();
+function offerView(el,r,img,demo=false){
+const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const money=v=>Number(v)>0?new Intl.NumberFormat('en-US',{style:'currency',currency:/^[A-Z]{3}$/.test(r.currency)?r.currency:'USD'}).format(v):'Check eBay';
+const history=r.history||[];
+const line=b=>'<dt>'+esc(b.status)+'</dt><dd><b>'+money(b.price)+'</b> · Qty '+esc(b.qty)+(b.when?' · '+esc(b.when):'')+'</dd>';
+el.innerHTML=`<div style="background:#eff7f4;padding:14px;border-radius:9px;margin-bottom:18px"><b>Offer received</b> · <span data-clock></span><br><small>${esc(r.buyer)} is waiting for your response</small></div>
+<div class="product">${img}<div><h2>${esc(r.title||r.item)}</h2>Buy It Now · <b>${money(r.current)}</b></div></div>
+<div class="tools" style="margin-top:18px">${['Received','Sent','Pending','Completed'].map(t=>'<button data-tab="'+t+'">'+t+'</button>').join('')}</div>
+<div data-pane></div>
+<div data-reply class="tools">${demo?types[8][3].split('|').map((a,i)=>'<button data-action="'+a+'">'+['Accept offer','Make a counteroffer','Decline offer'][i]+'</button>').join(''):'<a target="_blank" rel="noopener noreferrer" href="https://www.ebay.com/bo/seller/reviewOffer/'+encodeURIComponent(r.item)+'">Respond on eBay ↗</a><small>Accept offer · Make a counteroffer · Decline offer</small>'}</div>
+<h2 style="margin-top:22px">Summary</h2><dl>${history.map(line).join('')||'<dd style="grid-column:1/-1">'+(r.history?'No earlier offers returned':r.error?'History unavailable':'Checking history…')+'</dd>'}</dl>`;
+const tabs=el.querySelectorAll('[data-tab]');
+function show(t){
+tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===t)));
+const received=t==='Received';
+el.querySelector('[data-reply]').hidden=!received;
+const filtered=history.filter(b=>t==='Sent'?b.sent:t==='Pending'?['Pending','Active'].includes(b.status):!['Pending','Active'].includes(b.status));
+el.querySelector('[data-pane]').innerHTML='<dl>'+(received?'<dt>Buyer offer</dt><dd><strong>'+money(r.price)+'</strong></dd><dt>Quantity</dt><dd>'+esc(r.qty)+'</dd>'+(r.message?'<dt>Message</dt><dd>'+esc(r.message)+'</dd>':''):filtered.map(line).join('')||'<dd style="grid-column:1/-1">No matching offers in this history</dd>')+'</dl>';
+}
+tabs.forEach(b=>b.onclick=()=>show(b.dataset.tab));show('Received');
+const clock=el.querySelector('[data-clock]');
+function tick(){
+if(!clock.isConnected)return;
+const ms=Date.parse(r.expires)-Date.now()-(r.offset||0),m=Math.floor(ms/60000);
+clock.textContent=!Number.isFinite(ms)?'Check expiry on eBay':ms<=0?'Expired':(m?Math.floor(m/60)+'h '+m%60+'m':Math.ceil(ms/1000)+'s')+' left';
+if(ms<=0)el.querySelector('[data-reply]').replaceChildren();else if(ms>0)setTimeout(tick,1000);
+}
+tick()
+}
 function connect(root,client,store,disposeSignal){
 const $=s=>root.querySelector(s);
 const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -37,6 +66,19 @@ let active=routes.indexOf(location.hash.split('/')[2]),selected,loading=false,fa
 const group=k=>k<5?cache.rows.filter(x=>x.k===k):cache.extra[k]||[];
 const date=v=>v?new Date(v).toLocaleString('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' PT':'';
 function pic(r){return /^https:\/\/i\.ebayimg\.com\//.test(r.image)?'<img loading="lazy" alt="" src="'+escape(r.image)+'">':''}
+let checking=false;
+async function checkOffer(r){
+if(checking||disposeSignal.aborted)return;
+checking=true;
+try{
+const {data,error}=await client.functions.invoke('sourcefy-attention',{body:{store_id:store,offersOnly:true,offerItem:r.item}});
+if(error||!data?.out?.[8])throw Error();
+const fresh=data.out[8].find(x=>x.id===r.id);
+if(fresh)Object.assign(r,fresh,{offset:data.now-Date.now(),checked:Date.now(),history:fresh.history||[]});
+else cache.extra[8]=group(8).filter(x=>x!==r);
+}catch{r.error=true;r.checked=Date.now()}
+finally{checking=false;render()}
+}
 function render(){
 if(disposeSignal.aborted)return;
 const grid=$('.grid'),section=$('section');
@@ -54,6 +96,11 @@ if(active<0)return;
 let rows=group(active),r=rows.find(x=>x.id===selected)||rows[0];
 $('#title').textContent=types[active][0]+' · '+rows.length+(cache.partial?.includes(active)?' shown · more on eBay':'');
 $('#list').innerHTML=rows.map((x,i)=>'<button data-row="'+i+'" aria-pressed="'+(x===r)+'">'+pic(x)+'<span><b>'+escape(x.title||x.item||x.id)+'</b><small>'+escape(x.id)+' · '+escape(active===0?'Awaiting shipment':String(x.status||'').replaceAll('_',' '))+'</small></span></button>').join('');
+if(active===8&&r){
+offerView($('#detail'),r,pic(r));
+if(!loading&&Date.now()-(r.checked||0)>60000)checkOffer(r);
+return
+}
 $('#detail').innerHTML=!r?'No pending records':('<div class="product">'+pic(r)+'<h2>'+escape(r.title||r.item||r.id)+'</h2></div><dl>'+[['Reference',r.id],['Order ID',r.order!==r.id?r.order:null],['Product ID',r.item],['Buyer',r.buyer],['Quantity',r.qty],['Order total',r.price&&[r.price,r.currency].join(' ')],['Status',active===0?'Awaiting shipment':String(r.status||'').replaceAll('_',' ')],['Sourcefy',active===0&&r.status!=='NOT_STARTED'&&r.status],['Ship by',active===0&&date(r.due)],['Response date',date(r.respond)]].filter(x=>x[1]).map(([l,v])=>'<dt>'+l+'</dt><dd>'+escape(v)+'</dd>').join('')+'</dl><a href="'+urls[active]+'">'+(urls[active].startsWith('#')?'Open '+(active===7?'Messages':'Orders'):'Open eBay')+' →</a>');
 }
 let timer;
@@ -73,7 +120,7 @@ const {data,error}=await client.functions.invoke('sourcefy-attention',{body:{sto
 if(error||!data?.out)throw Error();
 let rows=Object.values(data.out).flat(),ids=[...new Set(rows.map(x=>x.item).filter(Boolean).map(String))];
 if(ids.length){let {data:items}=await client.rpc('sourcefy_attention',{target:store,items:ids.slice(0,500)});for(const r of rows)if(items?.[r.item])Object.assign(r,items[r.item])}
-Object.assign(cache.extra,data.out);cache.partial=data.partial;cache.failed=data.failed;cache.last=Date.now()
+for(const o of data.out[8]||[])o.offset=data.now-Date.now();Object.assign(cache.extra,data.out);cache.partial=data.partial;cache.failed=data.failed;cache.last=Date.now()
 }catch{cache.failed=[5,6,7,8,9,10]}
 };
 await Promise.all([primary,other()])
@@ -83,6 +130,8 @@ await Promise.all([primary,other()])
 $('.grid').onclick=e=>{let b=e.target.closest('[data-k]');if(!b)return;active=+b.dataset.k;history.pushState({...history.state,workspaceDepth:(history.state?.workspaceDepth||0)+1,taskView:true},"","#workspace/dashboard/"+routes[active]);selected=null;render();root.host.scrollTop=0};
 $('#list').onclick=e=>{let b=e.target.closest('[data-row]');if(b){selected=group(active)[+b.dataset.row].id;render()}};
 $('#close').onclick=()=>{if(history.state?.taskView){history.back();return}history.replaceState(history.state,'','#workspace/dashboard');active=-1;render()};
+const watch=setInterval(()=>{if(active===8&&!document.hidden&&!loading&&!checking&&group(8).length){const r=group(8).find(x=>x.id===selected)||group(8)[0];if(Date.now()-(r.checked||0)>60000)checkOffer(r)}},15000);
+disposeSignal.addEventListener('abort',()=>clearInterval(watch));
 $('#refresh').onclick=()=>sync(true);
 window.addEventListener('focus',()=>{if(Date.now()-cache.last>300000)sync()},{signal:disposeSignal});
 sync()
@@ -122,7 +171,7 @@ connect(root,client,store,ac.signal);
 return ()=>ac.abort()
 }
 let rows,serial,active,selected,pending;
-function add(k,p=k,hours=8){rows.unshift({id:++serial,k,p,hours})}
+function add(k,p=k,hours=8){rows.unshift({id:++serial,k,p,hours,created:Date.now()})}
 function reset(){selected=null;serial=100;rows=[];types.forEach((_,k)=>add(k));add(0,3,32);add(0,4,3);add(1,2);add(1,6);active=-1;render('')}
 function image(r){return '<img alt="'+products[r.p][0]+'" src="https://i.ebayimg.com/images/g/'+products[r.p][1]+'/s-l140.jpg">'}
 function open(k){$('.grid').hidden=true;$('.heading').hidden=true;active=k;selected=rows.find(r=>r.k===k);render('');$('section').scrollIntoView({block:'nearest'})}
@@ -140,6 +189,7 @@ const group=rows.filter(r=>r.k===active);
 $('#title').textContent=types[active][0]+' · '+group.length;
 $('#list').innerHTML=group.map(r=>`<button data-id="${r.id}" aria-pressed="${r===selected}">${image(r)}<span><b>${products[r.p][0]}</b><small>DEMO-${r.id} · ${active===0?'Ship in '+r.hours+'h':active===1?'Review case':types[active][1]}</small></span></button>`).join('');
 const r=selected,[,status,desc,actions]=types[active],issue=active===1,restricted=issue&&r.p===6;
+if(active===8)return offerView($('#detail'),{title:products[r.p][0],current:prices[r.p],price:18,qty:1,buyer:'demo_buyer_'+r.id,expires:new Date(r.created+84000000).toISOString(),history:[{price:17,qty:1,status:'Declined',when:new Date(r.created-600000).toLocaleString()}]},image(r),true);
 let policy=r.p===1?'Electronic equipment · Verify the FCC ID for this device before revising.':r.p===2?'Intellectual property rights · Check image and description permissions.':'Product safety · Listing not allowed. Review the safety notice before appealing.';
 $('#detail').innerHTML=`<div class="product">${image(r)}<div><small>${status} · DEMO-${r.id}</small><h2>${products[r.p][0]}</h2><b>$${prices[r.p].toFixed(2)}</b> · Qty 1</div></div>
 <dl><dt>${issue?'Reference ID':active===9?'Listing ID':'Reference'}</dt><dd>TEST-${active+1}-${r.id}</dd>
@@ -169,7 +219,7 @@ dlg.showModal()
 $('form').onsubmit=e=>{
 e.preventDefault();
 for(const f of root.querySelectorAll('#fields input,#fields textarea'))if(!f.value.trim()){f.value='';f.reportValidity();return}
-dlg.close();const id=selected.id;const draft=$('#fields textarea')?.value;
+dlg.close();const id=selected.id;const draft=$('#fields textarea')?.value||(active===8&&pending==='Counteroffer'?'USD '+$('#fields input').value:'');
 rows=rows.filter(r=>r!==selected);
 selected=rows.find(r=>r.k===active);
 const entry=document.createElement('p');entry.style.cssText='margin-top:12px;padding:14px;background:#f4f7f6;overflow-wrap:anywhere';entry.textContent='DEMO-'+id+' · '+pending+' simulated'+(draft?' · '+draft:'');log.prepend(entry);active=-1;render('Demo updated')
