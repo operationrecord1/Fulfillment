@@ -138,7 +138,7 @@ const d=await trading('GetBestOffers',detail);
 if(+d.PaginationResult?.TotalNumberOfPages>1)partial.push(k);
 const mapOffer=(b:any)=>({id:b.BestOfferID,status:b.Status,price:b.Price,buyer:b.Buyer?.UserID,qty:b.Quantity,expires:b.ExpirationTime,sent:b.BestOfferCodeType==='SellerCounterOffer',message:b.BuyerMessage});
 const groups=list(d.ItemBestOffersArray?.ItemBestOffers);
-out[k]=groups.flatMap(x=>list(x.BestOfferArray?.BestOffer).map(mapOffer).filter(b=>!b.sent&&['Active','Pending'].includes(b.status)).map(b=>({...b,item:x.ItemID,title:x.Title,current:x.BuyItNowPrice,currency:x.Currency})));
+out[k]=groups.filter(x=>x.Role!=="Buyer").flatMap(x=>list(x.BestOfferArray?.BestOffer).map(mapOffer).filter(b=>!b.sent&&['Active','Pending'].includes(b.status)).map(b=>({...b,item:x.Item?.ItemID,title:x.Item?.Title,current:x.Item?.BuyItNowPrice,currency:x.Item?.Currency})));
 if(body.offerItem&&/^\d+$/.test(body.offerItem)&&out[k].some((o:any)=>o.item===body.offerItem)){
 const h=await trading('GetBestOffers',detail+'<ItemID>'+body.offerItem+'</ItemID><BestOfferStatus>All</BestOfferStatus>');
 for(const o of out[k])if(o.item===body.offerItem){
