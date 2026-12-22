@@ -104,10 +104,39 @@ Deno.serve(withSiteCors(async (req: Request) => {
 
 const list=(v:any)=>Array.isArray(v)?v:v?[v]:[];
 async function trading(call:string,fields=""){
-const res=await fetch("https://api.ebay.com/ws/api.dll",{method:"POST",headers:{"X-EBAY-API-IAF-TOKEN":token,"X-EBAY-API-CALL-NAME":call,"X-EBAY-API-SITEID":"0","X-EBAY-API-COMPATIBILITY-LEVEL":"1489","Content-Type":"text/xml"},body:'<?xml version="1.0" encoding="utf-8"?><'+call+'Request xmlns="urn:ebay:apis:eBLBaseComponents">'+fields+'<Pagination><EntriesPerPage>100</EntriesPerPage><PageNumber>1</PageNumber></Pagination></'+call+'Request>',signal:AbortSignal.timeout(12000)});
+const res=await fetch("https://api.ebay.com/ws/api.dll",{method:"POST",headers:{"X-EBAY-API-IAF-TOKEN":token,"X-EBAY-API-CALL-NAME":call,"X-EBAY-API-SITEID":"0","X-EBAY-API-COMPATIBILITY-LEVEL":"1489","Content-Type":"text/xml"},body:'<?xml version="1.0" encoding="utf-8"?><'+call+'Request xmlns="urn:ebay:apis:eBLBaseComponents">'+fields+(call==='RespondToBestOffer'?'':'<Pagination><EntriesPerPage>100</EntriesPerPage><PageNumber>1</PageNumber></Pagination>')+'</'+call+'Request>',signal:AbortSignal.timeout(12000)});
 let d=new XMLParser({parseTagValue:false,processEntities:false}).parse(await res.text())[call+'Response'];
 if(!res.ok||!['Success','Warning'].includes(d?.Ack))throw Error("Trading "+(list(d?.Errors)[0]?.ErrorCode||res.status));
 return d
+}
+async function promotion(item:string){
+ const path='/sell/marketing/v1/ad_campaign';
+ const page=await ebay(path+'?limit=500');
+ if(!Array.isArray(page.campaigns)||page.next||+page.total>page.campaigns.length)return null;
+ const campaigns=page.campaigns.filter((c:any)=>c.marketplaceId==='EBAY_US'&&c.campaignStatus==='RUNNING'&&c.fundingStrategy?.fundingModel==='COST_PER_SALE');
+ if(campaigns.length>10)return null;
+ const rates=(await Promise.all(campaigns.map(async(c:any)=>{
+ const a=await ebay(path+'/'+encodeURIComponent(c.campaignId)+'/ad?listing_ids='+item);
+ if(a.next||(!a.ads&&a.total!==0))return [null];
+ return (a.ads||[]).filter((x:any)=>String(x.listingId)===item&&(!x.adStatus||x.adStatus==='ACTIVE')).map((x:any)=>Number(x.bidPercentage)>0&&Number(x.bidPercentage)<=100?Number(x.bidPercentage):null)
+ }))).flat();
+ return rates.length===1?rates[0]:rates.length?null:0;
+}
+if(body.decision){
+ const {decision,offerItem,offerId,price,quantity,counter}=body;
+ const fail=(error:string)=>Response.json({error},{headers});
+ if(!['Accept','Decline','Counter'].includes(decision)||body.confirm!==true||![offerItem,offerId].every(x=>typeof x==='string'&&/^\d+$/.test(x)))return fail('Invalid response');
+ const roles=await fetch(base+'/rest/v1/profiles?select=role&user_id=eq.'+encodeURIComponent(user.id)+'&is_active=eq.true',{headers:{apikey:key,Authorization:'Bearer '+key}});
+ if(!roles.ok||(await roles.json())[0]?.role!=='admin')return fail('Only a store administrator can respond here.');
+ const current=await trading('GetBestOffers','<DetailLevel>ReturnAll</DetailLevel>');
+ const group=list(current.ItemBestOffersArray?.ItemBestOffers).find(x=>x.Item?.ItemID===offerItem&&x.Role!=='Buyer');
+ const b=list(group?.BestOfferArray?.BestOffer).find(x=>x.BestOfferID===offerId);
+ if(!b||!['Pending','Active'].includes(b.Status)||b.BestOfferCodeType==='SellerCounterOffer'||!(Date.parse(b.ExpirationTime)>Date.now())||+b.Price!==price||+b.Quantity!==quantity||quantity!==1||group.Item.Currency!=='USD')return fail('Offer changed or unsupported. Review on eBay.');
+ if(decision==='Counter'&&(!Number.isSafeInteger(counter)||counter<=Math.round(price*100)||!(counter<Math.round(+group.Item.BuyItNowPrice*100))))return fail('Invalid counter price');
+ const extra=decision==='Counter'?'<CounterOfferPrice currencyID="USD">'+(counter/100).toFixed(2)+'</CounterOfferPrice><CounterOfferQuantity>1</CounterOfferQuantity>':'';
+ const result=await trading('RespondToBestOffer','<Action>'+decision+'</Action><BestOfferID>'+offerId+'</BestOfferID>'+extra+'<ItemID>'+offerItem+'</ItemID>');
+ if(list(result.RespondToBestOffer?.BestOffer)[0]?.CallStatus!=='Success')return fail('Response not confirmed. Check eBay before retrying.');
+ return Response.json({confirmed:true},{headers})
 }
 let partial:number[]=[];let out:any={},failed:number[]=[];
 async function load(k:number){
@@ -140,8 +169,10 @@ const mapOffer=(b:any)=>({id:b.BestOfferID,status:b.Status,price:b.Price,buyer:b
 const groups=list(d.ItemBestOffersArray?.ItemBestOffers);
 out[k]=groups.filter(x=>x.Role!=="Buyer").flatMap(x=>list(x.BestOfferArray?.BestOffer).map(mapOffer).filter(b=>!b.sent&&['Active','Pending'].includes(b.status)).map(b=>({...b,item:x.Item?.ItemID,title:x.Item?.Title,current:x.Item?.BuyItNowPrice,currency:x.Item?.Currency})));
 if(body.offerItem&&/^\d+$/.test(body.offerItem)&&out[k].some((o:any)=>o.item===body.offerItem)){
+const rate=await promotion(body.offerItem).catch(()=>null);
 const h=await trading('GetBestOffers',detail+'<ItemID>'+body.offerItem+'</ItemID><BestOfferStatus>All</BestOfferStatus>');
 for(const o of out[k])if(o.item===body.offerItem){
+o.ad=rate;
 o.history=list(h.BestOfferArray?.BestOffer).map(mapOffer).filter(b=>b.id!==o.id&&o.buyer&&b.buyer===o.buyer);
 o.current=h.Item?.BuyItNowPrice||o.current;
 }
