@@ -1,7 +1,106 @@
-(function(){'use strict';
-window.CommerceDashboard={mount(container){
-container.classList.add('commerce-dashboard');
-container.innerHTML='<header class="cd-header"><h1>Dashboard</h1></header><section class="cd-start" aria-label="Dashboard setup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><h2>Your store dashboard</h2><p>Order activity, listings and store insights will be added here.</p></section>';
-return ()=>{};
+(function(){
+'use strict';
+const products=[
+['10 lb Aquarium Sand, Fish Tank Substrate','4hMAAeSw8nxq8P3F'],
+['Analog Tone Generator & Probe Kit, Wire Tracer, Cable Toner Tool','DjIAAeSw55NrHtgx'],
+['Coffee Canister, Airtight Coffee Jar, 12.5oz','hhwAAeSwD8xrHQY3'],
+['4PCS Ring Magnet, Grade 10','EyQAAeSwqR9qoWxD'],
+['Lava Lamp Bulbs, 25 Watt','3P4AAeSwD5RrGr8Q'],
+['Transforming Remote Control Car','-1sAAeSwM35rDtvf'],
+['Pearl in Shell Night Light','ScUAAeSww0VrEydJ'],
+['Wireless Retro Telephone Handset','j9oAAeSwyolrG9X6'],
+['Guitar Cable, 10 ft','91UAAeSwgYBrGkWT'],
+['Pressure Washer Pump, 3400 PSI','RoEAAeSw79prGirZ'],
+['Winch Cover, 12000 lb','qIEAAeSwM9Nq7X-V']];
+const types=[
+['Orders to ship','Awaiting shipment','Paid · Add carrier and tracking before dispatch','Add tracking'],
+['Listing issues','Policy review','Hidden from buyers','Start appeal|End listing|Revise listing'],
+['Open returns & replacements','Return requested','Buyer reports a damaged lid. Choose a return or replacement.','Accept return|Offer replacement'],
+['Open cancellations','Buyer requested cancellation','Ordered by mistake · Payment received · Not shipped','Accept cancellation|Decline cancellation'],
+['Due refunds','Item received','Return inspected · Refund due within 12 hours','Issue refund'],
+['Item not received','Response required','Buyer reports the parcel has not arrived. Respond within 18 hours.','Add tracking|Reply|Issue refund'],
+['Payment disputes','Evidence requested','Payment not recognized · Submit delivery evidence within 2 days','Submit evidence|Accept dispute'],
+['Unread buyer messages','Unread','Can you confirm when this will arrive?','Reply|Mark read'],
+['Buyer offers received','Offer expires in 6 hours','Buyer offered $18.00 for one item · Listed at $24.99','Accept $18|Counteroffer|Decline'],
+['Eligible to send offers','3 interested buyers','Seller-initiated discount · Choose a price below the listing price.','Send offer'],
+['Awaiting feedback','Delivered','Delivery confirmed · Feedback not yet left','Leave feedback']];
+const prices=[24.99,45.99,33.49,37.99,11.49,31.49,39.49,33.49,24.99,74.49,31.49];
+window.CommerceDashboard={mount(container,sandbox=false){
+if(!sandbox)container.classList.add('commerce-dashboard');
+const root=container.attachShadow({mode:'open'});
+root.innerHTML=`<style>
+:host{display:block;color:#263337;font:14px/1.5 CommerceInter,Inter,Arial,sans-serif}
+*{box-sizing:border-box}h1,h2,p{margin:0}h1{font-size:26px;letter-spacing:-.8px}h2{font-size:17px;letter-spacing:-.3px}
+.head,.heading,.tools,.product,button{display:flex;align-items:center;gap:10px}.head,.heading{justify-content:space-between;flex-wrap:wrap}.heading{margin:24px 0 12px}.tools{flex-wrap:wrap}small{display:block;color:#62706d;font-size:12px;margin-top:4px}
+button,a,select,input,textarea{font:inherit;color:inherit;cursor:pointer;padding:9px 13px;border:1px solid #dfe5e3;background:white;border-radius:7px;text-decoration:none;max-width:100%}
+button,a{font-size:13px;font-weight:550;text-align:left}button:hover,a:hover{border-color:#82978f}button:focus-visible,a:focus-visible{outline:2px solid #237a62}
+.dark,#add{background:#202124;color:white}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,248px),1fr));gap:10px}
+.grid button{padding:18px 16px;min-height:92px;box-shadow:0 2px 5px #14342b0a;border-radius:10px;font-size:14px}
+small{font-weight:400}strong{margin-left:auto;font-size:23px}i{color:#85958e;font:21px Arial}
+[aria-pressed=true]{background:#f2f8f5;border-color:#8bb5a5}section{scroll-margin:80px}
+.split{display:grid;grid-template-columns:minmax(280px,36%) 1fr;gap:16px;align-items:start}
+#list{display:grid;gap:6px;max-height:490px;overflow:auto}#list button{width:100%;gap:14px}img{width:72px;height:72px;object-fit:contain;background:white;border-radius:5px;flex:none}
+#detail,dialog{padding:22px;border:1px solid #dfe5e3;border-radius:12px;background:white;color:inherit}#detail img{width:110px;height:110px}.product{gap:18px}.product h2{margin:6px 0}
+dl{display:grid;grid-template-columns:32% 1fr;margin:18px 0}dt,dd{margin:0;padding:11px 0;border-top:1px solid #edf0ef}dt{color:#687570}dialog{width:min(440px,94vw)}dialog::backdrop{background:#142a274d}label,dialog p,dialog small{display:block;margin:15px 0}input,textarea{display:block;width:100%;cursor:text}textarea{min-height:90px}
+@media(max-width:760px){.split{grid-template-columns:1fr}#list{max-height:205px}.grid{grid-template-columns:1fr 1fr}.grid button{padding:10px;gap:4px;font-size:12px}.grid i{display:none}strong{font-size:18px}#detail{padding:12px}#detail img{width:72px;height:72px}dd{padding-left:8px}}
+</style>
+<div class="head"><div><h1>${sandbox?'Sandbox dashboard':'Dashboard'}</h1><small>Demo data · No changes to eBay</small></div><div class="tools">${sandbox?'<select aria-label="Simulated event">'+types.map(([name],i)=>'<option value="'+i+'">'+name+'</option>').join('')+'</select><button id="add">Simulate event</button>':'<a href="#workspace/sandbox/dashboard">Open simulator ↗</a>'}<button id="reset">Reset demo</button></div></div>
+<div class="heading"><h2>Needs attention</h2><small id="notice" role="status"></small></div><div class="grid"></div>
+<section hidden><div class="heading"><h2 id="title"></h2><button id="close">Close ×</button></div><div class="split"><div id="list"></div><div id="detail"></div></div></section>
+<dialog><form><h2></h2><p></p><div id="fields"></div><small>Simulation only · No external action</small><div class="tools"><button type="button" id="cancel">Cancel</button><button class="dark">Confirm demo</button></div></form></dialog>`;
+const $=s=>root.querySelector(s);
+let rows,serial,active,selected,pending;
+function add(k,p=k,hours=8){rows.unshift({id:++serial,k,p,hours})}
+function reset(){serial=100;rows=[];types.forEach((_,k)=>add(k));add(0,3,32);add(0,4,3);add(1,2);add(1,6);active=-1;render('')}
+function image(r){return '<img alt="'+products[r.p][0]+'" src="https://i.ebayimg.com/images/g/'+products[r.p][1]+'/s-l140.jpg">'}
+function open(k){active=k;selected=rows.find(r=>r.k===k);render('');$('section').scrollIntoView({block:'nearest'})}
+function render(msg){
+$('#notice').textContent=msg;
+$('.grid').innerHTML=types.map(([name,hint],k)=>{
+const group=rows.filter(r=>r.k===k);
+if(!group.length)return '';
+if(k===0)hint=group.filter(r=>r.hours<=24).length+' due within 24h';
+if(k===1)hint=group.filter(r=>r.p!==6).length+' revisable';
+return `<button data-k="${k}" aria-pressed="${k===active}"><span><b>${name}</b><small>${hint}</small></span><strong>${group.length}</strong><i>›</i></button>`}).join('')||'<p>All caught up</p>';
+$('section').hidden=!selected||active<0;
+if($('section').hidden)return;
+const group=rows.filter(r=>r.k===active);
+$('#title').textContent=types[active][0]+' · '+group.length;
+$('#list').innerHTML=group.map(r=>`<button data-id="${r.id}" aria-pressed="${r===selected}">${image(r)}<span><b>${products[r.p][0]}</b><small>DEMO-${r.id} · ${active===0?'Ship in '+r.hours+'h':active===1?'Review case':types[active][1]}</small></span></button>`).join('');
+const r=selected,[,status,desc,actions]=types[active],issue=active===1,restricted=issue&&r.p===6;
+let policy=r.p===1?'Electronic equipment · Verify the FCC ID for this device before revising.':r.p===2?'Intellectual property rights · Check image and description permissions.':'Product safety · Listing not allowed. Review the safety notice before appealing.';
+$('#detail').innerHTML=`<div class="product">${image(r)}<div><small>${status} · DEMO-${r.id}</small><h2>${products[r.p][0]}</h2><b>$${prices[r.p].toFixed(2)}</b> · Qty 1</div></div>
+<dl><dt>${issue?'Reference ID':active===9?'Listing ID':'Reference'}</dt><dd>TEST-${active+1}-${r.id}</dd>
+<dt>${issue?'Policy violation':'Status'}</dt><dd>${issue?policy:desc}</dd>
+<dt>${issue?'Decision':active===9?'Audience':'Buyer'}</dt><dd>${issue?(restricted?'Not allowed':'Hidden · Revision available'):active===9?'3 interested buyers':'demo_buyer_'+r.id}</dd>
+${active===0?'<dt>Ship by</dt><dd>Within '+r.hours+' hours</dd><dt>Tracking</dt><dd>Not uploaded</dd>':''}</dl>
+<div class="tools">${actions.split('|').filter(a=>!restricted||a!=='Revise listing').map(a=>'<button data-action="'+a+'">'+a+'</button>').join('')}</div>`;
+}
+$('.grid').onclick=e=>{const b=e.target.closest('[data-k]');if(b)open(+b.dataset.k)};
+$('#list').onclick=e=>{const b=e.target.closest('[data-id]');if(b){selected=rows.find(r=>r.id===+b.dataset.id);render('')}};
+$('#close').onclick=()=>{active=-1;render('')};
+$('#reset').onclick=reset;
+if(sandbox)$('#add').onclick=()=>{const k=+$('select').value;add(k);open(k);$('#notice').textContent='Added DEMO-'+serial};
+const dlg=$('dialog');
+$('#cancel').onclick=()=>dlg.close();
+$('#detail').onclick=e=>{
+const a=e.target.dataset.action;if(!a)return;
+pending=a;$('dialog h2').textContent=a;$('dialog p').textContent=products[selected.p][0]+' · DEMO-'+selected.id;
+const price=prices[selected.p];
+$('#fields').innerHTML=a==='Add tracking'?'<label>Carrier<input required pattern=".*[^ ].*"></label><label>Tracking number<input required pattern=".*[^ ].*"></label>':
+/Counteroffer|Send offer/.test(a)?'<label>Offer in USD<input type="number" step=".01" required min="'+(active===8?'18.01':'0.01')+'" max="'+(price-.01).toFixed(2)+'"></label>':
+a==='Revise listing'?'<label>Listing title<input required maxlength="80" value="'+products[selected.p][0]+'"></label><label>Policy correction<textarea required></textarea></label>':
+/Reply|appeal|evidence|feedback/.test(a)?'<label>'+a+'<textarea required></textarea></label>':'<p>'+(/refund|dispute/i.test(a)?'$'+price.toFixed(2)+' · ':'')+'Confirm this simulated action?</p>';
+dlg.showModal()
+};
+$('form').onsubmit=e=>{
+e.preventDefault();
+for(const f of root.querySelectorAll('#fields input,#fields textarea'))if(!f.value.trim()){f.value='';f.reportValidity();return}
+dlg.close();const id=selected.id;
+rows=rows.filter(r=>r!==selected);
+selected=rows.find(r=>r.k===active);
+render('DEMO-'+id+' · '+pending+' simulated')
+};
+reset();return ()=>{if(dlg.open)dlg.close()};
 }};
 })();
