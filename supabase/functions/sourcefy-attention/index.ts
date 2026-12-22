@@ -79,10 +79,10 @@ Deno.serve(withSiteCors(async (req: Request) => {
       token = fresh.access_token;
     }
     async function ebay(path: string, method = "GET", data?: unknown) {
-      const r = await fetch("https://api.ebay.com" + path, {
+      const r = await fetch((path.startsWith("/sell/fulfillment/")?"https://apiz.ebay.com":"https://api.ebay.com") + path, {
         method,
         headers: {
-          Authorization: "Bearer " + token,
+          Authorization: (path.startsWith("/post-order/")?"IAF ":"Bearer ") + token,
           "Content-Type": "application/json",
           "Content-Language": "en-US",
           "X-EBAY-C-MARKETPLACE-ID": "EBAY_US",
@@ -104,23 +104,23 @@ Deno.serve(withSiteCors(async (req: Request) => {
 
 const list=(v:any)=>Array.isArray(v)?v:v?[v]:[];
 async function trading(call:string){
-const res=await fetch("https://api.ebay.com/ws/api.dll",{method:"POST",headers:{"X-EBAY-API-IAF-TOKEN":token,"X-EBAY-API-CALL-NAME":call,"X-EBAY-API-SITEID":"0","X-EBAY-API-COMPATIBILITY-LEVEL":"1423","Content-Type":"text/xml"},body:'<'+call+'Request xmlns="urn:ebay:apis:eBLBaseComponents"><Pagination><EntriesPerPage>100</EntriesPerPage><PageNumber>1</PageNumber></Pagination></'+call+'Request>',signal:AbortSignal.timeout(12000)});
+const res=await fetch("https://api.ebay.com/ws/api.dll",{method:"POST",headers:{"X-EBAY-API-IAF-TOKEN":token,"X-EBAY-API-CALL-NAME":call,"X-EBAY-API-SITEID":"0","X-EBAY-API-COMPATIBILITY-LEVEL":"1489","Content-Type":"text/xml"},body:'<?xml version="1.0" encoding="utf-8"?><'+call+'Request xmlns="urn:ebay:apis:eBLBaseComponents"><Pagination><EntriesPerPage>100</EntriesPerPage><PageNumber>1</PageNumber></Pagination></'+call+'Request>',signal:AbortSignal.timeout(12000)});
 let d=new XMLParser({parseTagValue:false,processEntities:false}).parse(await res.text())[call+'Response'];
-if(!res.ok||!['Success','Warning'].includes(d?.Ack))throw Error("Unavailable");
+if(!res.ok||!['Success','Warning'].includes(d?.Ack))throw Error("Trading "+(list(d?.Errors)[0]?.ErrorCode||res.status));
 return d
 }
-let out:any={},failed:number[]=[];
+let partial:number[]=[];let out:any={},failed:number[]=[];
 async function load(k:number){
 try{
 if(k===7){
 let d=await ebay('/commerce/message/v1/conversation?conversation_type=FROM_MEMBERS&conversation_status=UNREAD&limit=25');
-out[k]=list(d.conversations).filter(x=>Number(x.unreadCount)>0).map(x=>({id:x.conversationId,title:x.latestMessage?.subject||'Buyer conversation',buyer:x.latestMessage?.senderUsername,status:x.unreadCount+' unread'}))
+if(d.next)partial.push(k);out[k]=list(d.conversations).filter(x=>Number(x.unreadCount)>0).map(x=>({id:x.conversationId,title:x.latestMessage?.subject||'Buyer conversation',buyer:x.latestMessage?.senderUsername,status:x.unreadCount+' unread'}))
 }
 if(k===9){
 let ids:any[]=[];
 for(let offset=0;offset<500;offset+=200){
 let d=await ebay('/sell/negotiation/v1/find_eligible_items?limit=200&offset='+offset);
-ids.push(...list(d.eligibleItems).map(x=>x.listingId));if(!d.next)break
+ids.push(...list(d.eligibleItems).map(x=>x.listingId));if(!d.next)break;if(offset===400)partial.push(k)
 }
 out[k]=[...new Set(ids)].map(id=>({id,item:id,status:'Eligible to send offer'}))
 }
@@ -129,8 +129,8 @@ let d=await ebay('/sell/fulfillment/v1/payment_dispute_summary?limit=100');
 out[k]=list(d.paymentDisputeSummaries).filter(x=>['OPEN','ACTION_NEEDED','RESPOND_BY'].includes(x.paymentDisputeStatus)).map(x=>({id:x.paymentDisputeId,order:x.orderId,status:x.paymentDisputeReason,title:'Payment dispute'}))
 }
 if(k===5){
-let d=await ebay('/post-order/v2/inquiry/search?inquiry_status=OPEN&limit=100');
-out[k]=list(d.members).map(x=>({id:x.inquiryId,item:x.itemId,order:x.orderId,status:x.inquiryStatusEnum,buyer:x.buyerLoginName}))
+let d=await ebay('/post-order/v2/inquiry/search?limit=100&inquiry_creation_date_range_from='+encodeURIComponent(new Date(Date.now()-89*86400000).toISOString()));
+out[k]=list(d.members).filter(x=>/^(OPEN|WAITING_|IN_PROGRESS)/.test(x.inquiryStatusEnum)).map(x=>({id:x.inquiryId,item:x.itemId,order:x.orderId,status:x.inquiryStatusEnum,buyer:x.buyer,respond:x.respondByDate?.value}))
 }
 if(k===8){
 let d=await trading('GetBestOffers');
@@ -138,11 +138,12 @@ out[k]=list(d.ItemBestOffersArray?.ItemBestOffers).flatMap(x=>list(x.BestOfferAr
 }
 if(k===10){
 let d=await trading('GetItemsAwaitingFeedback');
+if(Number(d.ItemsAwaitingFeedback?.PaginationResult?.TotalNumberOfPages)>1)partial.push(k);
 out[k]=list(d.ItemsAwaitingFeedback?.TransactionArray?.Transaction).filter(x=>x.Item?.Seller?.UserID===context.username||x.Buyer?.UserID&&x.Buyer.UserID!==context.username).map(x=>({id:x.OrderLineItemID||x.TransactionID,item:x.Item?.ItemID,title:x.Item?.Title,status:'Awaiting feedback'}))
 }
-}catch{failed.push(k)}
+}catch(e){console.warn("Task",k,e.status||(/^Trading \d+$/.test(e.message)?e.message:e.name));failed.push(k)}
 }
 await Promise.all([5,6,7,8,9,10].map(load));
-return Response.json({out,failed},{headers})
+return Response.json({out,failed,partial},{headers})
 }catch{return Response.json({error:'Store connection unavailable'},{headers,status:502})}
 }));

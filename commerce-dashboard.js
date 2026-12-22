@@ -29,10 +29,11 @@ const snapshots=new WeakMap();
 function connect(root,client,store,disposeSignal){
 const $=s=>root.querySelector(s);
 const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const urls=['#workspace/orders','https://resolution.ebay.com/rw/regulatory/fork','https://www.ebay.com/sh/ord/return','#workspace/orders','#workspace/orders','https://www.ebay.com/sh/ord','https://www.ebay.com/sh/ord','#workspace/messages','https://www.ebay.com/sh/lst/active','https://www.ebay.com/sh/lst/active','#workspace/orders'];
+const urls=['#workspace/orders','https://resolution.ebay.com/rw/regulatory/fork','https://www.ebay.com/sh/ord/return','#workspace/orders','#workspace/orders','https://www.ebay.com/sh/resolutions','https://www.ebay.com/sh/resolutions','#workspace/messages','https://www.ebay.com/sh/lst/active','https://www.ebay.com/sh/lst/active?pill_status=sioEligible','#workspace/orders'];
 let cache=snapshots.get(client);
 if(!cache||cache.store!==store){cache={store,rows:[],extra:{},failed:[],last:0};snapshots.set(client,cache)}
-let active=-1,selected,loading=false,failed=false;
+const routes=['ship','issues','returns','cancellations','refunds','inquiries','disputes','messages','buyer-offers','eligible','feedback'];
+let active=routes.indexOf(location.hash.split('/')[2]),selected,loading=false,failed=false;
 const group=k=>k<5?cache.rows.filter(x=>x.k===k):cache.extra[k]||[];
 const date=v=>v?new Date(v).toLocaleString('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' PT':'';
 function pic(r){return /^https:\/\/i\.ebayimg\.com\//.test(r.image)?'<img loading="lazy" alt="" src="'+escape(r.image)+'">':''}
@@ -45,15 +46,15 @@ $('#refresh').disabled=loading;
 $('#health').textContent=cache.failed.length?'Unavailable · '+cache.failed.map(k=>types[k][0]).join(', '):'';
 grid.innerHTML=types.map(([name],k)=>{
 const rows=group(k);if(!rows.length)return '';
-let hint='View details';
+let hint=k===10?'eBay feedback queue · first page':k===5&&rows.every(x=>x.status==='WAITING_BUYER_RESPONSE')?'Waiting for buyers':k===4?'Sourcefy flag':k===2?'Review return status':'View details';
 if(!k){let deadlines=rows.map(r=>Date.parse(r.due)-Date.now());let late=deadlines.filter(d=>d<0).length;hint=deadlines.filter(d=>d>=0&&d<=86400000).length+' due within 24h'+(late?' · '+late+' overdue':'')}
-return '<button data-k="'+k+'"><span><b>'+name+'</b><small>'+hint+'</small></span><strong>'+rows.length+'</strong><i>›</i></button>'
+return '<button data-k="'+k+'"><span><b>'+name+'</b><small>'+hint+'</small></span><strong>'+rows.length+(cache.partial?.includes(k)?'+':'')+'</strong><i>›</i></button>'
 }).join('')||'<p>'+(loading?'Loading store activity…':'No confirmed pending tasks')+'</p>';
 if(active<0)return;
 let rows=group(active),r=rows.find(x=>x.id===selected)||rows[0];
-$('#title').textContent=types[active][0]+' · '+rows.length;
-$('#list').innerHTML=rows.map((x,i)=>'<button data-row="'+i+'" aria-pressed="'+(x===r)+'">'+pic(x)+'<span><b>'+escape(x.title||x.item||x.id)+'</b><small>'+escape(x.id)+' · '+escape(x.status)+'</small></span></button>').join('');
-$('#detail').innerHTML=!r?'No pending records':('<div class="product">'+pic(r)+'<h2>'+escape(r.title||r.item||r.id)+'</h2></div><dl>'+[['Reference',r.id],['Order ID',r.order!==r.id?r.order:null],['Product ID',r.item],['Buyer',r.buyer],['Quantity',r.qty],['Order total',r.price&&[r.price,r.currency].join(' ')],['Status',r.status],['Ship by',active===0&&date(r.due)]].filter(x=>x[1]).map(([l,v])=>'<dt>'+l+'</dt><dd>'+escape(v)+'</dd>').join('')+'</dl><a href="'+urls[active]+'">'+(urls[active].startsWith('#')?'Open '+(active===7?'Messages':'Orders'):'Open eBay')+' →</a>');
+$('#title').textContent=types[active][0]+' · '+rows.length+(cache.partial?.includes(active)?' shown · more on eBay':'');
+$('#list').innerHTML=rows.map((x,i)=>'<button data-row="'+i+'" aria-pressed="'+(x===r)+'">'+pic(x)+'<span><b>'+escape(x.title||x.item||x.id)+'</b><small>'+escape(x.id)+' · '+escape(active===0?'Awaiting shipment':String(x.status||'').replaceAll('_',' '))+'</small></span></button>').join('');
+$('#detail').innerHTML=!r?'No pending records':('<div class="product">'+pic(r)+'<h2>'+escape(r.title||r.item||r.id)+'</h2></div><dl>'+[['Reference',r.id],['Order ID',r.order!==r.id?r.order:null],['Product ID',r.item],['Buyer',r.buyer],['Quantity',r.qty],['Order total',r.price&&[r.price,r.currency].join(' ')],['Status',active===0?'Awaiting shipment':String(r.status||'').replaceAll('_',' ')],['Sourcefy',active===0&&r.status!=='NOT_STARTED'&&r.status],['Ship by',active===0&&date(r.due)],['Response date',date(r.respond)]].filter(x=>x[1]).map(([l,v])=>'<dt>'+l+'</dt><dd>'+escape(v)+'</dd>').join('')+'</dl><a href="'+urls[active]+'">'+(urls[active].startsWith('#')?'Open '+(active===7?'Messages':'Orders'):'Open eBay')+' →</a>');
 }
 let timer;
 function schedule(){clearTimeout(timer);timer=setTimeout(()=>loading?schedule():sync(false,true),900)}
@@ -72,15 +73,16 @@ const {data,error}=await client.functions.invoke('sourcefy-attention',{body:{sto
 if(error||!data?.out)throw Error();
 let rows=Object.values(data.out).flat(),ids=[...new Set(rows.map(x=>x.item).filter(Boolean).map(String))];
 if(ids.length){let {data:items}=await client.rpc('sourcefy_attention',{target:store,items:ids.slice(0,500)});for(const r of rows)if(items?.[r.item])Object.assign(r,items[r.item])}
-Object.assign(cache.extra,data.out);cache.failed=data.failed;cache.last=Date.now()
+Object.assign(cache.extra,data.out);cache.partial=data.partial;cache.failed=data.failed;cache.last=Date.now()
 }catch{cache.failed=[5,6,7,8,9,10]}
 };
 await Promise.all([primary,other()])
 }catch{failed=true}finally{loading=false;render()}
 }
-$('.grid').onclick=e=>{let b=e.target.closest('[data-k]');if(!b)return;active=+b.dataset.k;selected=null;render();root.host.scrollTop=0};
+
+$('.grid').onclick=e=>{let b=e.target.closest('[data-k]');if(!b)return;active=+b.dataset.k;history.pushState({...history.state,workspaceDepth:(history.state?.workspaceDepth||0)+1,taskView:true},"","#workspace/dashboard/"+routes[active]);selected=null;render();root.host.scrollTop=0};
 $('#list').onclick=e=>{let b=e.target.closest('[data-row]');if(b){selected=group(active)[+b.dataset.row].id;render()}};
-$('#close').onclick=()=>{active=-1;render()};
+$('#close').onclick=()=>{if(history.state?.taskView){history.back();return}history.replaceState(history.state,'','#workspace/dashboard');active=-1;render()};
 $('#refresh').onclick=()=>sync(true);
 window.addEventListener('focus',()=>{if(Date.now()-cache.last>300000)sync()},{signal:disposeSignal});
 sync()
@@ -97,7 +99,7 @@ button,a,select,input,textarea{font:inherit;color:inherit;cursor:pointer;padding
 button,a{font-size:13px;font-weight:550;text-align:left}button:hover,a:hover{border-color:#82978f}button:focus-visible,a:focus-visible{outline:2px solid #237a62}
 .dark,#add{background:#202124;color:white}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,248px),1fr));gap:10px}
 .grid button{padding:18px 16px;min-height:92px;box-shadow:0 2px 5px #14342b0a;border-radius:10px;font-size:14px}
-small{font-weight:400}strong{margin-left:auto;font-size:23px}i{color:#85958e;font:21px Arial}
+small{font-weight:400}.head{padding-bottom:16px;border-bottom:1px solid #e6ebe9}.grid button{border-left:3px solid #bcd4f1}.grid button:is([data-k='0'],[data-k='4'],[data-k='6']){border-left-color:#efbe83}.grid button:is([data-k='8'],[data-k='9'],[data-k='10']){border-left-color:#9acfb9}#detail .tools button:first-child{background:#202124;color:white}strong{margin-left:auto;font-size:23px}i{color:#85958e;font:21px Arial}
 [aria-pressed=true]{background:#f2f8f5;border-color:#8bb5a5}section{scroll-margin:80px}
 .split{display:grid;grid-template-columns:minmax(280px,36%) 1fr;gap:16px;align-items:start}
 #list{display:grid;gap:6px;max-height:490px;overflow:auto}#list button{width:100%;gap:14px}img{width:72px;height:72px;object-fit:contain;background:white;border-radius:5px;flex:none}
@@ -149,15 +151,16 @@ ${active===0?'<dt>Ship by</dt><dd>Within '+r.hours+' hours</dd><dt>Tracking</dt>
 $('.grid').onclick=e=>{const b=e.target.closest('[data-k]');if(b)open(+b.dataset.k)};
 $('#list').onclick=e=>{const b=e.target.closest('[data-id]');if(b){selected=rows.find(r=>r.id===+b.dataset.id);render('')}};
 $('#close').onclick=()=>{active=-1;render('')};
-$('#close').textContent='← Dashboard';$('#reset').onclick=reset;
+$('#close').textContent='← Dashboard';$('#reset').onclick=()=>{reset();log.replaceChildren()};
 if(sandbox)$('#add').onclick=()=>{const k=+$('select').value;add(k);open(k);$('#title').textContent+=' · Added DEMO-'+serial};
+const log=document.createElement('div');log.setAttribute('aria-live','polite');root.append(log);
 const dlg=$('dialog');
 $('#cancel').onclick=()=>dlg.close();
 $('#detail').onclick=e=>{
 const a=e.target.dataset.action;if(!a)return;
 pending=a;$('dialog h2').textContent=a;$('dialog p').textContent=products[selected.p][0]+' · DEMO-'+selected.id;
 const price=prices[selected.p];
-$('#fields').innerHTML=a==='Add tracking'?'<label>Carrier<input required pattern=".*[^ ].*"></label><label>Tracking number<input required pattern=".*[^ ].*"></label>':
+$('form .dark').textContent=a==='Reply'?'Send demo message':'Confirm demo';$('#fields').innerHTML=a==='Add tracking'?'<label>Carrier<input required pattern=".*[^ ].*"></label><label>Tracking number<input required pattern=".*[^ ].*"></label>':
 /Counteroffer|Send offer/.test(a)?'<label>Offer in USD<input type="number" step=".01" required min="'+(active===8?'18.01':'0.01')+'" max="'+(price-.01).toFixed(2)+'"></label>':
 a==='Revise listing'?'<label>Listing title<input required maxlength="80" value="'+products[selected.p][0]+'"></label><label>Policy correction<textarea required></textarea></label>':
 /Reply|appeal|evidence|feedback/.test(a)?'<label>'+a+'<textarea required></textarea></label>':'<p>'+(/refund|dispute/i.test(a)?'$'+price.toFixed(2)+' · ':'')+'Confirm this simulated action?</p>';
@@ -169,7 +172,7 @@ for(const f of root.querySelectorAll('#fields input,#fields textarea'))if(!f.val
 dlg.close();const id=selected.id;const draft=$('#fields textarea')?.value;
 rows=rows.filter(r=>r!==selected);
 selected=rows.find(r=>r.k===active);
-active=-1;render('DEMO-'+id+' · '+pending+' simulated'+(draft?' · '+draft:''))
+const entry=document.createElement('p');entry.style.cssText='margin-top:12px;padding:14px;background:#f4f7f6;overflow-wrap:anywhere';entry.textContent='DEMO-'+id+' · '+pending+' simulated'+(draft?' · '+draft:'');log.prepend(entry);active=-1;render('Demo updated')
 };
 reset();return ()=>{if(dlg.open)dlg.close()};
 }};
