@@ -3,6 +3,7 @@ import {categoryOptions,fixture,fixtureLookup} from './fixtures.mjs';
 import {XMLParser,XMLValidator} from 'npm:fast-xml-parser@5.12.1';
 import {messagePayload,orders,listings,jsonRequest,trading,ownItem,listingChange,checkTracking,sendTracking,validateTracking,SandboxError,TrackingError,xmlEscape} from './provider.mjs';
 import {newState,hashState} from '../ebay-connect/oauth.mjs';
+import {getOffers} from './offers.mjs';
 const backend=Deno.env.get('SUPABASE_URL')!;
 const key=JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS')||'{}').default||Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';
 const origin='https://sourcefy.site';
@@ -89,6 +90,7 @@ Deno.serve(withSiteCors(async(req:Request)=>{
     }
    }
   }
+  else if(action==='offers')result=await read(()=>getOffers(token,ctx.username,parse,body.item_id));
   else if(action==='orders')result=await read(()=>orders(token,body.offset??0));
   else if(action==='listings')result=await read(()=>listings(token,body.page??1,parse));
   else if(['tracking_check','tracking_submit'].includes(action)){
