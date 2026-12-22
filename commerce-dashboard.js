@@ -69,6 +69,10 @@ const {data,error}=await client.functions.invoke('sourcefy-attention',{body:{sto
 if(error||!data?.out?.[8])throw Error();
 const fresh=data.out[8].find(x=>x.id===r.id);
 for(const x of data.out[8])if(!group(8).some(y=>y.id===x.id))cache.extra[8].push(x);
+if(fresh&&!r.asin){
+ const links=await client.rpc('ebay_supplier_products_get',{target:store,item_ids:[r.item]});
+ if(!links.error)r.asin=links.data?.[r.item];
+}
 if(fresh)Object.assign(r,fresh,{error:false},{offset:data.now-Date.now(),checked:Date.now(),history:fresh.history||[]});
 else cache.extra[8]=group(8).filter(x=>x!==r);
 }catch{r.error=true;r.checked=Date.now()}
