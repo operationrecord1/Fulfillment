@@ -153,7 +153,7 @@ function openUtility(name){
  viewport.hidden=true;
  setSurface('ebay');
  paintWorkspaceNav(name);
- const dispose=name==='commerce-dashboard'?window.CommerceDashboard.mount(page):window.WorkspaceUtilities.mount(page,name,client,profile.store_id);
+ const dispose=name==='commerce-dashboard'?window.CommerceDashboard.mount(page,false,client,profile.store_id):window.WorkspaceUtilities.mount(page,name,client,profile.store_id);
  ebayPage={dispose(){dispose();page.remove();}};
 }
 function openSandbox(navigate=true,initialTab='orders'){if(investor)return;clearWorkspaceSurfaces();const page=document.createElement('section');host.querySelector('.om').append(page);viewport.hidden=true;setSurface('ebay');paintWorkspaceNav('sandbox');if(navigate)navigateWorkspace('#workspace/sandbox');ebayPage=window.SandboxWorkspace.mount({container:page,client,initialTab});}
