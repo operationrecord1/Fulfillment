@@ -35,7 +35,7 @@ el.innerHTML=`<div style="background:#eff7f4;padding:14px;border-radius:9px;marg
 <div class="product">${img}<div><h2>${esc(r.title||r.item)}</h2>Buy It Now · <b>${money(r.current)}</b></div></div>
 <div class="tools" style="margin-top:18px">${['Received','Sent','Pending','Completed'].map(t=>'<button data-tab="'+t+'">'+t+'</button>').join('')}</div>
 <div data-pane></div>
-<div data-reply class="tools">${demo?types[8][3].split('|').map((a,i)=>'<button data-action="'+a+'">'+['Accept offer','Make a counteroffer','Decline offer'][i]+'</button>').join(''):'<a target="_blank" rel="noopener noreferrer" href="https://www.ebay.com/bo/seller/reviewOffer/'+encodeURIComponent(r.item)+'">Respond on eBay ↗</a><small>Accept offer · Make a counteroffer · Decline offer</small>'}</div>
+<div data-reply class="tools">${demo?types[8][3].split('|').map((a,i)=>'<button data-action="'+a+'">'+['Accept offer','Make a counteroffer','Decline offer'][i]+'</button>').join(''):'<a target="_blank" rel="noopener noreferrer" href="https://www.ebay.com/bo/seller/showOffers/'+encodeURIComponent(r.item)+'">Respond on eBay ↗</a><small>Accept offer · Make a counteroffer · Decline offer</small>'}</div>
 <h2 style="margin-top:22px">Summary</h2><dl>${history.map(line).join('')||'<dd style="grid-column:1/-1">'+(r.history?'No earlier offers returned':r.error?'History unavailable':'Checking history…')+'</dd>'}</dl>`;
 const tabs=el.querySelectorAll('[data-tab]');
 function show(t){
@@ -148,7 +148,7 @@ button,a,select,input,textarea{font:inherit;color:inherit;cursor:pointer;padding
 button,a{font-size:13px;font-weight:550;text-align:left}button:hover,a:hover{border-color:#82978f}button:focus-visible,a:focus-visible{outline:2px solid #237a62}
 .dark,#add{background:#202124;color:white}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,248px),1fr));gap:10px}
 .grid button{padding:18px 16px;min-height:92px;box-shadow:0 2px 5px #14342b0a;border-radius:10px;font-size:14px}
-small{font-weight:400}.head{padding-bottom:16px;border-bottom:1px solid #e6ebe9}.grid button{border-left:3px solid #bcd4f1}.grid button:is([data-k='0'],[data-k='4'],[data-k='6']){border-left-color:#efbe83}.grid button:is([data-k='8'],[data-k='9'],[data-k='10']){border-left-color:#9acfb9}#detail .tools button:first-child{background:#202124;color:white}strong{margin-left:auto;font-size:23px}i{color:#85958e;font:21px Arial}
+small{font-weight:400}.head{padding-bottom:16px;border-bottom:1px solid #e6ebe9}.grid button{border-left:3px solid #bcd4f1}.grid button:is([data-k='0'],[data-k='4'],[data-k='6']){border-left-color:#efbe83}.grid button:is([data-k='8'],[data-k='9'],[data-k='10']){border-left-color:#9acfb9}#detail .tools button[data-action]:first-child,#detail [data-tab][aria-pressed=true]{background:#202124;color:white}strong{margin-left:auto;font-size:23px}i{color:#85958e;font:21px Arial}
 [aria-pressed=true]{background:#f2f8f5;border-color:#8bb5a5}section{scroll-margin:80px}
 .split{display:grid;grid-template-columns:minmax(280px,36%) 1fr;gap:16px;align-items:start}
 #list{display:grid;gap:6px;max-height:490px;overflow:auto}#list button{width:100%;gap:14px}img{width:72px;height:72px;object-fit:contain;background:white;border-radius:5px;flex:none}
