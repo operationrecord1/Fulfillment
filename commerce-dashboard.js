@@ -55,12 +55,17 @@ $('#title').textContent=types[active][0]+' · '+rows.length;
 $('#list').innerHTML=rows.map((x,i)=>'<button data-row="'+i+'" aria-pressed="'+(x===r)+'">'+pic(x)+'<span><b>'+escape(x.title||x.item||x.id)+'</b><small>'+escape(x.id)+' · '+escape(x.status)+'</small></span></button>').join('');
 $('#detail').innerHTML=!r?'No pending records':('<div class="product">'+pic(r)+'<h2>'+escape(r.title||r.item||r.id)+'</h2></div><dl>'+[['Reference',r.id],['Order ID',r.order!==r.id?r.order:null],['Product ID',r.item],['Buyer',r.buyer],['Quantity',r.qty],['Order total',r.price&&[r.price,r.currency].join(' ')],['Status',r.status],['Ship by',active===0&&date(r.due)]].filter(x=>x[1]).map(([l,v])=>'<dt>'+l+'</dt><dd>'+escape(v)+'</dd>').join('')+'</dl><a href="'+urls[active]+'">'+(urls[active].startsWith('#')?'Open '+(active===7?'Messages':'Orders'):'Open eBay')+' →</a>');
 }
-async function sync(force=false){
+let timer;
+function schedule(){clearTimeout(timer);timer=setTimeout(()=>loading?schedule():sync(false,true),900)}
+window.addEventListener('sourcefy-attention',e=>{if(e.detail===store)schedule()},{signal:disposeSignal});
+disposeSignal.addEventListener('abort',()=>clearTimeout(timer));
+async function sync(force=false,ordersOnly=false){
 if(loading||disposeSignal.aborted)return;
 loading=true;failed=false;render();
 try{
 const primary=client.rpc('sourcefy_attention',{target:store}).then(({data,error})=>{if(error||!data)failed=true;else{cache.rows=data.rows;cache.stamp=data.stamp}render()});
 const other=async()=>{
+if(ordersOnly)return;
 if(!force&&Date.now()-cache.last<300000)return;
 try{
 const {data,error}=await client.functions.invoke('sourcefy-attention',{body:{store_id:store}});

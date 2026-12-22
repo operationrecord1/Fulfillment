@@ -8,6 +8,7 @@ function mount({client,storeId,sessionId,grid,period,onSaved}){
  channel=client.channel('workspace:'+storeId,{config:{private:true,presence:{key:sessionId}}});
  channel.on('presence',{event:'sync'},()=>{const online=new Set(Object.keys(channel.presenceState()));for(const id of peers.keys())if(!online.has(id))peers.delete(id);last='';paint();publish();});
  channel.on('broadcast',{event:'cursor'},({payload})=>{if(typeof payload?.session!=='string'||payload.session.length>64)return;peers.set(payload.session,payload);paint();});
+ channel.on('broadcast',{event:'attention'},()=>window.dispatchEvent(new CustomEvent('sourcefy-attention',{detail:storeId})));
  channel.on('broadcast',{event:'saved'},()=>onSaved());
  channel.subscribe(status=>{joined=status==='SUBSCRIBED';if(joined){last='';channel.track({session:sessionId}).catch(()=>{});publish();onSaved();}});
  timer=setInterval(publish,250);

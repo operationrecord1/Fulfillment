@@ -18,3 +18,20 @@ select jsonb_build_object('stamp',(select max(stamp) from orders),'rows',coalesc
 end $$;
 revoke all on function public.sourcefy_attention(uuid,text[]) from public,anon;
 grant execute on function public.sourcefy_attention(uuid,text[]) to authenticated;
+create or replace function fulfillment_private.signal_attention_change() returns trigger language plpgsql security definer set search_path='' as $$
+declare sid uuid; marker text;
+begin
+if tg_op='UPDATE' and old.data is not distinct from new.data then return null; end if;
+sid:=case when tg_op='DELETE' then old.store_id else new.store_id end;
+marker:='sourcefy.notice_'||replace(sid::text,'-','');
+if current_setting(marker,true) is distinct from 'sent' then
+ perform set_config(marker,'sent',true);
+ perform realtime.send('{}'::jsonb,'attention','workspace:'||sid::text,true);
+end if;
+return null;
+exception when others then raise warning 'Attention signal unavailable';return null;
+end $$;
+revoke all on function fulfillment_private.signal_attention_change() from public,anon,authenticated;
+create trigger attention_records after insert or update on fulfillment_private.ebay_records for each row when(new.resource in ('orders','returns')) execute function fulfillment_private.signal_attention_change();
+create trigger attention_deleted after delete on fulfillment_private.ebay_records for each row when(old.resource in ('orders','returns')) execute function fulfillment_private.signal_attention_change();
+create trigger attention_edits after insert or update or delete on fulfillment_private.ebay_order_edits for each row execute function fulfillment_private.signal_attention_change();
