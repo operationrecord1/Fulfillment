@@ -18,7 +18,7 @@ window.SandboxOffers={mount(container,client){
   if(!opened||!rows.length)return;
   const row=rows.find(r=>r.id===selected)||rows[0];selected=row.id;
   const update=()=>frame.contentWindow.showStore?.(rows,selected,{store:'sandbox:'+username,environment:'sandbox',readOnly:true,select:id=>{selected=id;show();void sync(true)}});
-  if(!frame){frame=document.createElement('iframe');frame.title='Real eBay Sandbox buyer offers';frame.src='./offer-desk-v7.html?v=10&live&sandboxApi';frame.onload=()=>{if(disposed)return;update();observer=new ResizeObserver(()=>{frame.style.height=(frame.contentDocument.body.offsetHeight+72)+'px'});observer.observe(frame.contentDocument.body)};$('#desk').append(frame);}else update();
+  if(!frame){frame=document.createElement('iframe');frame.title='Real eBay Sandbox buyer offers';frame.src='./offer-desk-v7.html?v=11&live&sandboxApi';frame.onload=()=>{if(disposed)return;update();observer=new ResizeObserver(()=>{frame.style.height=(frame.contentDocument.body.offsetHeight+72)+'px'});observer.observe(frame.contentDocument.body)};$('#desk').append(frame);}else update();
  }
  async function sync(force=false){
   if(busy||disposed||!client)return;if(!force&&Date.now()-stamp<60000)return;
@@ -26,7 +26,7 @@ window.SandboxOffers={mount(container,client){
   try{
    const current=opened?(rows.find(r=>r.id===selected)||rows[0])?.item:null;
    const d=await request(current);if(disposed)return;
-   rows=d.rows.map(r=>({...r,offset:d.now-Date.now()}));username=d.username;stamp=Date.now();
+   rows=d.rows.map(r=>({...r,offset:d.now-Date.now()}));username=d.username;stamp=Date.now();$('#empty').textContent='No active buyer offers returned by eBay Sandbox.';
    $('#seller').textContent='Connected seller: '+username;
    $('#status').textContent=(d.partial?'First 500 offer groups · ':'')+'Checked '+new Date(d.checked_at).toLocaleTimeString()+' · Updates every 60 seconds while this page is visible.';
   }catch(e){if(!disposed){$('#status').classList.add('error');$('#status').textContent=e.message+(rows.length?' Previous results retained; these may be outdated.':'');for(const r of rows)r.error=true;$('#empty').textContent='Offer count unavailable. Check the Sandbox connection.';}}
