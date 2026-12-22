@@ -1,1 +1,2 @@
 .commerce-dashboard{padding:88px clamp(16px,3vw,46px) 90px;background:#fff;min-width:0;overflow:auto;height:100%;box-sizing:border-box}
+@media(min-width:1025px){.om.workspace-shell .sandbox-workspace:has([data-sandbox-panel="dashboard"]:not([hidden])){left:288px}.om.workspace-shell.ws-collapsed .sandbox-workspace:has([data-sandbox-panel="dashboard"]:not([hidden])){left:54px}}
