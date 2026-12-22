@@ -3,7 +3,7 @@ import {categoryOptions,fixture,fixtureLookup} from './fixtures.mjs';
 import {XMLParser,XMLValidator} from 'npm:fast-xml-parser@5.12.1';
 import {messagePayload,orders,listings,jsonRequest,trading,ownItem,listingChange,checkTracking,sendTracking,validateTracking,SandboxError,TrackingError,xmlEscape} from './provider.mjs';
 import {newState,hashState} from '../ebay-connect/oauth.mjs';
-import {getOffers} from './offers.mjs';
+import {getOffers,offerDetails,validateResponse,verifyReceipt,confirmedStatus} from './offers.mjs';
 const backend=Deno.env.get('SUPABASE_URL')!;
 const key=JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS')||'{}').default||Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';
 const origin='https://sourcefy.site';
@@ -88,6 +88,29 @@ Deno.serve(withSiteCors(async(req:Request)=>{
     else{kind='test_paid';target=selected.OrderID;const claim=await rpc(actor,'claim',{kind,target,requested:{item_id:itemId}});if(!claim.claimed)throw Error('Previous payment-state request must be checked before retry');attempt=claim.attempt;sent=true;
      await trading('CompleteSale','<OrderID>'+xmlEscape(target)+'</OrderID><Paid>true</Paid>',token,parse);accepted=true;await rpc(actor,'finish',{kind,target,attempt,state:'confirmed'});result={accepted:true,message:'eBay accepted the test Paid marker. Refresh Orders to verify visibility. This is not a card-payment test.'};
     }
+   }
+  }
+  else if(action==='offer_respond'||action==='offer_history'){
+   if(!/^\d{1,30}$/.test(body.item_id||'')||!/^\d{1,30}$/.test(body.offer_id||''))throw Error('Valid Sandbox item and offer required');
+   const details=await read(()=>offerDetails(token,ctx.username,parse,body.item_id));
+   const offer=details.find((r:any)=>r.id===body.offer_id);if(!offer)throw Error('Offer not found for this Sandbox seller');
+   kind='offer';target=ctx.username+':'+body.item_id+':'+body.offer_id;
+   if(action==='offer_history'){
+    const previous=await rpc(actor,'action',{kind,target});
+    if(previous.state==='unknown'&&confirmedStatus(previous.requested?.decision,offer.status))await rpc(actor,'finish',{kind,target,attempt:previous.attempt,state:'confirmed'});
+    result={offer,now:Date.now(),checked_at:new Date().toISOString()};
+   }else{
+    const xml=validateResponse(body,offer);
+    const claim=await rpc(actor,'claim',{kind,target,requested:{decision:body.decision,counter:body.counter,price:offer.price,quantity:offer.qty}});
+    if(!claim.claimed)throw Error('A response was already submitted or is awaiting verification. Refresh the offer history before trying again.');
+    attempt=claim.attempt;
+    const latest=(await offerDetails(token,ctx.username,parse,body.item_id)).find((r:any)=>r.id===body.offer_id);
+    validateResponse(body,latest);sent=true;
+    const receipt=await trading('RespondToBestOffer',xml,token,parse);accepted=true;verifyReceipt(receipt);
+    const after=(await offerDetails(token,ctx.username,parse,body.item_id)).find((r:any)=>r.id===body.offer_id);
+    if(!after||!confirmedStatus(body.decision,after.status))throw new SandboxError('eBay accepted the request; status verification is pending. Refresh history without sending again.',0,true);
+    await rpc(actor,'finish',{kind,target,attempt,state:'confirmed'});
+    result={confirmed:true,decision:body.decision,offer:after,now:Date.now(),checked_at:new Date().toISOString(),message:'eBay Sandbox confirmed '+after.status};
    }
   }
   else if(action==='offers')result=await read(()=>getOffers(token,ctx.username,parse,body.item_id));

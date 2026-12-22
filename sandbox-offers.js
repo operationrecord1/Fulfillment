@@ -5,28 +5,38 @@ window.SandboxOffers={mount(container,client){
  <header><div><h2>Sandbox dashboard</h2><small id="seller">eBay Sandbox · Checking seller…</small></div><div class="actions"><button id="refresh">Refresh offers</button><a href="#workspace/sandbox/connection">Connection</a></div></header>
  <p class="status" id="status" role="status"></p><button class="card" id="card" hidden><span><b>Buyer offers received</b><small>Real eBay Sandbox offers</small></span><strong id="count"></strong><span>›</span></button>
  <p id="empty" hidden>No active buyer offers returned by eBay Sandbox.</p><button id="back" hidden>← Sandbox dashboard</button><div id="desk"></div>`;
- const $=s=>root.querySelector(s);let rows=[],selected=null,opened=false,busy=false,disposed=false,stamp=0,username='',timer,frame,observer;
- async function request(item){
-  const {data,error}=await client.functions.invoke('ebay-sandbox',{body:{action:'offers',...(item?{item_id:item}:{})}});
+ const $=s=>root.querySelector(s);let rows=[],selected=null,opened=false,busy=false,sending=false,outcome=null,disposed=false,stamp=0,username='',timer,frame,observer;
+ async function call(body){
+  const {data,error}=await client.functions.invoke('ebay-sandbox',{body});
   if(error){let detail;try{detail=await error.context.json()}catch{}throw Error(detail?.error||'eBay Sandbox offers could not be loaded.');}
-  if(data?.error||data?.environment!=='sandbox'||!Array.isArray(data.rows))throw Error(data?.error||'Sandbox response was not verified.');return data;
+  if(data?.error||data?.environment!=='sandbox')throw Error(data?.error||'Sandbox response was not verified.');return data;
  }
  function show(){
   if(disposed)return;
-  $('#card').hidden=opened||!rows.length;$('#empty').hidden=rows.length>0||busy;$('#count').textContent=rows.length;
-  $('#back').hidden=!opened;$('#desk').hidden=!opened||!rows.length;
-  if(!opened||!rows.length)return;
-  const row=rows.find(r=>r.id===selected)||rows[0];selected=row.id;
-  const update=()=>frame.contentWindow.showStore?.(rows,selected,{store:'sandbox:'+username,environment:'sandbox',readOnly:true,select:id=>{selected=id;show();void sync(true)}});
-  if(!frame){frame=document.createElement('iframe');frame.title='Real eBay Sandbox buyer offers';frame.src='./offer-desk-v7.html?v=11&live&sandboxApi';frame.onload=()=>{if(disposed)return;update();observer=new ResizeObserver(()=>{frame.style.height=(frame.contentDocument.body.offsetHeight+72)+'px'});observer.observe(frame.contentDocument.body)};$('#desk').append(frame);}else update();
+  const display=outcome?[outcome,...rows.filter(r=>r.id!==outcome.id)]:rows;
+  $('#card').hidden=opened||!rows.length;$('#empty').hidden=rows.length>0||busy||opened&&!!outcome;$('#count').textContent=rows.length;
+  $('#back').hidden=!opened;$('#desk').hidden=!opened||!display.length;
+  if(!opened||!display.length)return;
+  const row=display.find(r=>r.id===selected)||display[0];selected=row.id;
+  const update=()=>frame.contentWindow.showStore?.(display,selected,{store:'sandbox:'+username,environment:'sandbox',readOnly:false,
+   select:id=>{selected=id;show();void sync(true)},
+   async send(id,decision,counter){
+    const r=rows.find(x=>x.id===id);if(!r||sending||disposed)throw Error('Offer changed. Refresh first.');sending=true;
+    try{const d=await call({action:'offer_respond',item_id:r.item,offer_id:id,decision,counter,expected_price:Math.round(Number(r.price)*100),quantity:r.qty,confirm:true});if(!d.confirmed||!d.offer)throw Error('Offer response is not confirmed. Refresh history before retrying.');outcome={...d.offer,offset:d.now-Date.now()};rows=rows.filter(x=>x.id!==id);return d;}
+    finally{sending=false}
+   },
+   done(id,decision){selected=id;show();$('#status').textContent='eBay Sandbox confirmed '+outcome.status+' · Offer '+id;}
+  });
+  if(!frame){frame=document.createElement('iframe');frame.title='Real eBay Sandbox buyer offers';frame.src='./offer-desk-v7.html?v=12&live&sandboxApi';frame.onload=()=>{if(disposed)return;update();observer=new ResizeObserver(()=>{frame.style.height=(frame.contentDocument.body.offsetHeight+72)+'px'});observer.observe(frame.contentDocument.body)};$('#desk').append(frame);}else update();
  }
  async function sync(force=false){
-  if(busy||disposed||!client)return;if(!force&&Date.now()-stamp<60000)return;
+  if(busy||sending||disposed||!client||frame?.contentDocument?.querySelector('dialog[open]'))return;if(!force&&Date.now()-stamp<60000)return;
   busy=true;$('#refresh').disabled=true;$('#status').classList.remove('error');$('#status').textContent='Checking eBay Sandbox…';
   try{
    const current=opened?(rows.find(r=>r.id===selected)||rows[0])?.item:null;
-   const d=await request(current);if(disposed)return;
-   rows=d.rows.map(r=>({...r,offset:d.now-Date.now()}));username=d.username;stamp=Date.now();$('#empty').textContent='No active buyer offers returned by eBay Sandbox.';
+   const d=await call({action:'offers',...(current?{item_id:current}:{})});if(disposed)return;if(!Array.isArray(d.rows))throw Error('Offer list unavailable');
+   rows=d.rows.map(r=>({...rows.find(old=>old.id===r.id),...r,offset:d.now-Date.now(),error:false}));username=d.username;stamp=Date.now();$('#empty').textContent='No active buyer offers returned by eBay Sandbox.';
+   if(outcome&&selected===outcome.id){const h=await call({action:'offer_history',item_id:outcome.item,offer_id:outcome.id});outcome={...h.offer,offset:h.now-Date.now()};}
    $('#seller').textContent='Connected seller: '+username;
    $('#status').textContent=(d.partial?'First 500 offer groups · ':'')+'Checked '+new Date(d.checked_at).toLocaleTimeString()+' · Updates every 60 seconds while this page is visible.';
   }catch(e){if(!disposed){$('#status').classList.add('error');$('#status').textContent=e.message+(rows.length?' Previous results retained; these may be outdated.':'');for(const r of rows)r.error=true;$('#empty').textContent='Offer count unavailable. Check the Sandbox connection.';}}
