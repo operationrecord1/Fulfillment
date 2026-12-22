@@ -133,7 +133,7 @@ function reset(){if(live)return;
  const events=[['Buyer made an offer',price,time]];
  if(!i)events.push(['Offer declined',4500,time-130000],['Buyer made an offer',4500,time-131000]);
  if(mode===2)events.push(['Buyer declined your counter',4450,time-230000],['You sent a counteroffer',4450,time-360000],['Buyer made an offer',4100,time-630000]);
- return {name:linked?'demo.sailor':name,message:mode===2?'Thanks for the counteroffer. Would you take $46 for one?':mode===1&&i===1?'I would like both packs. Can you ship them together?':linked?'Does this fit a captain’s chair?':'',price,qty,events,end:time+86400000,status:'Needs response',address:['Maryville, TN, 37803','Austin, TX, 78701','Columbus, OH, 43215','Seattle, WA, 98101','Denver, CO, 80202','Albany, NY, 12207','Tampa, FL, 33602','Salem, OR, 97301'][i]}
+ return {name:mode===8?'demo.sailor':name,message:mode===2?'Thanks for the counteroffer. Would you take $46 for one?':mode===1&&i===1?'I would like both packs. Can you ship them together?':linked?'Does this fit a captain’s chair?':'',price,qty,events,end:time+86400000,status:'Needs response',address:['Maryville, TN, 37803','Austin, TX, 78701','Columbus, OH, 43215','Seattle, WA, 98101','Denver, CO, 80202','Albany, NY, 12207','Tampa, FL, 33602','Salem, OR, 97301'][i]}
  });
  orders=[['SO-2104','Awaiting shipment',4600,1,now-3600000],['SO-2088','Delivered',4490,2,now-8*86400000]];
  render()
@@ -232,7 +232,7 @@ window.showStore=(data,selected,bridge)=>{
  buyers=data.filter(x=>/^\d+$/.test(x.item)&&Number(x.qty)>0&&Number(x.price)>0).map(x=>({
  raw:x,name:safe(x.buyer||'eBay buyer'),address:safe(x.destination||''),price:cent(x.price),qty:+x.qty,message:safe(x.message),
  end:Date.parse(x.expires)-(x.offset||0),status:!['Active','Pending'].includes(x.status)?({SellerAccept:'Accepted · Awaiting buyer payment',PendingBuyerPayment:'Accepted · Awaiting buyer payment',Accepted:'Accepted on eBay',Countered:'Waiting for buyer',Declined:'Declined'}[x.status]||x.status):Number.isFinite(Date.parse(x.expires))?'Needs response':'Expiry unavailable',
- events:[['Buyer offer · '+safe(x.status),cent(x.price),null,+x.qty],...(x.history||[]).map(h=>[(h.sent?'Seller counteroffer':'Buyer offer')+' · '+safe(h.status),h.price?cent(h.price):null,null,+h.qty])]
+ events:[...(x.history||[]),x].sort((a,b)=>String(b.id).length-String(a.id).length||String(b.id).localeCompare(String(a.id))).map(h=>[(h.sent?'Seller counteroffer':'Buyer offer')+' · '+safe(h.status),h.price?cent(h.price):null,null,+h.qty])
  }));
  idx=Math.max(0,buyers.findIndex(b=>b.raw.id===selected));$('main').hidden=!buyers.length;
  if(buyers.length)render();
@@ -244,7 +244,7 @@ function respond(i){
  const estimate=calc(b.price,b.qty),warning=estimate.profit===null?'Buying price missing — profit cannot be calculated.':estimate.profit<0?'Estimated loss '+money(estimate.profit)+'. You can still confirm this offer.':estimate.profit===0?'Break-even estimate — no estimated profit.':'Estimated profit '+money(estimate.profit);
  modal(decision+' · '+money(b.price),'<p>'+safe(x.title)+' · '+b.name+' · Qty '+b.qty+'</p>'+(i===1?'<label>Counter price per unit ($)<input name=bid type=number required step=.01 min="'+(b.price+1)/100+'" max="'+((cent(x.current)-1)/100)+'"></label>':'')+'<p class=decision-estimate>'+warning+'</p><small>'+(api.environment==='sandbox'?'This sends a real response to eBay Sandbox only. No production offer is changed.':'This sends a real response to eBay.')+'</small>','Confirm '+decision,()=>{});
  const form=dlg.querySelector('form'),input=form.querySelector('input'),msg=form.querySelector('output');
- if(input)input.oninput=()=>msg.textContent=input.validity.valid?'Estimated profit · '+money(calc(cent(input.value),1).profit):'Check counter price';
+ if(input)input.oninput=()=>{const p=calc(cent(input.value),b.qty).profit;msg.textContent=!input.validity.valid?'Check counter price':p===null?'Buying price missing — profit cannot be calculated.':p<0?'Estimated loss · '+money(p):p===0?'Break-even estimate — no estimated profit.':'Estimated profit · '+money(p)};
  form.onsubmit=async ev=>{
  ev.preventDefault();if(form.dataset.sent||remainingExpired(b))return;
  form.dataset.sent='1';form.querySelectorAll('button,input').forEach(n=>n.disabled=true);dlg.oncancel=e=>e.preventDefault();

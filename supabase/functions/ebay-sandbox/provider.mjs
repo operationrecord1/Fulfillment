@@ -33,7 +33,7 @@ export async function trading(call,body,token,parse,fetcher=fetch){
  const raw=await r.text();if(raw.length>4000000||/<!DOCTYPE|<!ENTITY/i.test(raw))throw new SandboxError('Invalid XML response',r.status,writing);
  let d;try{d=parse(raw)[call+'Response'];}catch{throw new SandboxError('Invalid XML response',r.status,writing);}
  const errors=[].concat(d?.Errors||[]).filter(x=>x.SeverityCode==='Error');
- if(!r.ok||!d||!['Success','Warning'].includes(d.Ack)||errors.length)throw new SandboxError('eBay Sandbox '+r.status+': '+(errors.map(x=>x.ErrorCode+' '+x.LongMessage).join('; ')||'Trading response not confirmed'),r.status,writing&&(!d||r.status>=500));
+ if(!r.ok||!d||!['Success','Warning'].includes(d.Ack)||errors.length)throw new SandboxError('eBay Sandbox '+r.status+': '+(errors.map(x=>x.ErrorCode+' '+x.LongMessage).join('; ')||'Trading response not confirmed'),r.status,writing&&(!d||r.status>=500||errors.some(x=>x.ErrorClassification==='SystemError'||String(x.ErrorCode)==='10007')));
  return d;
 }
 export async function orders(token,offset=0,fetcher=fetch){
