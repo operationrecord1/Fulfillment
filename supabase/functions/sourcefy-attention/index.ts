@@ -182,13 +182,24 @@ if(k===8){
 const detail='<DetailLevel>ReturnAll</DetailLevel>';
 const d=await trading('GetBestOffers',detail);
 if(+d.PaginationResult?.TotalNumberOfPages>1)partial.push(k);
-const destination=(a:any)=>{
- const zip=String(a?.PostalCode||'').match(/^([0-9]{5})(?:-?[0-9]{4})?$/)?.[1];
- return [a?.CityName,a?.StateOrProvince,zip].filter(x=>typeof x==='string'&&x.trim()).join(', ');
+const addresses=new Map<string,any>();
+const destination=(a:any,prior:any={},verified:any={})=>{
+ const field=(value:any)=>typeof value==='string'&&!/[*#]/.test(value)?value.trim():'';
+ const postal=(value:any)=>field(value).match(/^([0-9]{5})(?:-?[0-9]{4})?$/)?.[1];
+ const state=field(a?.StateOrProvince)||field(prior?.StateOrProvince);
+ const city=field(a?.CityName)||field(prior?.CityName);
+ const zip=postal(a?.PostalCode)||postal(prior?.PostalCode);
+ const ok=verified&&(!state||state===verified.state_code)&&(!city||city===verified.city)&&(!zip||zip===verified.zip);
+ return [city||(ok&&verified.city),state||(ok&&verified.state_code),zip||(ok&&verified.zip)].filter(Boolean).join(', ');
 };
 const mapOffer=(b:any)=>({destination:destination(b.Buyer?.ShippingAddress),currency:b.currency,id:b.BestOfferID,status:b.Status,price:b.Price,buyer:b.Buyer?.UserID,qty:b.Quantity,expires:b.ExpirationTime,sent:b.BestOfferCodeType==='SellerCounterOffer',message:b.BuyerMessage});
 const groups=list(d.ItemBestOffersArray?.ItemBestOffers);
+for(const group of groups)for(const b of list(group.BestOfferArray?.BestOffer))addresses.set(b.BestOfferID,b.Buyer?.ShippingAddress);
 out[k]=groups.filter(x=>x.Role!=="Buyer").flatMap(x=>list(x.BestOfferArray?.BestOffer).map(mapOffer).filter(b=>!b.sent&&['Active','Pending'].includes(b.status)).map(b=>({...b,item:x.Item?.ItemID,title:x.Item?.Title,current:x.Item?.BuyItNowPrice,currency:b.currency||x.Item?.Currency})));
+const missing=out[k].filter((o:any)=>o.destination.split(', ').length<3).map((o:any)=>o.id);
+const locations:any[]=missing.length?await rpc('verified_offer_locations',{target:identity.store_id,items:missing}).catch(()=>[]):[];
+const verifiedFor=(o:any)=>locations.find(v=>v.item_id===o.item&&v.offer_id===o.id);
+for(const o of out[k])o.destination=destination(addresses.get(o.id),{},verifiedFor(o));
 if(body.offerItem&&/^\d+$/.test(body.offerItem)&&out[k].some((o:any)=>o.item===body.offerItem)){
 const [rate,listing]=await Promise.all([
  promotion(body.offerItem).catch(()=>null),
@@ -199,7 +210,7 @@ for(const o of out[k])if(o.item===body.offerItem){
 o.ad=rate;
 o.topRatedPlus=listing?.Item?.TopRatedListing==='true';
 const match=list(h.BestOfferArray?.BestOffer).find(b=>b.BestOfferID===o.id);
-o.destination=destination(match?.Buyer?.ShippingAddress)||o.destination;
+o.destination=destination(match?.Buyer?.ShippingAddress,addresses.get(o.id),verifiedFor(o));
 o.history=list(h.BestOfferArray?.BestOffer).map(mapOffer).filter(b=>b.id!==o.id&&o.buyer&&b.buyer===o.buyer);
 o.current=h.Item?.BuyItNowPrice||o.current;
 }
