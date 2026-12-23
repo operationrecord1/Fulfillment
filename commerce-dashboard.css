@@ -1,2 +1,3 @@
 .commerce-dashboard{padding:88px clamp(16px,3vw,46px) 90px;background:#fff;min-width:0;overflow:auto;height:100%;box-sizing:border-box}
+.commerce-dashboard[data-offer-page="true"]{background:#f6f7fa;padding-top:70px}
 @media(min-width:1025px){.om.workspace-shell .sandbox-workspace:has([data-sandbox-panel="dashboard"]:not([hidden])){left:288px}.om.workspace-shell.ws-collapsed .sandbox-workspace:has([data-sandbox-panel="dashboard"]:not([hidden])){left:54px}}

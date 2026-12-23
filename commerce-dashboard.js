@@ -21,7 +21,7 @@ const types=[
 ['Item not received','Response required','Buyer reports the parcel has not arrived. Respond within 18 hours.','Add tracking|Reply|Issue refund'],
 ['Payment disputes','Evidence requested','Payment not recognized · Submit delivery evidence within 2 days','Submit evidence|Accept dispute'],
 ['Unread buyer messages','Unread','Can you confirm when this will arrive?','Reply|Mark read'],
-['Buyer offers received','Review buyer offer','Buyer offered $18.00 for one item · Listed at $24.99','Accept $18|Counteroffer|Decline'],
+['Offers from Buyer','Review Buyer Offer','Buyer offered $18.00 for one item · Listed at $24.99','Accept $18|Counteroffer|Decline'],
 ['Eligible to send offers','3 interested buyers','Seller-initiated discount · Choose a price below the listing price.','Send offer'],
 ['Awaiting feedback','Delivered','Delivery confirmed · Feedback not yet left','Leave feedback']];
 const prices=[24.99,45.99,33.49,37.99,11.49,31.49,39.49,33.49,24.99,74.49,31.49];
@@ -33,16 +33,16 @@ split.hidden=!!mode;
 if(!mode){frame?.remove();return}
 if(!frame){
  frame=document.createElement('iframe');
- frame.id='offers7';frame.title=mode==='live'?'Buyer offers':'Sandbox buyer offers';
+ frame.id='offers7';frame.title=mode==='live'?'Offers from Buyer':'Sandbox buyer offers';
  frame.style.cssText='display:block;width:100%;height:clamp(560px,78vh,1050px);border:none;border-radius:12px;background:#f6f7fa';
  frame.onload=()=>{
  frame.update?.();
  const doc=frame.contentDocument;
  const size=new ResizeObserver(()=>{if(!frame.isConnected)return size.disconnect();frame.style.height=(doc.body.offsetHeight+72)+'px'});
  size.observe(doc.body);
- if(mode==='sandbox')new MutationObserver(()=>{root.querySelector('#title').textContent='Buyer offers received · '+frame.dataset.count}).observe(frame,{attributes:true,attributeFilter:['data-count']});
+ if(mode==='sandbox')new MutationObserver(()=>{root.querySelector('#title').textContent='Offers from Buyer · '+frame.dataset.count}).observe(frame,{attributes:true,attributeFilter:['data-count']});
 };
- frame.src='./offer-desk-v7.html?v=13&'+mode;
+ frame.src='./offer-desk-v7.html?v=14&'+mode;
  split.after(frame);
 }
 frame.update=()=>update?.(frame.contentWindow);
@@ -81,6 +81,11 @@ finally{checking=false;render()}
 function render(){
 if(disposeSignal.aborted)return;
 const grid=$('.grid'),section=$('section');
+root.host.dataset.offerPage=String(active===8);
+$('.head').hidden=active===8;
+$('#health').hidden=active===8;
+section.querySelector('.heading').hidden=active===8&&group(8).length>0;
+$('#close').hidden=active===8;
 grid.hidden=active>=0;$('.heading').hidden=active>=0;section.hidden=active<0;
 $('#notice').textContent=loading?'Checking store…':failed?'Sync unavailable · Check again':cache.stamp?'Orders synced '+date(cache.stamp):'No synced orders';
 $('#refresh').disabled=loading;
@@ -197,7 +202,7 @@ const group=rows.filter(r=>r.k===active);
 $('#title').textContent=types[active][0]+' · '+group.length;
 $('#list').innerHTML=group.map(r=>`<button data-id="${r.id}" aria-pressed="${r===selected}">${image(r)}<span><b>${products[r.p][0]}</b><small>DEMO-${r.id} · ${active===0?'Ship in '+r.hours+'h':active===1?'Review case':types[active][1]}</small></span></button>`).join('');
 const r=selected,[,status,desc,actions]=types[active],issue=active===1,restricted=issue&&r.p===6;
-if(active===8){$('#title').textContent='Buyer offers received';return;}
+if(active===8){$('#title').textContent='Offers from Buyer';return;}
 let policy=r.p===1?'Electronic equipment · Verify the FCC ID for this device before revising.':r.p===2?'Intellectual property rights · Check image and description permissions.':'Product safety · Listing not allowed. Review the safety notice before appealing.';
 $('#detail').innerHTML=`<div class="product">${image(r)}<div><small>${status} · DEMO-${r.id}</small><h2>${products[r.p][0]}</h2><b>$${prices[r.p].toFixed(2)}</b> · Qty 1</div></div>
 <dl><dt>${issue?'Reference ID':active===9?'Listing ID':'Reference'}</dt><dd>TEST-${active+1}-${r.id}</dd>

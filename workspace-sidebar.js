@@ -8,7 +8,7 @@ window.WorkspaceSidebar={mount({root,nav,profile,userId,investor,onCreate}){
  root.classList.add('workspace-shell');root.prepend(side);nav.id='workspace-page-links';side.querySelector('.ws-page-group').append(nav);side.querySelector('.ws-account').append(profile);
  for(const a of nav.querySelectorAll('a')){const label=a.textContent;a.setAttribute('aria-label',label);a.innerHTML=icon(a.dataset.page)+'<span class="ws-link-label"></span>';a.querySelector('span').textContent=label;}
  const crumb=document.createElement('span');crumb.className='ws-current-page';root.querySelector('.om-head').prepend(crumb);
- const paint=()=>{crumb.textContent=nav.querySelector('[aria-current="page"]')?.getAttribute('aria-label')||'Overview';};const observer=new MutationObserver(paint);observer.observe(nav,{subtree:true,attributes:true,attributeFilter:['aria-current']});paint();
+ const paint=()=>{crumb.textContent=location.hash==='#workspace/dashboard/buyer-offers'?'Offers from Buyer':nav.querySelector('[aria-current="page"]')?.getAttribute('aria-label')||'Overview';};const observer=new MutationObserver(paint);observer.observe(nav,{subtree:true,attributes:true,attributeFilter:['aria-current']});window.addEventListener('hashchange',paint,{signal:events.signal});paint();
  const toggle=side.querySelector('.ws-collapse');
  const motion=matchMedia('(prefers-reduced-motion:reduce)');let animations=[];
  function stopMotion(){for(const animation of animations)animation.cancel();animations=[];}
