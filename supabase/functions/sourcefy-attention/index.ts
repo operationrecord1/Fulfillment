@@ -143,8 +143,10 @@ if(body.decision){
  const {decision,offerItem,offerId,price,quantity,counter}=body;
  const fail=(error:string)=>Response.json({error},{headers});
  if(!['Accept','Decline','Counter'].includes(decision)||body.confirm!==true||![offerItem,offerId].every(x=>typeof x==='string'&&/^\d+$/.test(x)))return fail('Invalid response');
- const roles=await fetch(base+'/rest/v1/profiles?select=role&user_id=eq.'+encodeURIComponent(user.id)+'&is_active=eq.true',{headers:{apikey:key,Authorization:'Bearer '+key}});
- if(!roles.ok||(await roles.json())[0]?.role!=='admin')return fail('Only a store administrator can respond here.');
+ const roles=await fetch(base+'/rest/v1/profiles?select=role,store_id,is_active&user_id=eq.'+encodeURIComponent(user.id)+'&is_active=eq.true',{headers:{apikey:key,Authorization:'Bearer '+key}});
+ if(!roles.ok)return fail('Unable to verify store access. Please try again.');
+ const profile=(await roles.json())[0];
+ if(!profile?.is_active||!(profile.role==='admin'||(profile.role==='staff'&&profile.store_id===identity.store_id)))return fail('Active access to this store is required to respond.');
  const current=await trading('GetBestOffers','<DetailLevel>ReturnAll</DetailLevel>');
  const group=list(current.ItemBestOffersArray?.ItemBestOffers).find(x=>x.Item?.ItemID===offerItem&&x.Role!=='Buyer');
  const b=list(group?.BestOfferArray?.BestOffer).find(x=>x.BestOfferID===offerId);
