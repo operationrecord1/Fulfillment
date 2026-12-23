@@ -42,7 +42,7 @@ if(!frame){
  size.observe(doc.body);
  if(mode==='sandbox')new MutationObserver(()=>{root.querySelector('#title').textContent='Offers from Buyer · '+frame.dataset.count}).observe(frame,{attributes:true,attributeFilter:['data-count']});
 };
- frame.src='./offer-desk-v7.html?v=20&'+mode;
+ frame.src='./offer-desk-v7.html?v=21&'+mode;
  split.after(frame);
 }
 frame.update=()=>update?.(frame.contentWindow);
@@ -191,6 +191,7 @@ function reset(){selected=null;serial=100;rows=[];types.forEach((_,k)=>add(k));a
 function image(r){return '<img alt="'+products[r.p][0]+'" src="https://i.ebayimg.com/images/g/'+products[r.p][1]+'/s-l140.jpg">'}
 function open(k){$('.grid').hidden=true;$('.heading').hidden=true;active=k;selected=rows.find(r=>r.k===k);render('');$('section').scrollIntoView({block:'nearest'})}
 function render(msg){
+$('.head').hidden=active===8;$('#close').hidden=active===8;$('section .heading').hidden=active===8;
 $('.grid').hidden=!!selected&&active>=0;$('.heading').hidden=$('.grid').hidden;$('#notice').textContent=msg;
 $('.grid').innerHTML=types.map(([name,hint],k)=>{
 const group=rows.filter(r=>r.k===k);

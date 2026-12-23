@@ -27,7 +27,7 @@ window.SandboxOffers={mount(container,client){
    },
    done(id,decision){selected=id;show();$('#status').textContent='eBay Sandbox confirmed '+outcome.status+' · Offer '+id;}
   });
-  if(!frame){frame=document.createElement('iframe');frame.title='Real eBay Sandbox buyer offers';frame.src='./offer-desk-v7.html?v=20&live&sandboxApi';frame.onload=()=>{if(disposed)return;update();observer=new ResizeObserver(()=>{frame.style.height=(frame.contentDocument.body.offsetHeight+72)+'px'});observer.observe(frame.contentDocument.body)};$('#desk').append(frame);}else update();
+  if(!frame){frame=document.createElement('iframe');frame.title='Real eBay Sandbox buyer offers';frame.src='./offer-desk-v7.html?v=21&live&sandboxApi';frame.onload=()=>{if(disposed)return;update();observer=new ResizeObserver(()=>{frame.style.height=(frame.contentDocument.body.offsetHeight+72)+'px'});observer.observe(frame.contentDocument.body)};$('#desk').append(frame);}else update();
  }
  async function sync(force=false){
   if(busy||sending||disposed||!client||frame?.contentDocument?.querySelector('dialog[open]'))return;if(!force&&Date.now()-stamp<60000)return;
