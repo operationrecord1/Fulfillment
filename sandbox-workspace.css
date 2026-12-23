@@ -20,3 +20,6 @@
 .sandbox-shared-surface{height:100%;position:relative}.om.workspace-shell .sandbox-shared-surface>.ebay-workspace{position:absolute!important;inset:0!important;left:0!important;width:100%!important;height:100%!important;max-width:none!important}
 
 .om.workspace-shell .sandbox-shared-surface>.ebay-workspace{margin:0!important;transform:none!important}.sandbox-shared-preview,.sandbox-shared-surface{overflow:hidden}.om .sandbox-workspace:has(.sandbox-shared-preview:not([hidden])){overflow:hidden}
+
+/* Keep the workspace badge centered on the heading, not its text baseline. */
+.om:has(.sandbox-workspace) .om-head h1{display:flex!important;align-items:center;gap:14px}.om:has(.sandbox-workspace) .om-head h1:after{margin-left:0;flex:none}
