@@ -42,7 +42,7 @@ if(!frame){
  size.observe(doc.body);
  if(mode==='sandbox')new MutationObserver(()=>{root.querySelector('#title').textContent='Offers from Buyer · '+frame.dataset.count}).observe(frame,{attributes:true,attributeFilter:['data-count']});
 };
- frame.src='./offer-desk-v7.html?v=19&'+mode;
+ frame.src='./offer-desk-v7.html?v=20&'+mode;
  split.after(frame);
 }
 frame.update=()=>update?.(frame.contentWindow);
