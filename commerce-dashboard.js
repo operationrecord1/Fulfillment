@@ -42,7 +42,7 @@ if(!frame){
  size.observe(doc.body);
  if(mode==='sandbox')new MutationObserver(()=>{root.querySelector('#title').textContent='Offers from Buyer · '+frame.dataset.count}).observe(frame,{attributes:true,attributeFilter:['data-count']});
 };
- frame.src='./offer-desk-v7.html?v=17&'+mode;
+ frame.src='./offer-desk-v7.html?v=18&'+mode;
  split.after(frame);
 }
 frame.update=()=>update?.(frame.contentWindow);
@@ -157,7 +157,7 @@ if(!sandbox)container.classList.add('commerce-dashboard');
 const root=container.attachShadow({mode:'open'});
 root.innerHTML=`<style>
 [hidden]{display:none!important}dd,b{overflow-wrap:anywhere}:host{display:block;color:#263337;font:14px/1.5 CommerceInter,Inter,Arial,sans-serif}
-*{box-sizing:border-box}h1,h2,p{margin:0}h1{font-size:26px;letter-spacing:-.8px}h2{font-size:17px;letter-spacing:-.3px}
+*{box-sizing:border-box}:host(.commerce-dashboard) .head h1{display:none}h1,h2,p{margin:0}h1{font-size:26px;letter-spacing:-.8px}h2{font-size:17px;letter-spacing:-.3px}
 .head,.heading,.tools,.product,button{display:flex;align-items:center;gap:10px}.head,.heading{justify-content:space-between;flex-wrap:wrap}.heading{margin:24px 0 12px}.tools{flex-wrap:wrap}small{display:block;color:#62706d;font-size:12px;margin-top:4px}
 button,a,select,input,textarea{font:inherit;color:inherit;cursor:pointer;padding:9px 13px;border:1px solid #dfe5e3;background:white;border-radius:7px;text-decoration:none;max-width:100%}
 button,a{font-size:13px;font-weight:550;text-align:left}button:hover,a:hover{border-color:#82978f}button:focus-visible,a:focus-visible{outline:2px solid #237a62}

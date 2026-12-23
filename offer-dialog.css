@@ -13,7 +13,7 @@
 .sourcefy-offer-dialog small{color:#68717d;font-size:12px}
 .sourcefy-offer-dialog output:empty{display:none}
 .sourcefy-offer-dialog output{margin:0;color:#454b53}
-.sourcefy-offer-dialog footer{display:flex;justify-content:flex-end;gap:10px;padding-top:20px;margin:6px 0 0;border-top:1px solid #edf0f2}
+.sourcefy-offer-dialog footer{position:static;display:flex;justify-content:flex-end;gap:10px;padding:20px 0 0;margin:6px 0 0;border:0;border-top:1px solid #edf0f2;background:transparent;box-shadow:none;width:auto;min-height:0;height:auto}
 .sourcefy-offer-dialog button{min-height:42px;padding:10px 20px;border:1px solid #dce0e5;border-radius:8px;background:#fff;color:#353c45;font:600 13px Arial,sans-serif;cursor:pointer;box-shadow:none;transform:none}
 .sourcefy-offer-dialog button:hover{background:#f4f5f7}
 .sourcefy-offer-dialog button.primary{background:#22282c;border-color:#22282c;color:#fff}

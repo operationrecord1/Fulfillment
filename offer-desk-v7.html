@@ -137,11 +137,11 @@ if(window.parent!==window){
  try{
   const owner=parent.document,frame=window.frameElement;
   dlg.classList.add('sourcefy-offer-dialog');owner.body.append(dlg);
-  if(!owner.getElementById('sourcefy-offer-dialog-style')){const sheet=owner.createElement('link');sheet.id='sourcefy-offer-dialog-style';sheet.rel='stylesheet';sheet.href=new URL('offer-dialog.css?v=1',location.href).href;owner.head.append(sheet)}
+  if(!owner.getElementById('sourcefy-offer-dialog-style')){const sheet=owner.createElement('link');sheet.id='sourcefy-offer-dialog-style';sheet.rel='stylesheet';sheet.href=new URL('offer-dialog.css?v=2',location.href).href;owner.head.append(sheet)}
   const cleanup=new MutationObserver(()=>{if(!frame.isConnected){dlg.remove();cleanup.disconnect()}});cleanup.observe(owner.body,{childList:true,subtree:true});
   window.addEventListener('pagehide',()=>{dlg.remove();cleanup.disconnect()},{once:true});
  }catch{}
-}else{dlg.classList.add('sourcefy-offer-dialog');const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href='offer-dialog.css?v=1';document.head.append(sheet)}
+}else{dlg.classList.add('sourcefy-offer-dialog');const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href='offer-dialog.css?v=2';document.head.append(sheet)}
 
 let buyers,idx,cost,ad,extra,fee,ship,orders,mode;
 const original=$('#photo img').src,originalTitle=$('aside h2').innerText;

@@ -38,5 +38,6 @@ body.order-workspace .om.workspace-shell .ws-current-page{display:block;margin:0
 body.order-workspace .om.workspace-shell[data-surface=settings]>.om-head{display:flex!important}
 .om.workspace-shell[data-surface=settings]>.om-settings-surface{padding-top:94px}
 .om.workspace-shell :is(.commerce-dashboard,.workspace-utility,.om-settings-surface){scrollbar-gutter:stable;overflow-anchor:none}
+.om.workspace-shell .research-heading h1,.om.workspace-shell .sandbox-inner>header h1{display:none}
 @media(max-width:1024px){body.order-workspace .om.workspace-shell .ws-current-page{font-size:21px}body.order-workspace .om.workspace-shell>.om-head>.om-store-mark{display:none!important}}
 @media(max-width:700px){body.order-workspace .om.workspace-shell>.om-head{padding-inline:16px!important}.om.workspace-shell[data-surface=settings]>.om-settings-surface{padding-top:84px}}
