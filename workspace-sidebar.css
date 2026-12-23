@@ -32,12 +32,13 @@
 @media(max-width:1024px){.workspace-primary-nav svg{display:none}.ws-search-dialog{display:none}}
 @media(prefers-reduced-motion:reduce){body.order-workspace .om.workspace-shell,body.order-workspace .om.workspace-shell>.om-head,body.order-workspace .om.workspace-shell .om-main,.om.workspace-shell .workspace-sidebar{transition:none}}
 
-/* Every workspace surface uses the same page heading and alignment. */
+/* Approved page heading: Inter Bold, 26px on every screen size. */
+@font-face{font-family:'Sourcefy Heading';src:url('fonts/inter-bold-reference.woff2') format('woff2');font-style:normal;font-weight:700;font-display:swap}
 body.order-workspace .om.workspace-shell>.om-head{padding-inline:clamp(20px,3vw,46px)!important}
-body.order-workspace .om.workspace-shell .ws-current-page{display:block;margin:0 auto 0 0;font:700 24px/1.3 'Sourcefy Display',Arial,sans-serif;letter-spacing:-.65px;color:#252b32;white-space:nowrap}
+body.order-workspace .om.workspace-shell .ws-current-page{display:block;margin:0 auto 0 0;font:700 26px/1.3 'Sourcefy Heading',Inter,Arial,sans-serif;letter-spacing:-.55px;color:#252b32;white-space:nowrap}
 body.order-workspace .om.workspace-shell[data-surface=settings]>.om-head{display:flex!important}
 .om.workspace-shell[data-surface=settings]>.om-settings-surface{padding-top:94px}
 .om.workspace-shell :is(.commerce-dashboard,.workspace-utility,.om-settings-surface){scrollbar-gutter:stable;overflow-anchor:none}
 .om.workspace-shell .research-heading h1,.om.workspace-shell .sandbox-inner>header h1{display:none}
-@media(max-width:1024px){body.order-workspace .om.workspace-shell .ws-current-page{font-size:21px}body.order-workspace .om.workspace-shell>.om-head>.om-store-mark{display:none!important}}
+@media(max-width:1024px){body.order-workspace .om.workspace-shell .ws-current-page{font-size:26px}body.order-workspace .om.workspace-shell>.om-head>.om-store-mark{display:none!important}}
 @media(max-width:700px){body.order-workspace .om.workspace-shell>.om-head{padding-inline:16px!important}.om.workspace-shell[data-surface=settings]>.om-settings-surface{padding-top:84px}}
