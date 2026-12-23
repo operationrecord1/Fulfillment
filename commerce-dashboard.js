@@ -82,6 +82,8 @@ function render(){
 if(disposeSignal.aborted)return;
 const grid=$('.grid'),section=$('section');
 root.host.dataset.offerPage=String(active===8);
+const pageLabel=root.host.closest('.om')?.querySelector('.ws-current-page');
+if(pageLabel)pageLabel.textContent=active===8?'Offers from Buyer':'Dashboard';
 $('.head').hidden=active===8;
 $('#health').hidden=active===8;
 section.querySelector('.heading').hidden=active===8&&group(8).length>0;
