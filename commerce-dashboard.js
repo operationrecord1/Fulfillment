@@ -33,7 +33,7 @@ split.hidden=!!mode;
 if(!mode){frame?.remove();return}
 if(!frame){
  frame=document.createElement('iframe');
- frame.id='offers7';frame.title=mode==='live'?'Offers from Buyer':'Sandbox buyer offers';
+ frame.id='offers7';frame.title=mode==='live'?'Buyer Offers':'Sandbox buyer offers';
  frame.style.cssText='display:block;width:100%;height:clamp(560px,78vh,1050px);border:none;border-radius:12px;background:#f6f7fa';
  frame.onload=()=>{
  frame.update?.();
@@ -42,7 +42,7 @@ if(!frame){
  size.observe(doc.body);
  if(mode==='sandbox')new MutationObserver(()=>{root.querySelector('#title').textContent='Offers from Buyer · '+frame.dataset.count}).observe(frame,{attributes:true,attributeFilter:['data-count']});
 };
- frame.src='./offer-desk-v7.html?v=15&'+mode;
+ frame.src='./offer-desk-v7.html?v=17&'+mode;
  split.after(frame);
 }
 frame.update=()=>update?.(frame.contentWindow);
@@ -83,7 +83,7 @@ if(disposeSignal.aborted)return;
 const grid=$('.grid'),section=$('section');
 root.host.dataset.offerPage=String(active===8);
 const pageLabel=root.host.closest('.om')?.querySelector('.ws-current-page');
-if(pageLabel)pageLabel.textContent=active===8?'Offers from Buyer':'Dashboard';
+if(pageLabel)pageLabel.textContent=active===8?'Buyer Offers':'Dashboard';
 $('.head').hidden=active===8;
 $('#health').hidden=active===8;
 section.querySelector('.heading').hidden=active===8&&group(8).length>0;
