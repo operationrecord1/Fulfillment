@@ -26,7 +26,7 @@ if(name==='sheets_ensure_year'||name==='ebay_resync_store')return ok({});
 return blocked(name);
 },functions:{invoke(name,{body:b}={}){
 if(name==='ebay-messages')return ok(b.action==='message_list'?{seller:'sandbox.seller',conversations:b.type==='FROM_EBAY'?[]:[{conversationId:'demo-conversation',conversationStatus:'ACTIVE',unreadCount:1,participants:[{username:'sample.buyer'}],latestMessage:{senderUsername:'sample.buyer',messageBody:'Can you confirm the delivery date?',createdDate:stamp},context:{title:'Aquarium Sand, 10 lb'}}],total:1,offset:0}:b.action==='message_thread'?{seller:'sandbox.seller',conversationId:'demo-conversation',conversationStatus:'ACTIVE',messages:[{messageId:'demo-message',senderUsername:'sample.buyer',recipientUsername:'sandbox.seller',messageBody:'Can you confirm the delivery date?',createdDate:stamp}]}:{confirmed:true});
-if(name==='research-products'){const items=products.map((p,i)=>({id:'research-'+i,data:{title:p[0],asin:'B0B96DQH8V',price:29.99,prime:i%2===0,rating:4.6,ratingCount:128,monthlyBought:100,returnable:i!==2,images:[],variants:[],capturedAt:stamp}}));return ok(b.action==='list'?{items,total:items.length,offset:0}:b.action==='get'?items.find(r=>r.id===b.id):null);}
+if(name==='research-products'){const items=products.map((p,i)=>({id:'research-'+i,data:{title:p[0],asin:'Sample '+(i+1),image:'https://i.ebayimg.com/images/g/'+p[1]+'/s-l500.jpg',price:29.99,prime:i%2===0,rating:4.6,ratingCount:128,monthlyBought:100,returnable:i!==2,images:[],variants:[],capturedAt:stamp}}));return ok(b.action==='list'?{items,total:items.length,offset:0}:b.action==='get'?items.find(r=>r.id===b.id):null);}
 return blocked(name);
 }}};
 
