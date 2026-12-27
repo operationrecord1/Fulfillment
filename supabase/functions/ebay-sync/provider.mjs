@@ -52,7 +52,7 @@ export async function readPage(job,token,fetcher=fetch,now=Date.now()){
   const floor=Date.parse(end)-365*DAY;
   const start=perListing||job.watermark?finish-29*DAY:Math.max(floor,finish-89*DAY);
   if(perListing&&!job.listing_ids?.length)return {records:[],cursor:{},done:true,watermark:end};
-  const params=new URLSearchParams({dimension:perListing?'LISTING':'DAY',filter:`${perListing?'listing_ids:{'+job.listing_ids.join('|')+'}':'marketplace_ids:{EBAY_US}'},date_range:[${day(start)}..${day(finish)}]`,metric:'TOTAL_IMPRESSION_TOTAL,LISTING_VIEWS_TOTAL,TRANSACTION'});
+  const params=new URLSearchParams({dimension:perListing?'LISTING':'DAY',filter:`${perListing?'listing_ids:{'+job.listing_ids.join('|')+'}':'marketplace_ids:{EBAY_US}'},date_range:[${day(start)}..${day(finish)}]`,metric:'TOTAL_IMPRESSION_TOTAL,LISTING_VIEWS_TOTAL,TRANSACTION'+(perListing?',LISTING_VIEWS_SOURCE_SEARCH_RESULTS_PAGE,LISTING_IMPRESSION_SEARCH_RESULTS_PAGE':'')});
   const data=await get('https://api.ebay.com/sell/analytics/v1/traffic_report?'+params);
   if(!Array.isArray(data.records))throw new ProviderError('eBay traffic response could not be validated');
   rows=data.records.map(record=>({id:(perListing?'':'EBAY_US:')+record.dimensionValues?.[0]?.value,data:{...record,header:data.header,lastUpdatedDate:data.lastUpdatedDate,requestedFrom:day(start),requestedTo:day(finish)}}));

@@ -6,7 +6,12 @@ export function listingRecord(item,now=new Date().toISOString()){
  const price=val(item.SellingStatus?.CurrentPrice??item.StartPrice),quantity=Number(item.QuantityAvailable??Math.max(0,Number(item.Quantity||0)-Number(item.SellingStatus?.QuantitySold||0)));
  const images=array(item.PictureDetails?.PictureURL||item.PictureDetails?.GalleryURL).filter(x=>typeof x==='string'&&x.startsWith('https://'));
  const state=item.SellingStatus?.ListingStatus==='Completed'||item.SellingStatus?.ListingStatus==='Ended'?'ENDED':'ACTIVE';
- return {id,data:{listingId:id,catalog_present:state==='ACTIVE',syncCategory:state.toLowerCase(),source:'ebay_trading',observedAt:now,listing:{marketplace:'EBAY_US',sellerProduct:{title:item.Title||'',images:images.map((url,i)=>({order:i+1,ebayImageUrl:url}))},listingTerms:{totalQuantityAvailable:quantity,listingFormat:item.ListingType,lifecycleTerms:{listingStatus:state,startAt:item.ListingDetails?.StartTime,actualEndAt:item.ListingDetails?.EndTime}},items:[{itemId:id,sku:item.SKU||null,itemTerms:{availability:{quantityAvailable:quantity,quantitySold:Number(item.SellingStatus?.QuantitySold||0)},pricingTerms:{fixedPrice:{original:{value:price==null?null:Number(price),currency:'USD'}}}}}]}}};
+ const variants=array(item.Variations?.Variation).map(v=>{
+  const specifics=array(v.VariationSpecifics?.NameValueList).map(s=>s.Name+': '+array(s.Value).join(', ')).join(' · ');
+  const available=v.QuantityAvailable??(v.Quantity!=null?Math.max(0,Number(v.Quantity)-Number(v.SellingStatus?.QuantitySold||0)):null);
+  return {sku:v.SKU||null,specifics,available,price:val(v.StartPrice)??null};
+ });
+ return {id,data:{...(variants.length?{variants}:{}),listingId:id,catalog_present:state==='ACTIVE',syncCategory:state.toLowerCase(),source:'ebay_trading',observedAt:now,listing:{marketplace:'EBAY_US',sellerProduct:{title:item.Title||'',images:images.map((url,i)=>({order:i+1,ebayImageUrl:url}))},listingTerms:{totalQuantityAvailable:quantity,listingFormat:item.ListingType,lifecycleTerms:{listingStatus:state,startAt:item.ListingDetails?.StartTime,actualEndAt:item.ListingDetails?.EndTime}},items:[{itemId:id,sku:item.SKU||null,itemTerms:{availability:{quantityAvailable:quantity,quantitySold:Number(item.SellingStatus?.QuantitySold||0)},pricingTerms:{fixedPrice:{original:{value:price==null?null:Number(price),currency:'USD'}}}}}]}}};
 }
 export async function readCatalog(job,token,fetcher,parseXML,now=Date.now()){
  const c=job.cursor||{},page=c.page||1,end=c.end||new Date(now).toISOString();
