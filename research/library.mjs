@@ -25,7 +25,7 @@ export function productView(p) {
     missingTitle: !p.t,
     link: productUrl(p.a),
     r: rating > 0 && rating <= 5 ? rating : 0,
-    c: p.c ?? '',
+    c: p.c === 0 ? '0' : p.c ?? '',
     cat: p.cat || '',
     warning: p.warning || '',
     pr: p.pr || 'Unknown',
@@ -51,7 +51,7 @@ export function issueTexts(x) {
     issues.push('Variant changed · The supplier opened another ASIN. Check the selected variant before listing.')
   if (x.bits & 2) issues.push('Below 4 stars' + (x.r ? ' · Rated ' + x.r.toFixed(1) + ' out of 5.' : ''))
   if (x.bits & 4) issues.push('Frequently returned · Check the supplier’s return notice before listing.')
-  if (x.warning && !/^(?:below 4(?: stars)?|under 4|<\s*4|frequently returned)$/i.test(x.warning))
+  if (x.warning && !/^(?:below 4(?: stars)?|under 4|<\s*4|frequent(ly)?[ -]return(ed|s)?)$/i.test(x.warning))
     issues.push(
       x.warning.toLowerCase() === 'warning' ? 'Warning · The sheet did not specify the reason.' : x.warning,
     )

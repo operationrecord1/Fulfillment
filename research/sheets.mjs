@@ -1,6 +1,6 @@
-import { icon } from './view.mjs?v=1'
-import { safe, prepareImport } from './library.mjs?v=1'
-const makeWorker = () => new Worker(new URL('./sheet-reader.js?v=1', import.meta.url))
+import { icon } from './view.mjs?v=2'
+import { safe, prepareImport } from './library.mjs?v=2'
+const makeWorker = () => new Worker(new URL('./sheet-reader.js?v=2', import.meta.url))
 
 export function saveBlob(blob, name) {
   const link = document.createElement('a')
@@ -20,9 +20,9 @@ export const exportHeader = [
   'Title',
   'ASIN',
   'Amazon Link',
-  'Price Range',
+  'Price (USD)',
   'Warning',
-  'Review Count',
+  'Rating Count',
   'Prime Check',
   'Return Policy',
   'Rating',
@@ -37,9 +37,9 @@ export function exportRow(x) {
     x.missingTitle ? '' : x.t,
     x.a,
     x.link,
-    x.p ?? '',
+    /^\d+(?:\.\d{1,2})?$/.test(x.p) ? Number(x.p) : x.p ?? '',
     x.warning,
-    x.c,
+    /^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(x.c) ? Number(String(x.c).replaceAll(',', '')) : x.c,
     x.rawPr ?? x.pr,
     x.rawRet ?? x.ret,
     x.r || '',
@@ -90,9 +90,9 @@ export function importTools({
     title: 'Title',
     asin: 'ASIN',
     amazon: 'Amazon Link',
-    price: 'Price Range',
+    price: 'Price (USD)',
     warning: 'Warning',
-    reviews: 'Review Count',
+    reviews: 'Rating Count',
     prime: 'Prime Check',
     returns: 'Return Policy',
     rating: 'Rating',
@@ -463,9 +463,9 @@ export function importTools({
       'Row',
       'Supplier',
       'Title',
-      'Price Range',
+      'Price (USD)',
       'Warning',
-      'Review Count',
+      'Rating Count',
       'Prime',
       'Return Policy',
     ]

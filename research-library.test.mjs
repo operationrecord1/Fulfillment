@@ -11,10 +11,32 @@ import {
   issueTexts,
 } from './research/library.mjs'
 import { preview } from './research/preview.mjs'
+import { exportHeader, exportRow } from './research/sheets.mjs'
 const a = 'B000000001',
   b = 'B000000002',
   c = 'B000000003'
 const src = 'https://m.media-amazon.com/images/I/synthetic+image._AC_SL400_.jpg'
+test('Research keeps exact prices, star ratings, counts and a single return notice', () => {
+  const item = productView({ a, t: 'Example', p: '37.99', r: 4, c: '14,588', bits: 5,
+    warning: 'Frequent Return', firstImage: src, pr: 'Prime', ret: 'Returnable' })
+  const exported = exportRow(item)
+  assert.equal(exportHeader[4], 'Price (USD)')
+  assert.equal(exportHeader[6], 'Rating Count')
+  assert.equal(exported[4], 37.99)
+  assert.equal(exported[6], 14588)
+  assert.equal(exported[9], 4)
+  assert.equal(exported[11], src)
+  assert.equal(issueTexts(item).length, 1)
+  assert.equal(exportRow(productView({ a, p: null, c: 0 }))[6], 0)
+  assert.equal(exportRow(productView({ a, p: null }))[4], '')
+  const rows = [exportHeader, exported.map(String)]
+  const tab = { rows, header: reader.findTable(rows) }
+  const result = reader.profile(tab)
+  assert.equal(result.map.price, 4)
+  assert.equal(result.map.reviews, 6)
+  assert.equal(tab.products[0].r, 4)
+  assert.equal(tab.products[0].firstImage, src)
+})
 const header = [
   'Supplier',
   'Title',

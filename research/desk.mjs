@@ -1,5 +1,5 @@
 import { photoQueue } from './photos.mjs?v=1'
-import { layout, icon } from './view.mjs?v=1'
+import { layout, icon } from './view.mjs?v=2'
 import {
   safe,
   productView,
@@ -9,8 +9,8 @@ import {
   noPrice,
   issueTexts,
   connect,
-} from './library.mjs?v=1'
-import { importTools, saveWorkbook, saveBlob, exportRow, exportHeader } from './sheets.mjs?v=1'
+} from './library.mjs?v=2'
+import { importTools, saveWorkbook, saveBlob, exportRow, exportHeader } from './sheets.mjs?v=2'
 
 const button = (a, t, c = '') => '<button type="button" class="' + c + '" ' + a + '>' + t + '</button>'
 const fmt = (n) => n.toLocaleString('en-US')
@@ -24,18 +24,18 @@ const labels = {
   pr: 'Prime',
   ret: 'Returns',
   r: 'Min stars',
-  count: 'Min reviews',
+  count: 'Min rating count',
   warning: 'Warning',
   band: 'Price range',
-  reviews: 'Review range',
+  reviews: 'Rating count range',
 }
 const columnNames = [
   '<input type="checkbox" id="all" aria-label="Select current page">',
   'Supplier',
   'Title',
-  'Price Range',
+  'Price (USD)',
   'Warning',
-  'Review Count',
+  'Rating Count',
   'Prime',
   'Return Policy',
   '',
@@ -320,7 +320,7 @@ export async function mount({ page: host, client, storeId, signal }) {
   }
   const price = (x) =>
       noPrice(x)
-        ? '<span class="priceLost">' + safe(x.p || 'Not reported') + '</span>'
+        ? '<span class="priceLost" title="Price not verified">' + safe(x.p || '—') + '</span>'
         : typeof x.p === 'number' || /^[0-9]+(?:[.][0-9]+)?$/.test(x.p)
           ? '$' + Number(x.p).toFixed(2)
           : safe(x.p || '—'),
@@ -370,7 +370,7 @@ export async function mount({ page: host, client, storeId, signal }) {
       x.bits & 16
         ? 'Variant changed'
         : special
-          ? 'Frequent returns'
+          ? 'Frequent Return'
           : low
             ? 'Below 4 stars'
             : x.warning || 'Missing info'
@@ -411,7 +411,7 @@ export async function mount({ page: host, client, storeId, signal }) {
       '</span></div>'
     const rating =
       (x.r ? stars(x) : '') +
-      (x.c ? ' <small>' + safe(fmt(x.c)) + (x.r ? '' : ' reviews') + '</small>' : !x.r ? '—' : '')
+      (x.c ? ' <small>' + safe(fmt(x.c)) + (x.r ? '' : ' ratings') + '</small>' : !x.r ? '—' : '')
     if (mode)
       return (
         '<article data-id="' +
@@ -620,7 +620,7 @@ export async function mount({ page: host, client, storeId, signal }) {
           'Below 4',
           'Frequently returned',
           'Image unavailable',
-          ...(options.warning || []).filter(Boolean).slice(0, 25),
+          ...(options.warning || []).filter((w) => w && !/^frequent(ly)?[ -]return(ed|s)?$/i.test(w)).slice(0, 25),
         ]),
       ],
       band: bands,
@@ -870,7 +870,7 @@ export async function mount({ page: host, client, storeId, signal }) {
       Supplier: x.supplier,
       ...(x.cat ? { Category: x.cat } : {}),
       ...(x.rowNo ? { Sheet: x.sheet, 'Source row': x.rowNo } : { ASIN: x.a }),
-      'Review count': x.c || 'Not reported',
+      'Rating count': x.c || 'Not reported',
       ...(x.pr === 'Unknown' && x.rawPr ? { 'Prime in sheet': x.rawPr } : {}),
       ...(x.ret === 'Unknown' && x.rawRet ? { 'Returns in sheet': x.rawRet } : {}),
     }
@@ -915,7 +915,7 @@ export async function mount({ page: host, client, storeId, signal }) {
         price(x) +
         '<span>' +
         (x.r ? stars(x) : '') +
-        (x.c ? ' ' + safe(fmt(x.c)) + ' reviews' : '') +
+        (x.c ? ' ' + safe(fmt(x.c)) + ' ratings' : '') +
         '</span></div>' +
         issueTexts(x)
           .map((t) => '<p class="explain">' + icon('triangle-alert') + safe(t) + '</p>')

@@ -664,6 +664,11 @@ function saveWorkbook(pages, rows) {
     }
     names.add(name.toLowerCase())
     const ws = XLSX.utils.aoa_to_sheet([[], rows[0], ...page.ids.map((id) => rows[id])], { dense: true })
+    for (const line of ws['!data'].slice(2)) {
+      if (line?.[4]?.t === 'n') line[4].z = '"$"#,##0.00'
+      if (line?.[6]?.t === 'n') line[6].z = '#,##0'
+      if (line?.[9]?.t === 'n') line[9].z = '0.0'
+    }
     ws['!cols'] = [36, 62, 15, 38, 18, 26, 17, 18, 22, 9, 20, 48, 14, 19].map((wch) => ({ wch }))
     ws['!autofilter'] = { ref: 'A2:N' + (page.ids.length + 2) }
     XLSX.utils.book_append_sheet(book, ws, name)
