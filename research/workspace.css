@@ -2771,6 +2771,13 @@ main[aria-busy='true'] #pager {
 #results td:last-child {
   padding-inline: 5px;
 }
+.offerOrigin {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  color: #516388;
+  line-height: 1.35;
+}
 #results .priceLost {
   font-size: 11px;
   font-weight: 500;

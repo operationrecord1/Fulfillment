@@ -669,8 +669,8 @@ function saveWorkbook(pages, rows) {
       if (line?.[6]?.t === 'n') line[6].z = '#,##0'
       if (line?.[9]?.t === 'n') line[9].z = '0.0'
     }
-    ws['!cols'] = [36, 62, 15, 38, 18, 26, 17, 18, 22, 9, 20, 48, 14, 19].map((wch) => ({ wch }))
-    ws['!autofilter'] = { ref: 'A2:N' + (page.ids.length + 2) }
+    ws['!cols'] = [36, 62, 15, 38, 20, 26, 17, 18, 22, 9, 20, 48, 14, 19, 24, 30].map((wch) => ({ wch }))
+    ws['!autofilter'] = { ref: 'A2:P' + (page.ids.length + 2) }
     XLSX.utils.book_append_sheet(book, ws, name)
   }
   return XLSX.write(book, { type: 'array', bookType: 'xlsx', compression: true })

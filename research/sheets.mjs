@@ -1,6 +1,6 @@
 import { icon } from './view.mjs?v=2'
 import { safe, prepareImport } from './library.mjs?v=2'
-const makeWorker = () => new Worker(new URL('./sheet-reader.js?v=2', import.meta.url))
+const makeWorker = () => new Worker(new URL('./sheet-reader.js?v=3', import.meta.url))
 
 export function saveBlob(blob, name) {
   const link = document.createElement('a')
@@ -30,6 +30,8 @@ export const exportHeader = [
   'First Image',
   'Source Row',
   'Image Status',
+  'Price Source',
+  'Checked At (UTC)',
 ]
 export function exportRow(x) {
   return [
@@ -47,6 +49,9 @@ export function exportRow(x) {
     x.firstImage || '',
     x.rowNo || '',
     x.photoIssue === 'status-404' ? 'Unavailable' : x.firstImage ? 'Available' : 'Not verified',
+    x.priceSource === 'new-offer' ? 'First New offer' : x.priceSource === 'featured' ? 'Amazon product page'
+      : x.priceSource === 'unavailable' ? 'Unavailable' : '',
+    x.priceCheckedAt || '',
   ]
 }
 export async function saveWorkbook(pages, rows, signal) {

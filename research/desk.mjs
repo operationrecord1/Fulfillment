@@ -10,11 +10,11 @@ import {
   issueTexts,
   connect,
 } from './library.mjs?v=2'
-import { importTools, saveWorkbook, saveBlob, exportRow, exportHeader } from './sheets.mjs?v=2'
+import { importTools, saveWorkbook, saveBlob, exportRow, exportHeader } from './sheets.mjs?v=3'
 
 const button = (a, t, c = '') => '<button type="button" class="' + c + '" ' + a + '>' + t + '</button>'
 const fmt = (n) => n.toLocaleString('en-US')
-const workerCSS = new URL('./workspace.css?v=1', import.meta.url)
+const workerCSS = new URL('./workspace.css?v=3', import.meta.url)
 const groups = ['All', 'Warnings', 'Below 4 stars', 'Frequently returned', 'Missing info']
 const labels = {
   cat: 'Category',
@@ -318,12 +318,14 @@ export async function mount({ page: host, client, storeId, signal }) {
           '</a>'
       : name
   }
-  const price = (x) =>
+  const amount = (x) =>
       noPrice(x)
         ? '<span class="priceLost" title="Price not verified">' + safe(x.p || '—') + '</span>'
         : typeof x.p === 'number' || /^[0-9]+(?:[.][0-9]+)?$/.test(x.p)
           ? '$' + Number(x.p).toFixed(2)
           : safe(x.p || '—'),
+    price = (x) => amount(x) + (x.priceSource === 'new-offer' && !noPrice(x)
+      ? '<span class="offerOrigin" title="First new item in Amazon Buying Options">New offer</span>' : ''),
     stars = (x) => (x.r ? '<span class="star">★</span>' + x.r.toFixed(1) : '—')
   function status(x, isPrime, compact = false) {
     const value = isPrime ? x.pr : x.ret,
@@ -605,7 +607,7 @@ export async function mount({ page: host, client, storeId, signal }) {
   }
   let filterTimer
   function filterWindow() {
-    const bands = (options.band || []).filter((s) => s && s.length < 100)
+    const bands = (options.band || []).filter((s) => s && s.length < 100 && !noPrice({ p: s }))
     const opts = {
       cat: options.cat || [],
       supplier: options.supplier || [],
@@ -871,6 +873,11 @@ export async function mount({ page: host, client, storeId, signal }) {
       ...(x.cat ? { Category: x.cat } : {}),
       ...(x.rowNo ? { Sheet: x.sheet, 'Source row': x.rowNo } : { ASIN: x.a }),
       'Rating count': x.c || 'Not reported',
+      ...(x.priceSource ? { 'Price source': x.priceSource === 'new-offer' ? 'First New offer in Buying Options'
+        : x.priceSource === 'unavailable' ? 'Unavailable on Amazon' : 'Amazon product page' } : {}),
+      ...(x.priceCheckedAt && Number.isFinite(Date.parse(x.priceCheckedAt)) ? {
+        'Checked on': new Date(x.priceCheckedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }),
+      } : {}),
       ...(x.pr === 'Unknown' && x.rawPr ? { 'Prime in sheet': x.rawPr } : {}),
       ...(x.ret === 'Unknown' && x.rawRet ? { 'Returns in sheet': x.rawRet } : {}),
     }
