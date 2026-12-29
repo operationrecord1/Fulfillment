@@ -1,15 +1,33 @@
 (function () {
   const folders = [
-    ["Inbox", null, "ACTIVE"],
-    ["From members", "FROM_MEMBERS", "ACTIVE"],
-    ["Unread from members", "FROM_MEMBERS", "UNREAD"],
-    ["From eBay", "FROM_EBAY", "ACTIVE"],
-    ["Unread from eBay", "FROM_EBAY", "UNREAD"],
-    ["Sent", "FROM_MEMBERS", "ALL"],
-    ["Deleted", null, "DELETED"],
-    ["Archive", null, "ARCHIVED"],
+    ["Inbox", null, "ACTIVE", "folderInbox"],
+    ["From members", "FROM_MEMBERS", "ACTIVE", "folderMembers"],
+    ["Unread from members", "FROM_MEMBERS", "UNREAD", "folderUnreadMembers"],
+    ["From eBay", "FROM_EBAY", "ACTIVE", "folderEbay"],
+    ["Unread from eBay", "FROM_EBAY", "UNREAD", "folderUnreadEbay"],
+    ["Sent", "FROM_MEMBERS", "ALL", "folderSent"],
+    ["Deleted", null, "DELETED", "folderDeleted"],
+    ["Archive", null, "ARCHIVED", "folderArchive"],
   ];
+  const memberGlyph =
+    '<path d="M14.7 5.4a3.65 3.65 0 0 1 0 7.14M16.7 15.2c3.3.34 5.1 2.3 5.1 5.05" opacity=".86"/><circle cx="9.05" cy="8.15" r="4.12" fill="currentColor" fill-opacity=".09"/><path d="M2.15 20.25c0-3.82 2.97-5.73 6.9-5.73s6.88 1.91 6.88 5.73" fill="currentColor" fill-opacity=".09"/>';
+  const ebayGlyph =
+    '<path d="M5.17 7.45h13.66c.86 0 1.53.67 1.6 1.51l.75 9.13A2.67 2.67 0 0 1 18.5 21H5.5a2.67 2.67 0 0 1-2.68-2.91l.75-9.13a1.61 1.61 0 0 1 1.6-1.51Z"/><path d="M8.28 10.1V6.57a3.72 3.72 0 1 1 7.44 0v3.53"/>';
+  const unreadDot =
+    '<circle class="folder-unread-dot" cx="20.7" cy="4" r="4.2"/>';
   const icons = {
+    folderInbox:
+      '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+    folderMembers: memberGlyph,
+    folderUnreadMembers: memberGlyph + unreadDot,
+    folderEbay: ebayGlyph,
+    folderUnreadEbay: ebayGlyph + unreadDot,
+    folderSent:
+      '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>',
+    folderDeleted:
+      '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+    folderArchive:
+      '<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
     image:
       '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m4 17 5-5 4 4 3-3 4 4"/>',
     close: '<path d="m6 6 12 12M18 6 6 18"/>',
@@ -279,7 +297,7 @@
         refresh = page.querySelector(".utility-refresh");
       refresh.append(icon("refresh"));
       const folderHeading = make("div", "", "message-folder-heading");
-      folderHeading.append(icon("mail"), make("h1", "Messages"));
+      folderHeading.append(make("h1", "Messages"));
       nav.prepend(folderHeading);
       page.querySelector(".message-search").prepend(icon("search"));
       let folder = folders[0],
@@ -1296,15 +1314,16 @@
               "Conversation could not refresh. " + error.message;
         }
       }
-      for (const f of folders)
-        nav.append(
-          button(f[0], () => {
-            if (sending) return;
-            folder = f;
-            search.value = "";
-            load();
-          }),
-        );
+      for (const f of folders) {
+        const item = button(f[0], () => {
+          if (sending) return;
+          folder = f;
+          search.value = "";
+          load();
+        });
+        item.prepend(icon(f[3]));
+        nav.append(item);
+      }
       function fillList() {
         if (
           !disposed &&

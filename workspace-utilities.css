@@ -96,24 +96,161 @@
   flex: 1;
   border-top: 1px solid var(--msg-line);
 }
-.message-layout nav {
-  padding: 16px 14px 16px 0;
+/* Message folder artwork and type notices are in fonts/message-folders-NOTICES.txt. */
+@font-face {
+  font-family: "Message Figtree";
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+  src: url("fonts/figtree-message-folders.woff2") format("woff2");
+}
+.message-layout > nav {
+  container: message-folders / inline-size;
+  min-width: 0;
+  padding: 0 5px 16px;
   border-right: 1px solid var(--msg-line);
   overflow: auto;
+  font-family: "Message Figtree", Arial, sans-serif;
+  --folder-transition: 140ms cubic-bezier(.333, .667, .667, 1);
 }
-.message-layout nav button {
-  display: block;
+.message-layout > nav > button {
+  --folder-bg: #fff;
+  --folder-icon: #646464;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  box-sizing: border-box;
   width: 100%;
-  padding: 12px;
+  min-height: 46px;
+  margin: 0 0 3px;
+  padding: 5px 7px;
   text-align: left;
-  margin-bottom: 3px;
-  font-size: 13px;
-  min-height: 43px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.28;
+  letter-spacing: -.012em;
+  color: var(--msg-muted);
+  border: 0;
+  border-radius: 8px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--folder-transition), color var(--folder-transition),
+    font-weight var(--folder-transition);
 }
-.message-layout nav button[aria-pressed="true"] {
-  background: var(--msg-tint);
+.message-layout > nav > button[aria-pressed] {
+  background-color: var(--folder-bg);
+}
+.message-layout > nav .msg-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--folder-icon);
+  transition: color var(--folder-transition);
+}
+.message-layout > nav .msg-icon svg {
+  overflow: visible;
+  stroke-width: 1.74;
+  transition: stroke-width var(--folder-transition);
+}
+.message-layout > nav .folder-unread-dot {
+  fill: #393939;
+  stroke: var(--folder-bg);
+  stroke-width: 1.9;
+  transition: stroke var(--folder-transition);
+}
+@media (hover: hover) and (pointer: fine) {
+  .message-layout > nav > button[aria-pressed="false"]:hover {
+    --folder-bg: #f7f7f7;
+    --folder-icon: #404040;
+    color: #404040;
+  }
+  .message-layout > nav > button[aria-pressed="false"]:active {
+    --folder-bg: var(--msg-tint);
+    --folder-icon: var(--msg-ink);
+    color: var(--msg-ink);
+  }
+}
+.message-layout > nav > button[aria-pressed="true"] {
+  --folder-bg: var(--msg-tint);
+  --folder-icon: var(--msg-ink);
+  color: var(--msg-ink);
   font-weight: 650;
-  color: #15523e;
+}
+.message-layout > nav > button[aria-pressed="true"] svg {
+  stroke-width: 1.95;
+}
+@media (prefers-reduced-motion: reduce) {
+  .message-layout > nav {
+    --folder-transition: 0s;
+  }
+}
+@media (forced-colors: active) {
+  .message-layout > nav > button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+  }
+}
+@media (min-width: 761px) {
+  .message-folder-heading {
+    display: flex;
+    align-items: center;
+    min-height: 60px;
+    padding-inline: 7px;
+    border-bottom: 1px solid #ededed;
+    margin-bottom: 6px;
+  }
+  .message-folder-heading h1 {
+    margin: 0;
+    font: 680 18px/1.25 "Message Figtree", Arial, sans-serif;
+    letter-spacing: -.03em;
+  }
+  @container message-folders (max-width: 179px) {
+    .message-folder-heading,
+    .message-layout > nav > button {
+      padding-inline: 5px 3px;
+    }
+    .message-layout > nav > button {
+      gap: 6px;
+      text-wrap: balance;
+    }
+  }
+  @container message-folders (min-width: 204px) {
+    .message-layout > nav > button {
+      gap: 9px;
+      padding-inline: 10px;
+      font-size: 14.5px;
+      letter-spacing: -.007em;
+    }
+    .message-layout > nav .msg-icon {
+      width: 18px;
+      height: 18px;
+    }
+    .message-folder-heading {
+      padding-inline: 10px;
+      margin-bottom: 9px;
+    }
+    .message-folder-heading h1 {
+      font-size: 20px;
+    }
+  }
+  @container message-folders (min-width: 246px) {
+    .message-layout > nav > button {
+      gap: 13px;
+      padding-inline: 15px;
+      font-size: 15.75px;
+    }
+    .message-layout > nav .msg-icon {
+      width: 20px;
+      height: 20px;
+    }
+    .message-folder-heading {
+      padding-inline: 15px;
+      margin-bottom: 13px;
+      min-height: 67px;
+    }
+    .message-folder-heading h1 {
+      font-size: 21px;
+    }
+  }
 }
 .message-center {
   min-width: 0;
@@ -690,10 +827,6 @@
   .message-layout {
     grid-template-columns: 150px minmax(250px, 34%) minmax(0, 1fr);
   }
-  .message-layout nav button {
-    padding: 11px 8px;
-    font-size: 12px;
-  }
   .message-visual {
     width: 40px;
     height: 40px;
@@ -735,7 +868,7 @@
     grid-template-columns: 1fr;
     grid-template-rows: auto minmax(0, 1fr);
   }
-  .message-layout nav {
+  .message-layout > nav {
     display: flex;
     gap: 5px;
     overflow-x: auto;
@@ -744,13 +877,14 @@
     padding: 8px 0;
     scrollbar-width: thin;
   }
-  .message-layout nav button {
+  .message-layout > nav > button {
     width: auto;
     white-space: nowrap;
     flex: none;
     margin: 0;
-    min-height: 40px;
-    font-size: 12px;
+    min-height: 44px;
+    padding: 13px;
+    line-height: 1.35;
   }
   .message-center {
     border-right: 0;
@@ -763,9 +897,6 @@
   }
   .messages-workspace.message-open .message-thread {
     grid-row: 2;
-  }
-  .message-layout nav button[aria-pressed="true"] {
-    background: var(--msg-tint);
   }
   .message-search {
     margin: 12px 4px 6px;
@@ -818,15 +949,6 @@
 }
 .message-layout {
   grid-template-columns: 18.5% 36.5% minmax(0, 1fr);
-}
-.message-layout nav button[aria-pressed="true"] {
-  background: #e5e5e5;
-  color: #191919;
-}
-.message-layout nav button {
-  font-size: 14px;
-  color: #707070;
-  min-height: 43px;
 }
 .message-entry[aria-current="true"] {
   background: #e5e5e5;
@@ -999,20 +1121,6 @@
 @media (min-width: 761px) {
   .msg-page-heading {
     display: none;
-  }
-  .message-layout nav {
-    padding-top: 0;
-  }
-  .message-folder-heading {
-    height: 60px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-  .message-folder-heading h1 {
-    font-size: 16px;
-    letter-spacing: 0;
-    font-weight: 700;
   }
   .messages-workspace .message-layout {
     border-top: 1px solid #bfbfbf;
