@@ -1,4 +1,5 @@
 // Shared between the authenticated Research workspace and its isolated sandbox.
+import { splitLabels } from './categories.mjs?v=1'
 export const safe = (s) =>
   String(s ?? '')
     .replaceAll('&', '&amp;')
@@ -27,6 +28,7 @@ export function productView(p) {
     r: rating > 0 && rating <= 5 ? rating : 0,
     c: p.c === 0 ? '0' : p.c ?? '',
     cat: p.cat || '',
+    labels: splitLabels(p.cat),
     warning: p.warning || '',
     pr: p.pr || 'Unknown',
     ret: p.ret || 'Unknown',
@@ -157,7 +159,7 @@ export function prepareImport(batches) {
 
 export async function connect(client, storeId, signal) {
   if (storeId === 'sandbox-preview') {
-    const { preview } = await import('./preview.mjs?v=1')
+    const { preview } = await import('./preview.mjs?v=2')
     const { data, error } = await client.functions.invoke('research-products', {
       body: { action: 'list', store_id: storeId },
     })

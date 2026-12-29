@@ -1,5 +1,6 @@
 // The sandbox has no reference to a production RPC, a real store, or a shared storage key.
-import { productView, flags } from './library.mjs?v=1'
+import { productView, flags } from './library.mjs?v=3'
+import { matchesCategories, categoryOptions, joinLabels } from './categories.mjs?v=1'
 const lower = (x) =>
   /^(?:up to|under|below|<)/i.test(String(x))
     ? 0
@@ -38,6 +39,7 @@ export function preview(source) {
       preview: true,
       a: x.asin,
       t: x.title,
+      cat: x.category || x.sheet?.category || x.cat || '',
       p: x.price,
       r: x.rating,
       c: x.ratingCount,
@@ -55,7 +57,8 @@ export function preview(source) {
       const w = f.warning
       return (
         (x.t + ' ' + x.a).toLowerCase().includes(s) &&
-        ['cat', 'supplier', 'pr', 'ret'].every((k) => !f[k] || x[k] === f[k]) &&
+        matchesCategories(x, f) &&
+        ['supplier', 'pr', 'ret'].every((k) => !f[k] || x[k] === f[k]) &&
         (!f.min || lower(x.p) >= +f.min) &&
         (!f.max || lower(x.p) <= +f.max) &&
         (!f.count || lower(x.c) >= +f.count) &&
@@ -77,6 +80,16 @@ export function preview(source) {
   async function rpc(operation, o = {}) {
     if (operation === 'revision') return { revision }
     if (operation === 'get') return { data: data.get(o.id) }
+    if (operation === 'setCategories') {
+      const row = data.get(o.id)
+      if (!row || row.a !== o.asin || row.cat !== o.previous)
+        throw Error('This product changed. Refresh and try again.')
+      if (!o.categories?.length || joinLabels(o.categories).length > 256) throw Error('Check the selected categories.')
+      row.labels = [...o.categories]
+      row.cat = joinLabels(row.labels)
+      revision++
+      return { cat: row.cat }
+    }
     if (operation === 'stage') {
       if (!jobs.has(o.job)) jobs.set(o.job, [])
       jobs.get(o.job)[o.part] = o.rows
@@ -147,7 +160,7 @@ export function preview(source) {
       pages: pages.map((p) => ({ id: p.id, name: p.name, count: p.ids.size })),
       options: {
         supplier: values('supplier'),
-        cat: values('cat'),
+        ...categoryOptions(data.values()),
         ret: values('ret'),
         warning: values('warning'),
         band: values('p').filter((x) => isNaN(x)),

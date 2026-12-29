@@ -1,5 +1,9 @@
 import { photoQueue } from './photos.mjs?v=1'
-import { layout, icon } from './view.mjs?v=2'
+import { layout, icon } from './view.mjs?v=3'
+import {
+  groupFor, selections, withoutCategories, categoryQuery, searchLabel,
+} from './categories.mjs?v=1'
+import { categoryDialog } from './category-dialog.mjs?v=1'
 import {
   safe,
   productView,
@@ -9,15 +13,14 @@ import {
   noPrice,
   issueTexts,
   connect,
-} from './library.mjs?v=2'
-import { importTools, saveWorkbook, saveBlob, exportRow, exportHeader } from './sheets.mjs?v=3'
+} from './library.mjs?v=3'
+import { importTools, saveWorkbook, saveBlob, exportRow, exportHeader } from './sheets.mjs?v=4'
 
 const button = (a, t, c = '') => '<button type="button" class="' + c + '" ' + a + '>' + t + '</button>'
 const fmt = (n) => n.toLocaleString('en-US')
-const workerCSS = new URL('./workspace.css?v=3', import.meta.url)
+const workerCSS = new URL('./workspace.css?v=4', import.meta.url)
 const groups = ['All', 'Warnings', 'Below 4 stars', 'Frequently returned', 'Missing info']
 const labels = {
-  cat: 'Category',
   supplier: 'Supplier',
   min: 'Min price ($)',
   max: 'Max price ($)',
@@ -121,7 +124,9 @@ export async function mount({ page: host, client, storeId, signal }) {
     order = 0,
     exporting = false
   const currentTab = () => work.find((t) => t.id === page) || { ...pageDefault, count: allCount }
-  const state = () => ({ page, filters, q: query, group: focusGroup, sort: order, offset, size, revision })
+  const state = (f = filters) => ({
+    page, ...categoryQuery(f, query, options), group: focusGroup, sort: order, offset, size, revision,
+  })
   const notice = $('notice')
   function notify(text) {
     if (signal.aborted) return
@@ -138,10 +143,10 @@ export async function mount({ page: host, client, storeId, signal }) {
     main.setAttribute('aria-busy', String(active))
     $('scroll').inert = active
     $('pager').inert = active
-    for (const k of ['range', 'filters', 'exporter', 'newPage', 'saveExcel', 'importer'])
+    for (const k of ['range', 'filters', 'categories', 'exporter', 'newPage', 'saveExcel', 'importer'])
       $(k).disabled =
         !ready ||
-        (active && (k === 'range' || k === 'filters' || k === 'exporter')) ||
+        (active && (k === 'range' || k === 'filters' || k === 'categories' || k === 'exporter')) ||
         (exporting && (k === 'saveExcel' || k === 'exporter'))
   }
   async function refresh({ reset = false, preserve = false } = {}) {
@@ -384,6 +389,7 @@ export async function mount({ page: host, client, storeId, signal }) {
         )
       : '<span class="muted">—</span>'
   }
+  let highlighted = []
   function row(x, k) {
     const n = offset + k + 1,
       active = picked.has(x.id),
@@ -402,15 +408,17 @@ export async function mount({ page: host, client, storeId, signal }) {
       icon('panel-left'),
       'peek',
     )
-    const trail = x.cat || (x.rowNo ? 'Row ' + fmt(x.rowNo) : x.supplier)
+    const trail = x.rowNo ? x.sheet + ' · Row ' + fmt(x.rowNo) : x.supplier
+    const first = highlighted.find((v) => x.labels.includes(v)) || x.labels[0]
+    const additional = x.labels.length - 1
     const sub =
       '<div class="byline">' +
       links(x) +
-      '<span title="' +
-      safe(x.rowNo ? x.sheet + ' · Row ' + fmt(x.rowNo) : trail) +
-      '">' +
-      safe(trail) +
-      '</span></div>'
+      (first
+        ? '<span class="catTrail" title="' + safe(x.labels.join(' · ') + ' — ' + trail) + '"><span>' +
+            safe(first) + '</span>' + (additional ? '<b>+' + additional + '</b>' : '') + '</span>'
+        : '<span title="' + safe(trail) + '">' + safe(x.rowNo ? 'Row ' + fmt(x.rowNo) : x.supplier) + '</span>') +
+      '</div>'
     const rating =
       (x.r ? stars(x) : '') +
       (x.c ? ' <small>' + safe(fmt(x.c)) + (x.r ? '' : ' ratings') + '</small>' : !x.r ? '—' : '')
@@ -501,14 +509,19 @@ export async function mount({ page: host, client, storeId, signal }) {
         ),
       )
       .join('')
-    $('filters').innerHTML =
-      icon('sliders-horizontal') +
-      'Filters' +
-      (Object.keys(filters).length ? ' · ' + Object.keys(filters).length : '')
+    const other = Object.entries(withoutCategories(filters))
+    const selectedCats = selections(filters)
+    const searchCat = searchLabel(query, options)
+    highlighted = [searchCat, ...selectedCats].filter(Boolean)
+    $('categories').textContent = selectedCats.length ? 'Categories · ' + selectedCats.length : 'All Categories'
+    $('categories').classList.toggle('on', !!selectedCats.length)
+    $('filters').innerHTML = icon('sliders-horizontal') + 'Filters' + (other.length ? ' · ' + other.length : '')
     $('chips').innerHTML =
-      Object.entries(filters)
-        .map(([k, v]) => button('data-rm="' + k + '"', labels[k] + ' · ' + safe(v) + icon('x')))
-        .join('') + (Object.keys(filters).length ? button('id="reset"', 'Clear all') : '')
+      (searchCat ? button('id="removeQuery"', 'Category · ' + safe(searchCat) + icon('x')) : '') +
+      (filters.match === 'all' ? '<small>Match all product categories</small>' : '') +
+      selectedCats.map((name) => button('data-remove-label="' + safe(name) + '"', safe(name) + icon('x'))).join('') +
+      other.map(([k, v]) => button('data-rm="' + k + '"', labels[k] + ' · ' + safe(v) + icon('x'))).join('') +
+      (selectedCats.length || other.length ? button('id="reset"', 'Clear all') : '')
     const rows = list.map(row).join(''),
       empty = currentTab().count === 0
     const tip = empty
@@ -606,10 +619,43 @@ export async function mount({ page: host, client, storeId, signal }) {
     if (!modal.open) modal.showModal()
   }
   let filterTimer
+  function openCategories(product) {
+    categoryDialog({
+      $, modal, popup, options, filters, total, product,
+      count: async (f) => (await rpc('count', state(f))).count,
+      apply: (next) => {
+        filters = next
+        modal.close()
+        refresh({ reset: true })
+      },
+      cancel: () => product ? details(product) : modal.close(),
+      save: async (categories) => {
+        writing = true
+        try {
+          const { cat } = await rpc('setCategories', {
+            id: product.id, asin: product.a, previous: product.cat, categories,
+          })
+          if (signal.aborted) return
+          product.cat = cat
+          product.labels = categories
+          const refreshed = await refresh({ preserve: true })
+          const updated = refreshed && list.find((v) => v.id === product.id)
+          if (updated) details(updated)
+          else {
+            picked.delete(product.id)
+            modal.close()
+            if (refreshed) syncBoxes()
+            notify(refreshed ? 'Categories saved. This product is outside the current view.' : 'Categories saved. Refresh the view.')
+          }
+        } finally {
+          writing = false
+        }
+      },
+    })
+  }
   function filterWindow() {
     const bands = (options.band || []).filter((s) => s && s.length < 100 && !noPrice({ p: s }))
     const opts = {
-      cat: options.cat || [],
       supplier: options.supplier || [],
       pr: ['Prime', 'Non-Prime', 'Unknown'],
       ret: options.ret || [],
@@ -674,7 +720,10 @@ export async function mount({ page: host, client, storeId, signal }) {
       true,
     )
     const form = modal.querySelector('form'),
-      read = () => Object.fromEntries([...new FormData(form)].filter(([, v]) => v)),
+      read = () => ({
+        ...Object.fromEntries(Object.entries(filters).filter(([k]) => !(k in labels))),
+        ...Object.fromEntries([...new FormData(form)].filter(([, v]) => v)),
+      }),
       apply = $('apply')
     let request = 0
     function update() {
@@ -687,7 +736,7 @@ export async function mount({ page: host, client, storeId, signal }) {
       if (!bad && form.checkValidity())
         filterTimer = setTimeout(async () => {
           try {
-            const { count } = await rpc('count', { ...state(), filters: f })
+            const { count } = await rpc('count', state(f))
             if (n === request && apply.isConnected) apply.textContent = 'Show ' + fmt(count) + ' products'
           } catch {}
         }, 350)
@@ -870,7 +919,6 @@ export async function mount({ page: host, client, storeId, signal }) {
     const idx = offset + list.indexOf(x)
     const meta = {
       Supplier: x.supplier,
-      ...(x.cat ? { Category: x.cat } : {}),
       ...(x.rowNo ? { Sheet: x.sheet, 'Source row': x.rowNo } : { ASIN: x.a }),
       'Rating count': x.c || 'Not reported',
       ...(x.priceSource ? { 'Price source': x.priceSource === 'new-offer' ? 'First New offer in Buying Options'
@@ -927,7 +975,11 @@ export async function mount({ page: host, client, storeId, signal }) {
         issueTexts(x)
           .map((t) => '<p class="explain">' + icon('triangle-alert') + safe(t) + '</p>')
           .join('') +
-        '<div class="detail">' +
+        '<section class="productCategories"><div><h3>Categories</h3>' +
+        button('id="editCategories"', x.labels.length ? 'Edit Categories' : 'Add Categories') +
+        '</div><div>' +
+        x.labels.map((name) => button('data-show-category="' + safe(name) + '"', safe(name))).join('') +
+        '</div></section><div class="detail">' +
         Object.entries(meta)
           .map(([k, v]) => '<div><small>' + safe(k) + '</small>' + safe(v || 'Not reported') + '</div>')
           .join('') +
@@ -939,6 +991,14 @@ export async function mount({ page: host, client, storeId, signal }) {
         '</div>',
     )
     modal.className = 'drawer'
+    $('editCategories').onclick = () => openCategories(x)
+    for (const b of modal.querySelectorAll('[data-show-category]')) b.onclick = () => {
+      const name = b.dataset.showCategory
+      filters = { ...withoutCategories(filters), [groupFor(name)]: [name] }
+      $('q').value = query = ''
+      modal.close()
+      refresh({ reset: true })
+    }
     photos.showDetail(modal)
     modal.scrollTop = 0
     $('pick').onclick = () => {
@@ -1126,6 +1186,13 @@ export async function mount({ page: host, client, storeId, signal }) {
       delete filters[b.dataset.rm]
       refresh({ reset: true })
     }
+    if (b.hasAttribute('data-remove-label')) {
+      const name = b.dataset.removeLabel, key = groupFor(name)
+      filters[key] = filters[key].filter((v) => v !== name)
+      if (!filters[key].length) delete filters[key]
+      if (!(filters.categories?.length > 1)) delete filters.match
+      refresh({ reset: true })
+    }
     switch (b.id) {
       case 'retry':
         refresh()
@@ -1133,8 +1200,16 @@ export async function mount({ page: host, client, storeId, signal }) {
       case 'filters':
         filterWindow()
         break
+      case 'categories':
+        openCategories()
+        break
+      case 'removeQuery':
+        $('q').value = query = ''
+        refresh({ reset: true })
+        break
       case 'reset':
         filters = {}
+        if (searchLabel(query, options)) $('q').value = query = ''
         refresh({ reset: true })
         break
       case 'range':

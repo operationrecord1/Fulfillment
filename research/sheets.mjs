@@ -1,5 +1,5 @@
-import { icon } from './view.mjs?v=2'
-import { safe, prepareImport } from './library.mjs?v=2'
+import { icon } from './view.mjs?v=3'
+import { safe, prepareImport } from './library.mjs?v=3'
 const makeWorker = () => new Worker(new URL('./sheet-reader.js?v=3', import.meta.url))
 
 export function saveBlob(blob, name) {
