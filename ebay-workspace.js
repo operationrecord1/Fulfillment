@@ -203,7 +203,25 @@ window.EbayWorkspace={mount({container,client,storeId,view='orders',readOnly=fal
   container.style.setProperty('--order-id-left',orderIdLeft+'px');table.style.width=table.style.minWidth=widths.reduce((a,b)=>a+b,0)+'px';container.style.setProperty('--order-price-left',(orderIdLeft+widths[2])+'px');container.style.setProperty('--order-profit-left',(orderIdLeft+widths[2]+widths[3])+'px');container.style.setProperty('--order-status-left',(orderIdLeft+widths[2]+widths[3]+widths[4])+'px');container.style.setProperty('--order-money-width',money+'px');container.style.setProperty('--order-profit-width',profit+'px');sizeScrollCanvas();}
  if(view==='orders')Promise.all(['400','500','600'].map(weight=>document.fonts.load(weight+' 13px CommerceInter'))).then(sizeOrderColumns);
 
- if(view==='orders'){$('.ebay-sync-time').classList.add('orders-sync-history');container.prepend($('.ebay-sync-time'));}
+ if(view==='orders'){
+  $('.ebay-sync-time').classList.add('orders-sync-history');
+  container.prepend($('.ebay-sync-time'));
+  // Keep these labels independent of the current page of orders until the rules are defined.
+  const heading=$('.ebay-toolbar > div:first-child');
+  heading.classList.add('orders-toolbar-heading');
+  const slot=document.createElement('div');
+  slot.className='orders-toolbar-slot';
+  const checks=document.createElement('ul');
+  checks.className='orders-toolbar-checks';
+  checks.setAttribute('aria-label','Order checks');
+  checks.innerHTML=`
+   <li><svg viewBox="0 0 24 24" aria-hidden="true" stroke="#2864a7"><path d="M19 9V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M7 2v4m8-4v4M3 9h15"/><circle cx="16.5" cy="16.5" r="5.5"/><path d="M16.5 13.5v3l2 1"/></svg>Due Today</li>
+   <li><svg viewBox="0 0 24 24" aria-hidden="true" stroke="#b22d2b"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12h4"/></svg>Overdue</li>
+   <li><svg viewBox="0 0 24 24" aria-hidden="true" stroke="#926007"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v5m0 4v.1"/></svg>Missing Cost</li>
+   <li><svg viewBox="0 0 24 24" aria-hidden="true" stroke="#7154ab"><path d="M4 17H2V5h12v12H8m6-9h4l4 5v4h-2m-4 0h-2"/><circle cx="6" cy="17" r="2.2"/><circle cx="18" cy="17" r="2.2"/></svg>Tracking Pending</li>`;
+  slot.append(checks);
+  heading.append(slot);
+ }
  const sizeKey='fulfillment-commerce-page-size:'+view;let savedSize;try{savedSize=Number(localStorage.getItem(sizeKey));}catch{}
  let size=[50,100,200].includes(savedSize)?savedSize:100,overview=null;
  if(view==='orders'){const overviewHost=document.createElement('section');overviewHost.className='orders-overview';$('.ebay-metrics').before(overviewHost);$('.ebay-metrics').hidden=true;overview=window.OrdersOverview.mount(overviewHost,{initial:workspace,read:readWorkspace,onExpenses,onPeriod:()=>{resetSelection();page=1;rows=[];rowSignature='';$('tbody').replaceChildren();$('.commerce-pagination').textContent='Loading selected period…';load();}});}
