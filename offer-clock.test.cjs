@@ -2,10 +2,40 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const {state,markup,paint}=require('./offer-clock.js');
+const {state,markup,paint,now:clockNow,serverOffset,deadline}=require('./offer-clock.js');
 const now=Date.UTC(2026,11,24,20,0,0);
 const second=1000,minute=second*60,hour=minute*60;
 const sample=ms=>state(now+ms,now);
+
+test('The eBay deadline survives frame loads, clock changes and repeated syncs',t=>{
+ const start=now+4*hour;
+ const dashboard={timeOrigin:now-2000,now:()=>2000};
+ const desk={timeOrigin:now+1000,now:()=>40000};
+ const offer={expires:new Date(start+2*minute).toISOString(),offset:serverOffset(start,clockNow(dashboard))};
+ const end=deadline(offer);
+ assert.equal(end,now+2*minute);
+ for(const jump of [3*hour,-3*hour]){
+  const wall=t.mock.method(Date,'now',()=>now+jump);
+  assert.equal(state(end,clockNow(desk)).label,'1m 19s left');
+  wall.mock.restore();
+ }
+ const resync=serverOffset(start+41000,clockNow(desk));
+ assert.equal(deadline({...offer,offset:resync}),end);
+ assert.equal(state(end,end).label,'Expired');
+});
+
+test('Each eBay expiry is authoritative, including short, extended and missing values',()=>{
+ const offset=serverOffset(now,now-3*hour);
+ const read=expires=>state(deadline({expires,offset}),now-3*hour);
+ for(const ms of [0,12345,90*minute,30*hour]){
+  assert.deepEqual(read(new Date(now+ms).toISOString()),sample(ms));
+ }
+ for(const expires of [null,undefined,'','unavailable',0]){
+  assert.equal(read(expires).label,'Expiry Unavailable');
+  assert.equal(read(expires).active,false);
+ }
+ assert.equal(deadline({expires:new Date(now).toISOString(),offset:serverOffset(null,now)}),now);
+});
 
 test('The six offer milestones match the sandbox preview',()=>{
  for(const [ms,label,tone] of [

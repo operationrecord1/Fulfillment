@@ -42,7 +42,7 @@ if(!frame){
  size.observe(doc.body);
  if(mode==='sandbox')new MutationObserver(()=>{root.querySelector('#title').textContent='Offers from Buyer · '+frame.dataset.count}).observe(frame,{attributes:true,attributeFilter:['data-count']});
 };
- frame.src='./offer-desk-v7.html?v=22&'+mode;
+ frame.src='./offer-desk-v7.html?v=23&'+mode;
  split.after(frame);
 }
 frame.update=()=>update?.(frame.contentWindow);
@@ -66,17 +66,28 @@ if(checking||disposeSignal.aborted)return;
 checking=true;
 try{
 const {data,error}=await client.functions.invoke('sourcefy-attention',{body:{store_id:store,offersOnly:true,offerItem:r.item}});
-if(error||!data?.out?.[8])throw Error();
-const offset=data.now-Date.now();
+if(error||!Array.isArray(data?.out?.[8])||data.failed?.includes(8))throw Error();
+const offset=SourcefyOfferClock.serverOffset(data.now);
 for(const offer of data.out[8])offer.offset=offset;
-const fresh=data.out[8].find(x=>x.id===r.id);
-for(const x of data.out[8])if(!group(8).some(y=>y.id===x.id))cache.extra[8].push(x);
-if(fresh&&!r.asin){
+const current=new Map(data.out[8].map(x=>[x.id,x]));
+const fresh=current.get(r.id);
+// One complete eBay response retires all superseded timers. A partial
+// response cannot prove an offer missing from this page has ended.
+const complete=Array.isArray(data.partial)&&!data.partial.includes(8);
+const retained=group(8).filter(row=>{
+ const update=current.get(row.id);
+ if(!update)return !complete;
+ row.expires=update.expires;row.offset=offset;
+ current.delete(row.id);
+ return true;
+});
+cache.extra[8]=retained.concat([...current.values()]);
+if(!fresh){if(!complete)throw Error();return}
+if(!r.asin){
  const links=await client.rpc('ebay_supplier_products_get',{target:store,item_ids:[r.item]});
  if(!links.error)r.asin=links.data?.[r.item];
 }
-if(fresh)Object.assign(r,fresh,{error:false},{checked:Date.now(),history:fresh.history||[]});
-else cache.extra[8]=group(8).filter(x=>x!==r);
+Object.assign(r,fresh,{error:false,checked:Date.now(),history:fresh.history||[]});
 }catch{r.error=true;r.checked=Date.now()}
 finally{checking=false;render()}
 }
@@ -135,7 +146,7 @@ if(!force&&Date.now()-cache.last<300000)return;
 try{
 const {data,error}=await client.functions.invoke('sourcefy-attention',{body:{store_id:store}});
 if(error||!data?.out)throw Error();
-const offset=data.now-Date.now();
+const offset=SourcefyOfferClock.serverOffset(data.now);
 let rows=Object.values(data.out).flat(),ids=[...new Set(rows.map(x=>x.item).filter(Boolean).map(String))];
 if(ids.length){let {data:items}=await client.rpc('sourcefy_attention',{target:store,items:ids.slice(0,500)});for(const r of rows)if(items?.[r.item])Object.assign(r,items[r.item])}
 for(const o of data.out[8]||[])o.offset=offset;Object.assign(cache.extra,data.out);cache.partial=data.partial;cache.failed=data.failed;cache.last=Date.now()

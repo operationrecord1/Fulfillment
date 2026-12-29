@@ -4,6 +4,22 @@ const SourcefyOfferClock = (() => {
   const minute = 60000, hour = 60 * minute;
   const pad = n => String(n).padStart(2, '0');
 
+  // The dashboard samples server time and the offer iframe draws the clock.
+  // Their time origins differ. Use a shared monotonic timeline so an OS clock
+  // adjustment between two syncs cannot extend or end an eBay offer.
+  function now(clock = performance) {
+    return Math.floor(clock.timeOrigin + clock.now());
+  }
+
+  function serverOffset(serverTime, observedAt = now()) {
+    return Number.isFinite(serverTime) && serverTime > 0 ? serverTime - observedAt : 0;
+  }
+
+  function deadline(offer) {
+    const expiry = typeof offer.expires === 'string' ? Date.parse(offer.expires) : NaN;
+    return expiry - (Number.isFinite(offer.offset) ? offer.offset : 0);
+  }
+
   // Clamp at the actual deadline. Rounding changes the label only, never the colour or eligibility.
   function state(end, now = Date.now(), status = 'Needs Response') {
     if (status !== 'Needs Response') {
@@ -32,6 +48,6 @@ const SourcefyOfferClock = (() => {
     const label = element.querySelector('.sf-clock-label');
     if (label.textContent !== view.label) label.textContent = view.label;
   }
-  return { state, markup, paint };
+  return { state, markup, paint, now, serverOffset, deadline };
 })();
 if (typeof module === 'object' && module.exports) module.exports = SourcefyOfferClock;
