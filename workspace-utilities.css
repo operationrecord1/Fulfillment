@@ -200,8 +200,8 @@
   }
   .message-folder-heading h1 {
     margin: 0;
-    font: 680 18px/1.25 "Message Figtree", Arial, sans-serif;
-    letter-spacing: -.03em;
+    font: 700 16px/1.45 Arial, sans-serif;
+    letter-spacing: 0;
   }
   @container message-folders (max-width: 179px) {
     .message-folder-heading,
@@ -228,9 +228,6 @@
       padding-inline: 10px;
       margin-bottom: 9px;
     }
-    .message-folder-heading h1 {
-      font-size: 20px;
-    }
   }
   @container message-folders (min-width: 246px) {
     .message-layout > nav > button {
@@ -246,9 +243,6 @@
       padding-inline: 15px;
       margin-bottom: 13px;
       min-height: 67px;
-    }
-    .message-folder-heading h1 {
-      font-size: 21px;
     }
   }
 }
