@@ -1,0 +1,161 @@
+// All eBay reads are fixed here. A caller cannot specify URLs, filters or headers.
+const stores = 'https://api.ebay.com/sell/stores/v1/store';
+const finances = 'https://apiz.ebay.com/sell/finances/v1/';
+const analytics = 'https://api.ebay.com/sell/analytics/v1/traffic_report';
+const metrics = ['TOTAL_IMPRESSION_TOTAL', 'LISTING_VIEWS_TOTAL', 'TRANSACTION'];
+const day = 86400000;
+
+export class HubError extends Error {
+  constructor(code, status = 502) {
+    super(code);
+    this.status = status;
+  }
+}
+
+function dateStamp(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return NaN;
+  const n = Date.parse(value);
+  return Number.isFinite(n) && new Date(n).toISOString().slice(0, 10) === value ? n : NaN;
+}
+
+export function readInput(body, now = Date.now()) {
+  if (!body || typeof body !== 'object' ||
+      !['store', 'traffic', 'funds', 'transactions', 'payouts'].includes(body.action) ||
+      typeof body.store_id !== 'string' ||
+      !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(body.store_id)) {
+    throw new HubError('invalid_request', 400);
+  }
+  const input = { action: body.action, store_id: body.store_id };
+  if (body.action === 'store' || body.action === 'funds') return input;
+  const start = dateStamp(body.from), end = dateStamp(body.to);
+  const offset = body.offset ?? 0;
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start > end ||
+      end - start >= 90 * day || start < now - 729 * day || end > now ||
+      !Number.isSafeInteger(offset) || offset < 0 || offset > 100000 || offset % 100) {
+    throw new HubError('invalid_range', 400);
+  }
+  return { ...input, from: body.from, to: body.to, offset };
+}
+
+const text = (v, limit = 120) => typeof v === 'string' || typeof v === 'number'
+  ? String(v).trim().slice(0, limit) : '';
+const list = v => Array.isArray(v) ? v : [];
+const amount = v => {
+  if (!/^[A-Z]{3}$/.test(v?.currency) || !/^-?\d+(\.\d+)?$/.test(text(v?.value))) return null;
+  return { currency: v.currency, value: text(v.value) };
+};
+const count = v => Number.isSafeInteger(v) && v >= 0 ? v : null;
+function ebayUrl(value, logo = false) {
+  try {
+    const url = new URL(value);
+    const valid = logo ? /(^|\.)ebayimg\.com$/i : /(^|\.)ebay\.com$/i;
+    if (!valid.test(url.hostname) || !['http:', 'https:'].includes(url.protocol) ||
+        url.username || url.password || url.port) return '';
+    return 'https://' + url.hostname + url.pathname;
+  } catch { return ''; }
+}
+
+function categories(nodes, depth = 0) {
+  if (depth > 4) return [];
+  return list(nodes).map(node => ({
+    name: text(node?.categoryName), id: text(node?.categoryId),
+    children: categories(node?.childrenCategories, depth + 1)
+  })).filter(node => node.name);
+}
+
+async function get(url, token, fetcher) {
+  const response = await fetcher(url, {
+    method: 'GET', redirect: 'error', signal: AbortSignal.timeout(16000),
+    headers: { Authorization: 'Bearer ' + token, 'X-EBAY-C-MARKETPLACE-ID': 'EBAY_US', Accept: 'application/json' }
+  });
+  if (response.status === 204) return null;
+  const body = await response.json().catch(() => null);
+  if (!response.ok || body?.errors?.length) {
+    if (body?.errors?.some(e => String(e.errorId) === '225002')) throw new HubError('no_subscription');
+    if (response.status === 401 || response.status === 403) throw new HubError('ebay_access');
+    if (response.status === 429) throw new HubError('rate_limit', 429);
+    throw new HubError('ebay_unavailable');
+  }
+  if (!body || typeof body !== 'object') throw new HubError('invalid_response');
+  return body;
+}
+
+function trafficReport(data) {
+  if (!Array.isArray(data?.records) || !Array.isArray(data?.header?.metrics)) {
+    throw new HubError('invalid_response');
+  }
+  const positions = metrics.map(key => data.header.metrics.findIndex(m => m.key === key));
+  const rows = data.records.map(record => {
+    const stamp = text(record?.dimensionValues?.[0]?.value);
+    const date = stamp.replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3').slice(0, 10);
+    if (!Number.isFinite(dateStamp(date))) throw new HubError('invalid_response');
+    const [impressions, views, transactions] = positions.map(index => {
+      const metric = record.metricValues?.[index];
+      if (metric?.applicable === false || !/^\d+$/.test(text(metric?.value))) return null;
+      return count(Number(metric.value));
+    });
+    return { date, impressions, views, transactions };
+  });
+  return { rows: rows.sort((a,b) => b.date.localeCompare(a.date)), updated: text(data.lastUpdatedDate) };
+}
+
+function paymentPage(data, payouts, offset) {
+  if (data === null) return { rows: [], total: 0, next: null };
+  const items = payouts ? data.payouts : data.transactions;
+  if (!Array.isArray(items) && data.total !== 0) throw new HubError('invalid_response');
+  // Never return bank references, instruments, buyer data or unfiltered response objects.
+  const rows = list(items).map(item => payouts ? {
+    id: text(item.payoutId), date: text(item.payoutDate || item.lastAttemptedPayoutDate),
+    status: text(item.payoutStatus), amount: amount(item.amount), count: count(item.transactionCount)
+  } : {
+    id: text(item.transactionId), date: text(item.transactionDate), type: text(item.transactionType),
+    order: text(item.orderId), status: text(item.transactionStatus), amount: amount(item.amount),
+    entry: text(item.bookingEntry), fee: amount(item.totalFeeAmount), payout: text(item.payoutId)
+  });
+  const total = count(data.total);
+  const more = total === null ? !!data.next : offset + rows.length < total;
+  if (more && rows.length !== 100) throw new HubError('incomplete_page');
+  return { rows, total, next: more ? offset + rows.length : null };
+}
+
+export async function readHub(input, token, fetcher = fetch) {
+  const read = url => get(url, token, fetcher);
+  switch (input.action) {
+    case 'store': {
+      const [info, tree] = await Promise.allSettled([read(stores), read(stores + '/categories')]);
+      if (info.status === 'rejected' && info.reason?.message === 'no_subscription') {
+        return { subscribed: false, store: null, categories: [] };
+      }
+      if (info.status === 'rejected' && tree.status === 'rejected') throw info.reason;
+      const s = info.value;
+      return {
+        subscribed: true,
+        store: s ? { name: text(s.name), description: text(s.description, 4000), url: ebayUrl(s.url),
+          logo: ebayUrl(s.logo?.url, true), opened: text(s.lastOpenedTime) } : null,
+        categories: tree.status === 'fulfilled' ? categories(tree.value?.storeCategories) : null
+      };
+    }
+    case 'traffic': {
+      const dates = [input.from, input.to].map(s => s.replaceAll('-', '')).join('..');
+      const params = new URLSearchParams({
+        dimension: 'DAY', filter: 'marketplace_ids:{EBAY_US},date_range:[' + dates + ']',
+        metric: metrics.join(',')
+      });
+      return trafficReport(await read(analytics + '?' + params));
+    }
+    case 'funds': {
+      const funds = await read(finances + 'seller_funds_summary');
+      return { total: amount(funds?.totalFunds), available: amount(funds?.availableFunds),
+        processing: amount(funds?.processingFunds), held: amount(funds?.fundsOnHold) };
+    }
+    case 'transactions':
+    case 'payouts': {
+      const kind = input.action === 'payouts' ? 'payout' : 'transaction';
+      const offset = input.offset ?? 0;
+      const params = new URLSearchParams({ limit: '100', offset: String(offset),
+        filter: kind + 'Date:[' + input.from + 'T00:00:00.000Z..' + input.to + 'T23:59:59.999Z]' });
+      return paymentPage(await read(finances + kind + '?' + params), kind === 'payout', offset);
+    }
+    default: throw new HubError('invalid_request', 400);
+  }
+}
