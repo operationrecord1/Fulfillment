@@ -16,7 +16,7 @@
  body.order-workspace .om.workspace-shell>.om-head>.om-store-mark{display:none}
  .om.workspace-shell .ws-current-page{display:block;color:#454a52;font:500 14px Arial,sans-serif;margin-right:auto}
  .om.workspace-shell .workspace-sidebar{position:fixed;inset:0 auto 0 0;z-index:100;width:288px;box-sizing:border-box;padding:12px 8px;background:transparent;border-right:1px solid transparent;isolation:isolate;display:flex;flex-direction:column;color:#24272c;font:13px Arial,sans-serif;transition:none}
- .workspace-sidebar::before{content:"";position:absolute;inset:0 auto 0 0;width:288px;background:#fff;border-right:1px solid #ededed;box-sizing:border-box;z-index:-1;pointer-events:none;transform-origin:left center;transform:scaleX(1)}
+ .workspace-sidebar::before{content:"";position:absolute;inset:0 auto 0 0;width:288px;background:#f9f9f9;border-right:1px solid #ededed;box-sizing:border-box;z-index:-1;pointer-events:none;transform-origin:left center;transform:scaleX(1)}
  .workspace-sidebar.ws-compact::before{transform:scaleX(.1875)}
  .workspace-sidebar .ws-brand{height:42px;min-height:42px;display:flex;align-items:center;gap:12px;padding:0 8px;margin-bottom:12px}.ws-brand-name{font-size:18px;font-weight:600;letter-spacing:-.6px}.workspace-sidebar button{cursor:pointer}.workspace-sidebar .ws-collapse{display:grid;place-items:center;width:30px;height:30px;padding:5px;border:0;border-radius:7px;background:transparent;color:#70757d;margin-left:auto}.workspace-sidebar .ws-collapse:hover{background:#e9e9e9}
  .workspace-sidebar svg{width:18px;height:18px;flex-shrink:0}
@@ -42,22 +42,3 @@ body.order-workspace .om.workspace-shell[data-surface=settings]>.om-head{display
 .om.workspace-shell .research-heading h1,.om.workspace-shell .sandbox-inner>header h1{display:none}
 @media(max-width:1024px){body.order-workspace .om.workspace-shell .ws-current-page{font-size:26px}body.order-workspace .om.workspace-shell>.om-head>.om-store-mark{display:none!important}}
 @media(max-width:700px){body.order-workspace .om.workspace-shell>.om-head{padding-inline:16px!important}.om.workspace-shell[data-surface=settings]>.om-settings-surface{padding-top:84px}}
-
-/* Orders only. Keep the two actions together in the existing workspace header. */
-.om .om-head .orders-summary-toggle{order:2;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;margin-left:auto;min-height:38px;min-width:140px;padding:8px 12px;white-space:nowrap;border:1px solid #e0e3e7;border-radius:8px;background:#fff;color:#343b43;font:600 12px Arial,sans-serif;cursor:pointer}
-.om .om-head .orders-summary-toggle:hover{background:#f2f2f2;border-color:#d5d8dc}
-.om .om-head .orders-summary-toggle:focus-visible{outline:2px solid #8d9dab;outline-offset:2px}
-.om .om-head .orders-summary-toggle+.om-report-nav{margin-left:0!important}
-.om .commerce-orders .orders-overview[hidden]{display:none!important}
-@media(700px < width < 1025px){
- .om.workspace-shell>.om-head:has(>.orders-summary-toggle)>.workspace-primary-nav{flex-shrink:1;min-width:0;overflow-x:auto;scrollbar-width:thin}
- .om.workspace-shell>.om-head:has(>.orders-summary-toggle)>.ws-current-page{flex-shrink:0}
-}
-@media(380px <= width <= 460px){
- .om .om-head .orders-summary-toggle{min-width:100px;padding-inline:6px;font-size:11px}
- .om .om-head .orders-summary-toggle svg{display:none}
-}
-@media(width < 380px),(700px < width < 1025px){
- .om .om-head .orders-summary-toggle{min-width:38px;padding:8px}
- .om .om-head .orders-summary-toggle span{display:none}
-}

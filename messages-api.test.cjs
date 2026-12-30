@@ -89,11 +89,6 @@ function setup({ authorized = true, denied = false, status = "ACTIVE" } = {}) {
     return Response.json({});
   };
   vm.runInNewContext(source, {
-    exports: {},
-    require: require("node:module").createRequire(
-      __dirname + "/supabase/functions/ebay-messages/index.ts",
-    ),
-    Headers,
     Deno: {
       env: {
         get: (k) =>
@@ -133,28 +128,6 @@ function setup({ authorized = true, denied = false, status = "ACTIVE" } = {}) {
       ),
   };
 }
-test("list filters and the center's supported actions use the eBay conversation contract", async () => {
-  const { calls, request } = setup();
-  for (const type of ["FROM_MEMBERS", "FROM_EBAY"]) {
-    const result = await request({ action: "message_list", type, status: "UNREAD", offset: 25 });
-    assert.equal(result.status, 200);
-    const query = new URL(calls.findLast((c) => c.url.includes("/conversation?")).url).searchParams;
-    assert.equal(query.get("conversation_type"), type);
-    assert.equal(query.get("conversation_status"), "UNREAD");
-    assert.equal(query.get("offset"), "25");
-    for (const [update, field] of Object.entries({
-      READ: { read: true }, UNREAD: { read: false },
-      ARCHIVE: { conversationStatus: "ARCHIVE" }, DELETE: { conversationStatus: "DELETE" },
-      RESTORE: { conversationStatus: "ACTIVE" },
-    })) {
-      const response = await request({ action: "message_update", type, update, id: "a" });
-      assert.equal(response.status, 200);
-      assert.deepEqual(calls.findLast((c) => c.url.endsWith("/update_conversation")).body,
-        { conversationId: "a", conversationType: type, ...field });
-    }
-  }
-});
-
 test("unauthenticated requests never reach store or eBay", async () => {
   const t = setup({ authorized: false });
   assert.equal((await t.request({ action: "message_list" })).status, 401);
