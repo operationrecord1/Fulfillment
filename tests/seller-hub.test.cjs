@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const {
-  period, reportCsv, order, listing, money, chart, tableRow, safeUrl, categoryList, createSource
+  period, reportCsv, order, listing, money, chart, tableRow, safeUrl, categoryList, createSource, ebayLinks
 } = require('../seller-hub.js');
 
 const dashboard=fs.readFileSync('dashboard.js','utf8');
@@ -52,6 +52,21 @@ test('UTC activity and Pacific traffic windows have inclusive dates even at a ye
   assert.equal(leap.from,'2024-02-01');
 });
 
+test('each eBay menu opens its own Seller Hub destinations in separate tabs',()=>{
+  for (const [tab,paths] of Object.entries({
+    store:['/sh/str/edit','/sh/str/category','/sh/str/edit/stats','/sh/str/newsletter','/sh/str/edit/promote','/sh/social'],
+    reports:['/sh/reports/uploads','/sh/reports/downloads','/sh/reports/schedule'],
+    payments:['/mes/summary','/mes/transactionlist','/mes/payouts','/mes/report-landing','/mes/order-earnings','/mes/transaction-reports','/mes/seller-capital-portal']
+  })) {
+    const markup=ebayLinks(tab);
+    assert.match(markup,/<summary>eBay /);
+    const urls=Array.from(markup.matchAll(/href="([^"]+)" target="_blank" rel="noopener noreferrer"/g),m=>new URL(m[1].replaceAll('&amp;','&')));
+    assert.deepEqual(urls.map(u=>u.pathname),paths);
+    assert.ok(urls.every(u=>u.origin==='https://www.ebay.com'));
+    if (tab==='payments') assert.equal(urls.find(u=>u.pathname==='/mes/transaction-reports').searchParams.get('sh'),'true');
+  }
+});
+
 test('eBay fields are escaped and spreadsheet formulas cannot be injected into text columns',()=>{
   assert.equal(safeUrl('https://ebay.com.example.com/test'),'');
   assert.equal(safeUrl('https://example.test@www.ebay.com/'),'');
@@ -75,6 +90,7 @@ test('no reported balance and a real zero have distinct output, with signed debi
   const records=[{date:'2026-04-01',views:0,impressions:100,transactions:0}];
   assert.doesNotMatch(reportCsv('traffic',records),/NaN|Infinity/);
   assert.match(chart({rows:records},'views'),/data-zero/);
+  assert.match(chart({rows:records},'views'),/Highest day 0\./);
   assert.match(chart({rows:[]},'transactions'),/no traffic data/i);
 });
 

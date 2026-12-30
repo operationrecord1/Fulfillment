@@ -1,10 +1,30 @@
 (function (root) {
   'use strict';
   const tabs = { store: 'Store', reports: 'Reports', payments: 'Payments' };
+  // Seller Hub's US menus. eBay handles all edits, uploads and account operations.
   const destinations = {
-    store: ['Manage store', 'https://www.ebay.com/sh/str/edit'],
-    reports: ['eBay Reports', 'https://www.ebay.com/sh/reports/downloads'],
-    payments: ['eBay Payments', 'https://www.ebay.com/sh/fin']
+    store: [
+      ['Edit store', '/sh/str/edit'],
+      ['Store categories', '/sh/str/category'],
+      ['Store traffic', '/sh/str/edit/stats'],
+      ['Store newsletter', '/sh/str/newsletter'],
+      ['Promote your store', '/sh/str/edit/promote'],
+      ['Social', '/sh/social']
+    ],
+    reports: [
+      ['Uploads', '/sh/reports/uploads'],
+      ['Downloads', '/sh/reports/downloads'],
+      ['Schedule', '/sh/reports/schedule']
+    ],
+    payments: [
+      ['Summary', '/mes/summary'],
+      ['All transactions', '/mes/transactionlist?sh=true'],
+      ['Payouts', '/mes/payouts'],
+      ['Reports', '/mes/report-landing?sh=true'],
+      ['Earnings', '/mes/order-earnings?sh=true&source=LEFT_NAV'],
+      ['Taxes', '/mes/transaction-reports?q=1099-k&sh=true'],
+      ['Seller Capital', '/mes/seller-capital-portal?sh=true&source=LEFT_NAV']
+    ]
   };
   const reports = { traffic: 'Traffic', orders: 'Orders', listings: 'Active listings', transactions: 'Transactions', payouts: 'Payouts' };
   const columns = {
@@ -19,7 +39,7 @@
     launch:'M14 4h6v6m0-6L10 14M10 5H5v14h14v-5',
     download:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
     refresh:'M20 4v6h-6m-10 10v-6h6M20 10a8 8 0 0 0-14-3M4 14a8 8 0 0 0 14 3',
-    right:'m9 6 6 6-6 6', left:'m15 6-6 6 6 6',
+    right:'m9 6 6 6-6 6', left:'m15 6-6 6 6 6', down:'m6 9 6 6 6-6',
     search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6',
     folder:'M3 5h7l2 3h9v11H3z'
   };
@@ -57,6 +77,11 @@
   }
   const external = (name, href, cls = '') => safeUrl(href) ?
     `<a class="sh-external ${cls}" href="${esc(safeUrl(href))}" target="_blank" rel="noopener noreferrer">${esc(name)}${icon('launch')}</a>` : '';
+  function ebayLinks(key) {
+    const links = destinations[key].map(([label,path]) => external(label,'https://www.ebay.com'+path));
+    return `<summary>eBay ${tabs[key]} ${icon('down')}</summary>
+      <div class="sh-links-list"><span>Open on eBay</span>${links.join('')}</div>`;
+  }
   const csvCell = value => {
     let s = String(value ?? '');
     if (typeof value === 'string' && (/^[\s\u0000-\u001f]*[=+@-]/.test(s) || /^[\t\r\n]/.test(s)) && !/^-?\d+(\.\d+)?$/.test(s)) s = "'" + s;
@@ -250,7 +275,9 @@
       return `<button type="button" data-metric="${key}" aria-pressed="${metric === key}"><span>${metrics[key]}</span><strong>${formatted(n)}</strong></button>`;
     }).join('');
     const last = rows.at(-1);
-    const max = Math.max(1,...rows.map(r => r[metric] ?? 0));
+    const points = rows.map(r => r[metric]).filter(Number.isFinite);
+    const peak = points.length ? Math.max(...points) : null;
+    const max = peak || 1;
     const ticks = [0,Math.floor((rows.length-1)/2),rows.length-1].filter((v,i,a) => a.indexOf(v) === i);
     const bars = rows.map((r,i) => {
       const n = r[metric], height = n == null ? 0 : (n/max * 100);
@@ -258,8 +285,8 @@
       return `<span class="sh-bar${i < rows.length/4 ? ' sh-start' : i > rows.length*0.75 ? ' sh-end' : ''}" data-tip="${esc(hint)}"><i style="height:${height}%"${n > 0 ? '' : ' data-zero'}></i></span>`;
     }).join('');
     return `<div class="sh-metrics">${totals}</div>
-      <div class="sh-graph" role="img" aria-label="${metrics[metric]} from ${labelDate(rows[0].date)} to ${labelDate(last.date)}. Highest day ${formatted(max)}. Daily values are in Reports.">
-        <div class="sh-scale"><span>${formatted(max)}</span><span>0</span></div>
+      <div class="sh-graph" role="img" aria-label="${metrics[metric]} from ${labelDate(rows[0].date)} to ${labelDate(last.date)}. Highest day ${formatted(peak)}. Daily values are in Reports.">
+        <div class="sh-scale"><span>${peak ? formatted(peak) : ''}</span><span>0</span></div>
         <div class="sh-series">${bars}</div>
         <div class="sh-ticks">${ticks.map(i => '<span>'+labelDate(rows[i].date,false)+'</span>').join('')}</div>
       </div>
@@ -274,7 +301,7 @@
   function storePage(view, source, current, state) {
     view.innerHTML = `<div class="sh-identity">${loading('Loading store…')}</div>
       <div class="sh-layout">
-        <section class="sh-activity"><div class="sh-row"><h2>Store traffic</h2>${dateSelect('store',state.days)}</div>
+        <section class="sh-activity"><div class="sh-row"><h2>Listing traffic</h2>${dateSelect('store',state.days)}</div>
           <div class="sh-chart">${loading('Loading traffic…')}</div>
         </section>
         <div class="sh-aside">
@@ -537,9 +564,22 @@
     page.setAttribute('aria-label','Seller Hub');
     page.innerHTML = `<div class="sh-inner"><div class="sh-top">
       <nav aria-label="Seller Hub pages">${Object.entries(tabs).map(([k,v]) => `<a href="${route(k)}" data-tab="${k}">${v}</a>`).join('')}</nav>
-      <div class="sh-actions"><button type="button" class="sh-refresh" aria-label="Refresh Seller Hub" title="Refresh">${icon('refresh')}</button><span></span></div>
+      <div class="sh-actions"><button type="button" class="sh-refresh" aria-label="Refresh Seller Hub" title="Refresh">${icon('refresh')}</button><details class="sh-links"></details></div>
       </div><div class="sh-view"></div></div>`;
     const view = page.querySelector('.sh-view');
+    const links = page.querySelector('.sh-links');
+    const events = new AbortController();
+    const outside = e => { if (links.open && !links.contains(e.target)) links.open = false; };
+    document.addEventListener('pointerdown',outside,{signal:events.signal});
+    document.addEventListener('focusin',outside,{signal:events.signal});
+    links.addEventListener('keydown',e => {
+      if (e.key === 'Escape' && links.open) {
+        e.preventDefault();
+        links.open = false;
+        links.querySelector('summary').focus();
+      }
+    });
+    links.addEventListener('click',e => { if (e.target.closest('a')) links.open = false; });
     function show(next,force = false) {
       const key = Object.hasOwn(tabs,next) ? next : 'store';
       if (!force && key === active) return;
@@ -551,7 +591,8 @@
         if (a.dataset.tab === key) a.setAttribute('aria-current','page');
         else a.removeAttribute('aria-current');
       }
-      page.querySelector('.sh-actions span').innerHTML = external(...destinations[key]);
+      links.open = false;
+      links.innerHTML = ebayLinks(key);
       view.setAttribute('aria-label',tabs[key]);
       view.setAttribute('role','region');
       page.scrollTop = 0;
@@ -574,9 +615,9 @@
       }
     };
     show(tab);
-    return {show,dispose() { epoch++;release?.();source.close();page.onclick=null; }};
+    return {show,dispose() { epoch++;events.abort();release?.();source.close();page.onclick=null; }};
   }
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { mount,createSource,period,reportCsv,order,listing,money,chart,tableRow,safeUrl,categoryList };
+    module.exports = { mount,createSource,period,reportCsv,order,listing,money,chart,tableRow,safeUrl,categoryList,ebayLinks };
   } else root.SellerHub = { mount };
 })(typeof window === 'undefined' ? globalThis : window);
