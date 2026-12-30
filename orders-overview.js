@@ -74,6 +74,36 @@ function mount(host,{initial,read,onPeriod,onExpenses}){const today=new Intl.Dat
  function keyboard(e){if(popup.hidden)return;if(e.key==='Escape'){e.preventDefault();if(choosingYear){showMonths();yearButton.focus()}else closePicker(true)}if(e.key==='Tab'){const controls=[...popup.querySelectorAll('button')].filter(b=>b.getClientRects().length),first=controls[0],last=controls[controls.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}}
  function reposition(e){if(!popup.hidden&&!popup.contains(e.target))positionPicker();}
  document.addEventListener('pointerdown',outside);popup.addEventListener('keydown',keyboard);root.addEventListener('resize',reposition);document.addEventListener('scroll',reposition,true);
+ // Embedded order previews don't own the surrounding workspace header.
+ const page=host.closest('.workspace-shell > .commerce-orders');
+ const header=page?.parentElement.querySelector(':scope > .om-head');
+ let summaryToggle;
+ if(header){
+  host.id='orders-summary';
+  summaryToggle=document.createElement('button');
+  summaryToggle.type='button';
+  summaryToggle.className='orders-summary-toggle';
+  summaryToggle.setAttribute('aria-controls',host.id);
+  summaryToggle.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4v15a2 2 0 0 0 2 2h16M9 16v-5m5 5V4m5 12V8"/></svg><span></span>';
+  const label=summaryToggle.querySelector('span');
+  function updateSummaryToggle(){
+   const text=host.hidden?'Show Summary':'Hide Summary';
+   label.textContent=text;
+   summaryToggle.title=text;
+   summaryToggle.setAttribute('aria-label',text);
+   summaryToggle.setAttribute('aria-expanded',String(!host.hidden));
+  }
+  summaryToggle.onclick=()=>{
+   const top=host.hidden?0:Math.max(0,page.scrollTop-host.offsetHeight);
+   closePicker();
+   insights.close();
+   host.hidden=!host.hidden;
+   page.scrollTop=top;
+   updateSummaryToggle();
+  };
+  updateSummaryToggle();
+  header.insertBefore(summaryToggle,header.querySelector('.om-report-nav'));
+ }
  function paint(){syncPicker();const data=cache.get(year);const loading=!data||!imported?.metrics||imported.metrics.year!==year||imported.metrics.month!==month;host.dataset.loading=String(loading);host.setAttribute('aria-busy',String(loading));const caption=month?months[month-1]+' '+year:'Report of '+year;$('.orders-period-caption').textContent=caption;paintImported();if(loading){signature='';host.querySelectorAll('.overview-kpi:not([data-metric="count"]):not([data-metric="avgDaily"]) strong').forEach(el=>el.textContent='—');for(const selector of ['.orders-size-chart','.orders-profit-chart','.overview-trend-chart'])$(selector).textContent='Loading selected year…';refreshFinancialDetails(null);return;}
  const summary=summarize(data,year,month,imported.metrics),{a,points}=summary;$('.orders-overview-notice').textContent=a.count>a.profitCount?(a.count-a.profitCount)+' orders are awaiting earnings or buying price. Their profit is not included yet.':'';const key=JSON.stringify([year,month,a,points,imported]);if(key===signature)return;signature=key;
  for(const [k] of definitions){if(['count','avgDaily'].includes(k))continue;const el=$('[data-metric="'+k+'"] strong');el.textContent=k==='margin'?num(a[k])+'%':k==='count'?num(a[k]):k==='avgDaily'?num(root.DashboardSession.averageDaily(a[k])):money(a[k]);el.classList.toggle('negative',a[k]<0);}
@@ -96,7 +126,7 @@ function mount(host,{initial,read,onPeriod,onExpenses}){const today=new Intl.Dat
  }
  async function refresh(){if(disposed||busy)return;busy=true;const ticket=++request,requestedYear=year;try{const data=await read(requestedYear);if(disposed||ticket!==request)return;cache.set(requestedYear,data);$('.orders-overview-notice').textContent='';paint();}catch{if(!disposed&&ticket===request)$('.orders-overview-notice').textContent='Could not refresh performance. Showing the last available records.';}finally{busy=false;if(!disposed&&requestedYear!==year)refresh();}}
  function change(){try{root.localStorage.setItem(periodKey,JSON.stringify({year,month}));}catch{}insights.close();dailyKey='';imported=null;signature='';paint();onPeriod();refresh();}
- paint();if(!cache.has(year))refresh();return {setImported(value){imported=value;paint();},period:()=>({year,month}),refresh,dispose(){disposed=true;request++;chartResize.disconnect();insights.destroy();document.removeEventListener('pointerdown',outside);root.removeEventListener('resize',reposition);document.removeEventListener('scroll',reposition,true);closePicker();}};
+ paint();if(!cache.has(year))refresh();return {setImported(value){imported=value;paint();},period:()=>({year,month}),refresh,dispose(){disposed=true;request++;summaryToggle?.remove();chartResize.disconnect();insights.destroy();document.removeEventListener('pointerdown',outside);root.removeEventListener('resize',reposition);document.removeEventListener('scroll',reposition,true);closePicker();}};
 }
 root.OrdersOverview={mount,summarize};if(typeof module!=='undefined')module.exports={summarize,orderCountRows,financialDetailRows};
 })(typeof window==='undefined'?globalThis:window);
