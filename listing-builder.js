@@ -37,7 +37,7 @@ async function run(fn){if(busy)return;busy=true;form.inert=true;for(const b of d
 async function save(){await ensureAutomaticCategory();const d=await api('save',{id,revision,data:collect()});revision=d.revision;state=d.state;dirty=false;history.replaceState(null,'','?id='+id+(storeId?'&store='+encodeURIComponent(storeId):'')+(embedded?'&embedded=1':'')+(accordion?'&accordion=1':''));notifyDraftParent();$('#draft-state').textContent='Saved to cloud · '+new Date(d.updated_at).toLocaleTimeString();return d;}
 function updateTitleCount(){$('#title-count').textContent=field('title').value.length+' / 80';}
 field('title').addEventListener('input',updateTitleCount);
-$('#save-draft').onclick=()=>run(async()=>{await save();dirty=false;if(accordion){message('Draft saved. You can collapse this card and keep editing another draft.');return;}if(embedded)window.parent.location.hash='#workspace/listings/drafts';else location.href='create-listing.html?view=drafts&v=variation-import1&store='+encodeURIComponent(storeId);});
+$('#save-draft').onclick=()=>run(async()=>{await save();dirty=false;if(accordion){message('Draft saved. You can collapse this card and keep editing another draft.');return;}if(embedded&&params.get('queue')==='1'){window.parent.postMessage({type:'listing-queue-saved'},location.origin);return;}if(embedded)window.parent.location.hash='#workspace/listings/drafts';else location.href='create-listing.html?view=drafts&v=variation-import1&store='+encodeURIComponent(storeId);});
 const categoryRequests=latestCategoryRequest(),categoryReads=createReadCache();let categoryTimer,categoryPending=null,categoryTitle='',categoryMode='automatic',categorySource='',categoryConfirmation='',categorySelectionSerial=0;
 const resolvedCategories=new Map();
 let categoryTimingStart=0;
@@ -497,7 +497,7 @@ $('#apply-amazon').onclick=()=>{if(!pendingAmazon||busy)return;$('#amazon-review
 
 function updateSupplier(){const source=detectSupplier($('#amazon-import-url').value);$('#detected-supplier').textContent=source.name;$('#detected-marketplace').textContent=source.market;$('#supplier-support').textContent=!source.url?'':source.automatic?'Product details will be imported before opening the editor.':'Supplier detected. Automatic import is not connected; continue to enter the details manually.';}
 $('#amazon-import-url').addEventListener('input',updateSupplier);
-$('#close-import').onclick=()=>{if(document.body.classList.contains('url-first'))location.href='create-listing.html?view=drafts&v=variation-import1'+(embedded?'&embedded=1':'');else $('#single-product').close();};$('#single-product').addEventListener('cancel',e=>{if(document.body.classList.contains('url-first')){e.preventDefault();$('#close-import').click();}});
+$('#close-import').onclick=()=>{if(embedded&&document.body.classList.contains('url-first')){window.parent.location.hash='#workspace/listings/drafts';return;}if(document.body.classList.contains('url-first'))location.href='create-listing.html?view=drafts&v=variation-import1'+(embedded?'&embedded=1':'');else $('#single-product').close();};$('#single-product').addEventListener('cancel',e=>{if(document.body.classList.contains('url-first')){e.preventDefault();$('#close-import').click();}});
 $('#open-import')?.addEventListener('click',()=>{$('#import-error').textContent='';updateSupplier();$('#single-product').showModal();});
 $('#skip-import').onclick=()=>{document.body.classList.remove('url-first');$('#editor-layout').hidden=false;$('#single-product').close();};
 $('#cancel-variant').onclick=()=>$('#variant-source').close();

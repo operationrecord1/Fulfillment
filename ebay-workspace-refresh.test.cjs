@@ -26,7 +26,7 @@ function fixture(){
   setAttribute(){} focus(){} close(){this.open=false;}
  }
  const container=new Element(),document=new Element(),period={year:2026,month:11};
- document.createElement=()=>new Element();document.fonts={load:async()=>[]};document.hidden=false;
+ document.createElement=()=>new Element();document.fonts={ready:Promise.resolve(),load:async()=>[]};document.hidden=false;
  const requests=[],links=[],imported=[],intervals=[];
  let overviewOptions,editorOptions,rowActionsOptions,refreshOptions,disposed=false,deferLinks=false;
  const client={rpc(name,args){
@@ -36,15 +36,15 @@ function fixture(){
   if(name==='ebay_note_status')return Promise.resolve({data:{pending:{}}});
   throw Error('Unexpected RPC '+name);
  }};
- const window={innerWidth:1100,EbayPresentation:{},OrderCore:{statuses:[]},OrderSheetGrid:function(){},
+ const window={innerWidth:1100,matchMedia:()=>({matches:false,addEventListener(){},removeEventListener(){}}),EbayPresentation:{},OrderCore:{statuses:[]},OrderSheetGrid:function(){},
   OrdersOverview:{mount(host,options){overviewOptions=options;return {period:()=>({...period}),setImported:value=>imported.push(value),refresh(){},dispose(){disposed=true;}};}},
-  OrderEditor:{mount(options){editorOptions=options;return {isOpen:()=>false,dispose(){}};}},
+  OrderEditor:{mount(options){editorOptions=options;return {refreshAccounts(){},isOpen:()=>false,dispose(){}};}},
   OrderRowActions:{mount(options){rowActionsOptions=options;return {isOpen:()=>false,dispose(){}};}},
   OrderTitleTooltip:{mount:()=>({dispose(){}})},
   CommerceRefresh:{create(options){refreshOptions=options;return {tick(){return options.refresh();},dispose(){}};}}
  };
  window.OrderSheetGrid.prototype={closePopup(){this.popup=null;},paintPagination(){}};
- vm.runInNewContext(source,{window,document,ResizeObserver:class{observe(){} disconnect(){}},localStorage:{getItem(){return null;},setItem(){}},setInterval:fn=>(intervals.push(fn),intervals.length),clearInterval(){},setTimeout(){},clearTimeout(){},location:{}});
+ vm.runInNewContext(source,{window,document,requestAnimationFrame:()=>1,cancelAnimationFrame(){},ResizeObserver:class{observe(){} disconnect(){}},localStorage:{getItem(){return null;},setItem(){}},setInterval:fn=>(intervals.push(fn),intervals.length),clearInterval(){},setTimeout(){},clearTimeout(){},location:{}});
  const workspace=window.EbayWorkspace.mount({container,client,storeId:'fixture-store',view:'orders',workspace:{year:2026},readWorkspace:async()=>({}),navigate(){}});
  function reply(index,revenue,month=requests[index].args.period_month){requests[index].resolve({data:{rows:[],total:0,period_count:0,size_counts:[],average_daily_orders:0,elapsed_days:30,order_metrics:{year:2026,month,days:[{revenue}]},seller:'Fixture',store:'Fixture',counts:{},timezone:'America/Los_Angeles'}});}
  return {container,requests,links,imported,reply,dispose:()=>workspace.dispose(),
