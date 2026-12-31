@@ -140,7 +140,10 @@ $('om-retry').onclick=async()=>{if(await flush())render();};host.querySelector('
 function dialog(title,html){const d=$('om-dialog');d.classList.remove('om-expense-dialog');d.innerHTML='<header><h2>'+title+'</h2><button class="om-action" id="om-close" aria-label="Close dialog">×</button></header>'+html;$('om-close').onclick=()=>d.close();d.showModal();return d;}
 let settingsPage=null,reportRequest=0,reportPending=false,ebayPage=null;
 const workspaceNav=document.createElement('nav');workspaceNav.className='workspace-primary-nav';workspaceNav.setAttribute('aria-label','Workspace pages');workspaceNav.innerHTML=investor?'<a href="#workspace/orders" data-page="orders" aria-current="page">Orders</a>':('<a href="#workspace/dashboard" data-page="commerce-dashboard">Dashboard</a><a href="#workspace" data-page="dashboard">Overview</a>'+(investor?'':'<a href="#workspace/orders" data-page="orders">Orders</a><a href="#workspace/listings" data-page="listings">Listings</a><a href="#workspace/research" data-page="research">Research</a><a href="#workspace/messages" data-page="messages">Messages</a><a href="#workspace/seller-hub" data-page="seller-hub">Seller Hub</a><a href="#workspace/sandbox" data-page="sandbox">Sandbox</a><a class="workspace-mobile-settings" href="#workspace/settings" data-page="settings">Settings</a>'));host.querySelector('.om-store-mark').after(workspaceNav);if(investor)storeMark.remove();
-const sidebar=window.WorkspaceSidebar.mount({root:host.querySelector('.om'),nav:workspaceNav,profile:host.querySelector('.om-profile'),userId:user.id,investor,onCreate:()=>{if(!prepareSurfaceNavigation())return;navigateWorkspace('#workspace/listings/create');openListingBuilder('create');}});
+const sidebar=window.WorkspaceSidebar.mount({root:host.querySelector('.om'),nav:workspaceNav,profile:host.querySelector('.om-profile'),userId:user.id,investor,client,store:profile.store_id,
+ onTask:route=>{if(!prepareSurfaceNavigation())return;navigateWorkspace('#workspace/dashboard/'+route);openUtility('commerce-dashboard')},
+ onOrder:id=>{if(!prepareSurfaceNavigation())return;navigateWorkspace('#workspace/orders/product/'+encodeURIComponent(id));openEbay('orders',false,id)}
+});
 function paintWorkspaceNav(name){workspaceNav.querySelectorAll('a').forEach(a=>{if(a.dataset.page===(['orders','listings','settings','sandbox','research','messages','seller-hub','commerce-dashboard'].includes(name)?name:'dashboard'))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});}
 function prepareSurfaceNavigation(){if(!grid.commitEditor())return false;if(dirty){protectDraft();if(!draftProtected)return false;}setTimeout(autoFlush,0);return true;}
 workspaceNav.addEventListener('click',e=>{const a=e.target.closest('a');if(!a||e.ctrlKey||e.metaKey)return;e.preventDefault();if(investor)return;if(!prepareSurfaceNavigation())return;if(['orders','listings'].includes(a.dataset.page))openEbay(a.dataset.page);else if(['research','messages','commerce-dashboard'].includes(a.dataset.page)){navigateWorkspace(a.getAttribute('href'));openUtility(a.dataset.page);}else if(a.dataset.page==='seller-hub'){navigateWorkspace(a.getAttribute('href'));openSellerHub();}else if(a.dataset.page==='sandbox')openSandbox();else if(a.dataset.page==='settings')openSettings();else closeSettings();});
@@ -171,7 +174,7 @@ function openUtility(name){
  const dispose=name==='commerce-dashboard'?window.CommerceDashboard.mount(page,false,client,profile.store_id):window.WorkspaceUtilities.mount(page,name,client,profile.store_id);
  ebayPage={dispose(){dispose();page.remove();}};
 }
-function openSandbox(navigate=true,initialTab='dashboard'){if(investor)return;clearWorkspaceSurfaces();const page=document.createElement('section');host.querySelector('.om').append(page);viewport.hidden=true;setSurface('ebay');paintWorkspaceNav('sandbox');if(navigate)navigateWorkspace('#workspace/sandbox');ebayPage=window.SandboxWorkspace.mount({container:page,client,initialTab});}
+function openSandbox(navigate=true,initialTab='dashboard'){if(investor)return;clearWorkspaceSurfaces();const page=document.createElement('section');host.querySelector('.om').append(page);viewport.hidden=true;setSurface('ebay');paintWorkspaceNav('sandbox');if(navigate)navigateWorkspace('#workspace/sandbox');ebayPage=window.SandboxWorkspace.mount({container:page,client,initialTab,onExit:()=>{if(prepareSurfaceNavigation())openEbay('orders')}});}
 function openListingBuilder(mode){
  if(investor)return;
  clearWorkspaceSurfaces();
@@ -264,6 +267,6 @@ const reconnect=()=>{if(dirty)flush();else load();};window.addEventListener('onl
 const livePoll=setInterval(()=>{if(remoteRefresh&&!disposed&&!grid.stopDrag&&!grid.popup&&!busy&&!dirty&&!session.running)load();},500);
 const poll=setInterval(()=>{if(!document.hidden&&!session.running&&!dirty&&!busy&&!ebayPage&&!settingsPage&&!reportPage&&!reportPending&&!grid.stopDrag&&!grid.editor&&!grid.popup&&!host.querySelector('.om-kpi-details:popover-open')&&!host.querySelector(".om-month-menu:popover-open")&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)&&!$('om-dialog')?.open)load();},15000);
 if(investor)syncWorkspaceRoute();
-else{await load();syncWorkspaceRoute();}
+else{await load();syncWorkspaceRoute();sidebar.start();}
 }};
 })();

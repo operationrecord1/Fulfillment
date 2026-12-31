@@ -23,24 +23,131 @@ const types=[
 ['Unread buyer messages','Unread','Can you confirm when this will arrive?','Reply|Mark read'],
 ['Offers from Buyer','Review Buyer Offer','Buyer offered $18.00 for one item · Listed at $24.99','Accept $18|Counteroffer|Decline'],
 ['Eligible to send offers','3 interested buyers','Seller-initiated discount · Choose a price below the listing price.','Send offer'],
-['Awaiting feedback','Delivered','Delivery confirmed · Feedback not yet left','Leave feedback']];
+['Awaiting feedback','Delivered','Delivery confirmed · Feedback not yet left','Leave feedback'],
+['Due Returns','Return label due','The return was approved. Send a prepaid return label.','Send return label'],
+['Due Tracking','Tracking due','Add the carrier and tracking number before dispatch.','Add tracking']];
 const prices=[24.99,45.99,33.49,37.99,11.49,31.49,39.49,33.49,24.99,74.49,31.49];
 const snapshots=new WeakMap();
-function desk(root,mode,update){
+// The page and its sidebar share one read per store. Only counts leave this module.
+const routes=['ship','issues','returns','cancellations','refunds','inquiries','disputes','messages','buyer-offers','eligible','feedback','due-returns','due-tracking','return-requests','shipping'];
+const daily=[2,11,4,12],cases=[8,6,5,3],workOrder=[...daily,0,...cases,1];
+const pendingReturn=r=>/^(?:DUE_RETURN|RETURN_DUE|RETURN_LABEL_REQUIRED|WAITING_FOR_SELLER_LABEL|SELLER_LABEL_PENDING|RETURN_LABEL_PENDING|LABEL_REQUIRED|SELLER_ACTION_REQUIRED)$/.test(String(r.status||'').replace(/[ -]+/g,'_').toUpperCase());
+// An unstarted paid shipment is due for tracking at its ship-by time.
+// IN_PROGRESS is ambiguous for multi-parcel orders, so keep those in Orders to Ship.
+const pendingTracking=r=>r.trackingPending===true||r.status==='Due Tracking'||
+ (r.status==='NOT_STARTED'&&!!r.due&&Date.parse(r.due)<=Date.now()+86400000);
+function getGroup(c,k){
+ if(k===11||k===13)return c.rows.filter(x=>x.k===2&&pendingReturn(x)===(k===11));
+ if(k===12||k===14)return c.rows.filter(x=>x.k===0&&pendingTracking(x)===(k===12));
+ return k<5?c.rows.filter(x=>x.k===k):c.extra[k]||[];
+}
+function snapshot(client,store){
+ let c=snapshots.get(client);
+ if(!c||c.store!==store){
+  c={store,rows:[],extra:{},failed:[],last:0,readAt:0,listeners:new Set(),owners:0};
+  snapshots.set(client,c);
+ }
+ return c;
+}
+function publish(c){
+ const failed=k=>k<5||k>10?c.unavailable:c.failed.includes(k);
+ const entries=workOrder.map(k=>{
+  // Split the sidebar without double-counting. The original Dashboard cards stay intact.
+  const key=k===2&&getGroup(c,11).length?13:k===0&&getGroup(c,12).length?14:k;
+  return {key:k,route:routes[key],count:failed(k)?0:getGroup(c,key).length,partial:c.partial?.includes(k)||false};
+ }).filter(g=>g.count>0);
+ const messageCount=failed(7)?0:getGroup(c,7).length;
+ const data={entries,messageCount,partialMessages:c.partial?.includes(7)||false};
+ for(const fn of c.listeners)fn(data);
+}
+function readPrimary(c,client){
+ if(c.primary)return c.primary;
+ c.primary=(async()=>{
+  try{
+   const {data,error}=await client.rpc('sourcefy_attention',{target:c.store});
+   if(error||!Array.isArray(data?.rows))throw Error();
+   c.rows=data.rows;c.stamp=data.stamp;c.unavailable=false;c.readAt=Date.now();
+  }catch{c.unavailable=true}
+ })().finally(()=>{c.primary=null;publish(c)});
+ return c.primary;
+}
+function readExtras(c,client,force){
+ if(c.remote)return c.remote;
+ if(!force&&Date.now()-c.last<300000)return Promise.resolve();
+ c.remote=(async()=>{
+  try{
+   const {data,error}=await client.functions.invoke('sourcefy-attention',{body:{store_id:c.store}});
+   if(error||!data?.out)throw Error();
+   const offset=SourcefyOfferClock.serverOffset(data.now);
+   const rows=Object.values(data.out).flat(),ids=[...new Set(rows.map(x=>x.item).filter(Boolean).map(String))];
+   if(ids.length){
+    const {data:items}=await client.rpc('sourcefy_attention',{target:c.store,items:ids.slice(0,500)});
+    for(const r of rows)if(items?.[r.item])Object.assign(r,items[r.item]);
+   }
+   for(const o of data.out[8]||[])o.offset=offset;
+   Object.assign(c.extra,data.out);c.partial=data.partial||[];c.failed=data.failed||[];c.last=Date.now();
+  }catch{c.failed=[5,6,7,8,9,10]}
+ })().finally(()=>{c.remote=null;publish(c)});
+ return c.remote;
+}
+function subscribe(client,store,onChange){
+ const c=snapshot(client,store),events=new AbortController();
+ let scheduled;
+ c.listeners.add(onChange);
+ publish(c);
+ function refresh(signal=false){
+  if(c.owners||document.hidden||events.signal.aborted)return;
+  if(signal||Date.now()-c.readAt>60000)void readPrimary(c,client);
+  if(!signal&&Date.now()-c.last>=300000)void readExtras(c,client,false);
+ }
+ function wake(){refresh()}
+ function attention(e){
+  if(e.detail!==store||c.owners)return;
+  clearTimeout(scheduled);scheduled=setTimeout(()=>refresh(true),900);
+ }
+ const opts={signal:events.signal};
+ window.addEventListener('sourcefy-attention',attention,opts);
+ window.addEventListener('focus',wake,opts);
+ document.addEventListener('visibilitychange',wake,opts);
+ const cycle=setInterval(wake,60000);
+ queueMicrotask(wake);
+ return ()=>{events.abort();c.listeners.delete(onChange);clearTimeout(scheduled);clearInterval(cycle)};
+}
+
+function desk(root,mode,update,demoCount=1){
 const split=root.querySelector('.split');
 let frame=root.querySelector('#offers7');
 split.hidden=!!mode;
-if(!mode){frame?.remove();return}
+if(!mode){frame?.disconnect?.();frame?.remove();return}
 if(!frame){
  frame=document.createElement('iframe');
  frame.id='offers7';frame.title=mode==='live'?'Buyer Offers':'Sandbox buyer offers';
  frame.style.cssText='display:block;width:100%;height:clamp(560px,78vh,1050px);border:none;border-radius:12px;background:#f6f7fa';
  frame.onload=()=>{
+ if(!frame.isConnected)return;
  frame.update?.();
  const doc=frame.contentDocument;
- const size=new ResizeObserver(()=>{if(!frame.isConnected)return size.disconnect();frame.style.height=(doc.body.offsetHeight+72)+'px'});
+ let resizeTicket,labels;
+ const size=new ResizeObserver(()=>{
+  cancelAnimationFrame(resizeTicket);
+  resizeTicket=requestAnimationFrame(()=>{
+   if(!frame.isConnected){size.disconnect();return}
+   if(!doc.body.offsetHeight)return;
+   const height=(doc.body.offsetHeight+72)+'px';
+   if(frame.style.height!==height)frame.style.height=height;
+  });
+ });
  size.observe(doc.body);
- if(mode==='sandbox')new MutationObserver(()=>{root.querySelector('#title').textContent='Offers from Buyer · '+frame.dataset.count}).observe(frame,{attributes:true,attributeFilter:['data-count']});
+ frame.disconnect=()=>{cancelAnimationFrame(resizeTicket);size.disconnect();labels?.disconnect()};
+ if(mode==='sandbox'){
+  // Replay the selected number of simulated offers once, before reporting
+  // the embedded demo's count. Never seed live or connected Sandbox offers.
+  const missing=Math.min(500,demoCount)-Number(frame.dataset.count||1);
+  for(let i=0;i<missing;i++)frame.contentWindow.receiveDemo?.();
+  frame.demoReady=true;
+  const label=()=>{root.querySelector('#title').textContent='Offers from Buyer · '+frame.dataset.count};
+  labels=new MutationObserver(label);labels.observe(frame,{attributes:true,attributeFilter:['data-count']});label();
+ }
 };
  frame.src='./offer-desk-v7.html?v=25&'+mode;
  split.after(frame);
@@ -53,11 +160,13 @@ function connect(root,client,store,disposeSignal){
 const $=s=>root.querySelector(s);
 const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const urls=['#workspace/orders','https://resolution.ebay.com/rw/regulatory/fork','https://www.ebay.com/sh/ord/return','#workspace/orders','#workspace/orders','https://www.ebay.com/sh/resolutions','https://www.ebay.com/sh/resolutions','#workspace/messages','https://www.ebay.com/sh/lst/active','https://www.ebay.com/sh/lst/active?pill_status=sioEligible','#workspace/orders'];
-let cache=snapshots.get(client);
-if(!cache||cache.store!==store){cache={store,rows:[],extra:{},failed:[],last:0};snapshots.set(client,cache)}
-const routes=['ship','issues','returns','cancellations','refunds','inquiries','disputes','messages','buyer-offers','eligible','feedback'];
+const cache=snapshot(client,store);
+cache.owners++;
+disposeSignal.addEventListener('abort',()=>{cache.owners--},{once:true});
+urls.push(urls[2],urls[0],urls[2],urls[0]);
 let active=routes.indexOf(location.hash.split('/')[2]),selected,loading=false,failed=false;
-const group=k=>k<5?cache.rows.filter(x=>x.k===k):cache.extra[k]||[];
+const group=k=>getGroup(cache,k);
+const taskName=k=>k===13?'Return Requests':k===14?'Orders to Ship':types[k]?.[0]||'Dashboard';
 const date=v=>v?new Date(v).toLocaleString('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' PT':'';
 function pic(r){return /^https:\/\/i\.ebayimg\.com\//.test(r.image)?'<img loading="lazy" alt="" src="'+escape(r.image)+'">':''}
 let checking=false;
@@ -93,6 +202,7 @@ finally{checking=false;render()}
 }
 function render(){
 if(disposeSignal.aborted)return;
+publish(cache);
 const grid=$('.grid'),section=$('section');
 root.host.dataset.offerPage=String(active===8);
 const pageLabel=root.host.closest('.om')?.querySelector('.ws-current-page');
@@ -105,7 +215,7 @@ grid.hidden=active>=0;$('.heading').hidden=active>=0;section.hidden=active<0;
 $('#notice').textContent=loading?'Checking store…':failed?'Sync unavailable · Check again':cache.stamp?'Orders synced '+date(cache.stamp):'No synced orders';
 $('#refresh').disabled=loading;
 $('#health').textContent=cache.failed.length?'Unavailable · '+cache.failed.map(k=>types[k][0]).join(', '):'';
-grid.innerHTML=types.map(([name],k)=>{
+grid.innerHTML=types.slice(0,11).map(([name],k)=>{
 const rows=group(k);if(!rows.length)return '';
 let hint=k===10?'eBay feedback queue · first page':k===5&&rows.every(x=>x.status==='WAITING_BUYER_RESPONSE')?'Waiting for buyers':k===4?'Sourcefy flag':k===2?'Review return status':'View details';
 if(!k){let deadlines=rows.map(r=>Date.parse(r.due)-Date.now());let late=deadlines.filter(d=>d<0).length;hint=deadlines.filter(d=>d>=0&&d<=86400000).length+' due within 24h'+(late?' · '+late+' overdue':'')}
@@ -113,7 +223,7 @@ return '<button data-k="'+k+'"><span><b>'+name+'</b><small>'+hint+'</small></spa
 }).join('')||'<p>'+(loading?'Loading store activity…':'No confirmed pending tasks')+'</p>';
 if(active<0){desk(root,null);return}
 let rows=group(active),r=rows.find(x=>x.id===selected)||rows[0];
-$('#title').textContent=types[active][0]+' · '+rows.length+(cache.partial?.includes(active)?' shown · more on eBay':'');
+$('#title').textContent=taskName(active)+' · '+rows.length+(cache.partial?.includes(active)?' shown · more on eBay':'');
 $('#list').innerHTML=rows.map((x,i)=>'<button data-row="'+i+'" aria-pressed="'+(x===r)+'">'+pic(x)+'<span><b>'+escape(x.title||x.item||x.id)+'</b><small>'+escape(x.id)+' · '+escape(active===0?'Awaiting shipment':String(x.status||'').replaceAll('_',' '))+'</small></span></button>').join('');
 desk(root,active===8&&r?'live':null,w=>w.showStore?.(rows,r.id,{
  store,select:id=>{selected=id;render()},
@@ -129,7 +239,7 @@ if(active===8&&r){
  if(!loading&&Date.now()-(r.checked||0)>60000)checkOffer(r);
  return
 }
-$('#detail').innerHTML=!r?'No pending records':('<div class="product">'+pic(r)+'<h2>'+escape(r.title||r.item||r.id)+'</h2></div><dl>'+[['Reference',r.id],['Order ID',r.order!==r.id?r.order:null],['Product ID',r.item],['Buyer',r.buyer],['Quantity',r.qty],['Order total',r.price&&[r.price,r.currency].join(' ')],['Status',active===0?'Awaiting shipment':String(r.status||'').replaceAll('_',' ')],['Sourcefy',active===0&&r.status!=='NOT_STARTED'&&r.status],['Ship by',active===0&&date(r.due)],['Response date',date(r.respond)]].filter(x=>x[1]).map(([l,v])=>'<dt>'+l+'</dt><dd>'+escape(v)+'</dd>').join('')+'</dl><a href="'+urls[active]+'">'+(urls[active].startsWith('#')?'Open '+(active===7?'Messages':'Orders'):'Open eBay')+' →</a>');
+$('#detail').innerHTML=!r?'No pending records':('<div class="product">'+pic(r)+'<h2>'+escape(r.title||r.item||r.id)+'</h2></div><dl>'+[['Reference',r.id],['Order ID',r.order!==r.id?r.order:null],['Product ID',r.item],['Buyer',r.buyer],['Quantity',r.qty],['Order total',r.price&&[r.price,r.currency].join(' ')],['Status',active===0?'Awaiting shipment':String(r.status||'').replaceAll('_',' ')],['Sourcefy',active===0&&r.status!=='NOT_STARTED'&&r.status],['Ship by',[0,12,14].includes(active)&&date(r.due)],['Response date',date(r.respond)]].filter(x=>x[1]).map(([l,v])=>'<dt>'+l+'</dt><dd>'+escape(v)+'</dd>').join('')+'</dl><a href="'+urls[active]+'">'+(urls[active].startsWith('#')?'Open '+(active===7?'Messages':'Orders'):'Open eBay')+' →</a>');
 }
 let timer;
 function schedule(){clearTimeout(timer);timer=setTimeout(()=>loading?schedule():sync(false,true),900)}
@@ -139,20 +249,8 @@ async function sync(force=false,ordersOnly=false){
 if(loading||disposeSignal.aborted)return;
 loading=true;failed=false;render();
 try{
-const primary=client.rpc('sourcefy_attention',{target:store}).then(({data,error})=>{if(error||!data)failed=true;else{cache.rows=data.rows;cache.stamp=data.stamp}render()});
-const other=async()=>{
-if(ordersOnly)return;
-if(!force&&Date.now()-cache.last<300000)return;
-try{
-const {data,error}=await client.functions.invoke('sourcefy-attention',{body:{store_id:store}});
-if(error||!data?.out)throw Error();
-const offset=SourcefyOfferClock.serverOffset(data.now);
-let rows=Object.values(data.out).flat(),ids=[...new Set(rows.map(x=>x.item).filter(Boolean).map(String))];
-if(ids.length){let {data:items}=await client.rpc('sourcefy_attention',{target:store,items:ids.slice(0,500)});for(const r of rows)if(items?.[r.item])Object.assign(r,items[r.item])}
-for(const o of data.out[8]||[])o.offset=offset;Object.assign(cache.extra,data.out);cache.partial=data.partial;cache.failed=data.failed;cache.last=Date.now()
-}catch{cache.failed=[5,6,7,8,9,10]}
-};
-await Promise.all([primary,other()])
+const primary=readPrimary(cache,client).then(()=>{failed=cache.unavailable;render()});
+await Promise.all([primary,ordersOnly?Promise.resolve():readExtras(cache,client,force)])
 }catch{failed=true}finally{loading=false;render()}
 }
 
@@ -162,11 +260,15 @@ $('#close').onclick=()=>{if(history.state?.taskView){history.back();return}histo
 const watch=setInterval(()=>{if(active===8&&!$('#offers7')?.contentDocument?.querySelector('dialog[open],html[data-editing-costs]')&&!document.hidden&&!loading&&!checking&&group(8).length){const r=group(8).find(x=>x.id===selected)||group(8)[0];if(Date.now()-(r.checked||0)>60000)checkOffer(r)}},15000);
 disposeSignal.addEventListener('abort',()=>clearInterval(watch));
 $('#refresh').onclick=()=>sync(true);
+const current=()=>{if(!document.hidden&&!loading&&active!==8&&(Date.now()-cache.readAt>60000||Date.now()-cache.last>300000))sync()};
+const keepFresh=setInterval(current,60000);
+document.addEventListener('visibilitychange',current,{signal:disposeSignal});
+disposeSignal.addEventListener('abort',()=>clearInterval(keepFresh));
 window.addEventListener('focus',()=>{if(active===8&&group(8).length&&!$('#offers7')?.contentDocument?.querySelector('dialog[open],html[data-editing-costs]')&&!loading)checkOffer(group(8).find(x=>x.id===selected)||group(8)[0]);else if(Date.now()-cache.last>300000)sync()},{signal:disposeSignal});
 sync()
 }
 
-window.CommerceDashboard={mount(container,sandbox=false,client,store){
+window.CommerceDashboard={subscribe,mount(container,sandbox=false,client,store,onTasks){
 if(!sandbox)container.classList.add('commerce-dashboard');
 const root=container.attachShadow({mode:'open'});
 root.innerHTML=`<style>
@@ -197,14 +299,32 @@ $('.head .tools').innerHTML='<a href="https://resolution.ebay.com/rw/regulatory/
 $('.head').insertAdjacentHTML('afterend','<small id="health"></small>');
 $('#close').textContent='← Dashboard';
 connect(root,client,store,ac.signal);
-return ()=>ac.abort()
+return ()=>{ac.abort();desk(root,null)}
 }
-let rows,serial,active,selected,pending;
-function add(k,p=k,hours=8){rows.unshift({id:++serial,k,p,hours,created:Date.now()})}
-function reset(){selected=null;serial=100;rows=[];types.forEach((_,k)=>add(k));add(0,3,32);add(0,4,3);add(1,2);add(1,6);active=-1;render('')}
+let rows,serial,active,selected,pending,offerWatch=null;
+function report(){
+ if(!onTasks)return;
+ const entries=workOrder.map(key=>({key,route:routes[key],count:rows.filter(r=>r.k===key).length})).filter(g=>g.count);
+ onTasks({entries,active:active>=0&&selected?active:-1,messageCount:rows.filter(r=>r.k===7).length});
+}
+function scenario(name){
+ if(!['daily','cases','all','none'].includes(name))return;
+ offerWatch?.disconnect();offerWatch=null;desk(root,null);selected=null;active=-1;serial=100;rows=[];
+ log.replaceChildren();
+ if(name==='all'){reset();return;}
+ for(const k of name==='daily'?[2,2,11,4,4,12,12,12,12,12,12]:name==='cases'?[8,8,6,5,3]:[])add(k,(serial+1)%products.length);
+ render('');
+}
+function choose(key){
+ if(key===-1){active=-1;selected=null;render('');return;}
+ if(rows.some(r=>r.k===key))open(key);
+}
+function add(k,p=k%products.length,hours=8){rows.unshift({id:++serial,k,p,hours,created:Date.now()})}
+function reset(){offerWatch?.disconnect();offerWatch=null;selected=null;serial=100;rows=[];types.forEach((_,k)=>add(k));add(0,3,32);add(0,4,3);add(1,2);add(1,6);active=-1;render('')}
 function image(r){return '<img alt="'+products[r.p][0]+'" src="https://i.ebayimg.com/images/g/'+products[r.p][1]+'/s-l140.jpg">'}
-function open(k){$('.grid').hidden=true;$('.heading').hidden=true;active=k;selected=rows.find(r=>r.k===k);render('');$('section').scrollIntoView({block:'nearest'})}
+function open(k){$('.grid').hidden=true;$('.heading').hidden=true;active=k;selected=rows.find(r=>r.k===k);render('');const shell=container.closest('.sandbox-workspace');if(shell)shell.scrollTop=0;else $('section').scrollIntoView({block:'nearest'})}
 function render(msg){
+ report();
 $('.head').hidden=active===8;$('#close').hidden=active===8;$('section .heading').hidden=active===8;
 $('.grid').hidden=!!selected&&active>=0;$('.heading').hidden=$('.grid').hidden;$('#notice').textContent=msg;
 $('.grid').innerHTML=types.map(([name,hint],k)=>{
@@ -214,7 +334,21 @@ if(k===0)hint=group.filter(r=>r.hours<=24).length+' due within 24h';
 if(k===1)hint=group.filter(r=>r.p!==6).length+' revisable';
 return `<button data-k="${k}" aria-pressed="${k===active}"><span><b>${name}</b><small>${hint}</small></span><strong>${group.length}</strong><i>›</i></button>`}).join('')||'<p>All caught up</p>';
 $('section').hidden=!selected||active<0;
-desk(root,active===8&&selected?'sandbox':null);if($('section').hidden)return;
+const frame=desk(root,active===8&&selected?'sandbox':null,null,rows.filter(r=>r.k===8).length);
+offerWatch?.disconnect();offerWatch=null;
+if(frame&&onTasks){
+ const reflect=()=>{
+  if(active!==8||!frame.isConnected||!frame.demoReady||!frame.hasAttribute('data-count'))return;
+  const count=Number(frame.dataset.count);
+  if(!Number.isInteger(count)||count<0||count>500)return;
+  if(rows.filter(r=>r.k===8).length===count)return;
+  rows=rows.filter(r=>r.k!==8);
+  for(let i=0;i<count;i++)add(8);
+  report();
+ };
+ offerWatch=new MutationObserver(reflect);offerWatch.observe(frame,{attributes:true,attributeFilter:['data-count']});reflect();
+}
+if($('section').hidden)return;
 const group=rows.filter(r=>r.k===active);
 $('#title').textContent=types[active][0]+' · '+group.length;
 $('#list').innerHTML=group.map(r=>`<button data-id="${r.id}" aria-pressed="${r===selected}">${image(r)}<span><b>${products[r.p][0]}</b><small>DEMO-${r.id} · ${active===0?'Ship in '+r.hours+'h':active===1?'Review case':types[active][1]}</small></span></button>`).join('');
@@ -254,6 +388,8 @@ rows=rows.filter(r=>r!==selected);
 selected=rows.find(r=>r.k===active);
 const entry=document.createElement('p');entry.style.cssText='margin-top:12px;padding:14px;background:#f4f7f6;overflow-wrap:anywhere';entry.textContent='DEMO-'+id+' · '+pending+' simulated'+(draft?' · '+draft:'');log.prepend(entry);active=-1;render('Demo updated')
 };
-reset();return ()=>{if(dlg.open)dlg.close()};
+reset();
+const release=()=>{offerWatch?.disconnect();desk(root,null);if(dlg.open)dlg.close()};
+return Object.assign(release,{choose,scenario});
 }};
 })();
