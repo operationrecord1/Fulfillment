@@ -42,7 +42,7 @@ if(!frame){
  size.observe(doc.body);
  if(mode==='sandbox')new MutationObserver(()=>{root.querySelector('#title').textContent='Offers from Buyer · '+frame.dataset.count}).observe(frame,{attributes:true,attributeFilter:['data-count']});
 };
- frame.src='./offer-desk-v7.html?v=24&'+mode;
+ frame.src='./offer-desk-v7.html?v=25&'+mode;
  split.after(frame);
 }
 frame.update=()=>update?.(frame.contentWindow);
@@ -159,10 +159,10 @@ await Promise.all([primary,other()])
 $('.grid').onclick=e=>{let b=e.target.closest('[data-k]');if(!b)return;active=+b.dataset.k;history.pushState({...history.state,workspaceDepth:(history.state?.workspaceDepth||0)+1,taskView:true},"","#workspace/dashboard/"+routes[active]);selected=null;render();root.host.scrollTop=0};
 $('#list').onclick=e=>{let b=e.target.closest('[data-row]');if(b){selected=group(active)[+b.dataset.row].id;render()}};
 $('#close').onclick=()=>{if(history.state?.taskView){history.back();return}history.replaceState(history.state,'','#workspace/dashboard');active=-1;render()};
-const watch=setInterval(()=>{if(active===8&&!$('#offers7')?.contentDocument?.querySelector('dialog[open]')&&!document.hidden&&!loading&&!checking&&group(8).length){const r=group(8).find(x=>x.id===selected)||group(8)[0];if(Date.now()-(r.checked||0)>60000)checkOffer(r)}},15000);
+const watch=setInterval(()=>{if(active===8&&!$('#offers7')?.contentDocument?.querySelector('dialog[open],html[data-editing-costs]')&&!document.hidden&&!loading&&!checking&&group(8).length){const r=group(8).find(x=>x.id===selected)||group(8)[0];if(Date.now()-(r.checked||0)>60000)checkOffer(r)}},15000);
 disposeSignal.addEventListener('abort',()=>clearInterval(watch));
 $('#refresh').onclick=()=>sync(true);
-window.addEventListener('focus',()=>{if(active===8&&group(8).length&&!$('#offers7')?.contentDocument?.querySelector('dialog[open]')&&!loading)checkOffer(group(8).find(x=>x.id===selected)||group(8)[0]);else if(Date.now()-cache.last>300000)sync()},{signal:disposeSignal});
+window.addEventListener('focus',()=>{if(active===8&&group(8).length&&!$('#offers7')?.contentDocument?.querySelector('dialog[open],html[data-editing-costs]')&&!loading)checkOffer(group(8).find(x=>x.id===selected)||group(8)[0]);else if(Date.now()-cache.last>300000)sync()},{signal:disposeSignal});
 sync()
 }
 

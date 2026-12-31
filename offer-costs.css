@@ -1,0 +1,235 @@
+/* The popup is shown in the dashboard document, above the embedded offer desk. */
+@font-face {font-family:'Sourcefy Offer Manrope';src:url('fonts/sourcefy-manrope.ttf') format('truetype');font-display:swap}
+#cost-editor, #cost-editor * {box-sizing:border-box}
+#cost-editor [hidden] {display:none}
+#cost-editor button {cursor:pointer}
+#cost-editor #ce-storage-error {margin-top:14px}
+.ce-card, #cost-editor {
+  --ce-ink:#202832;
+  --ce-muted:#606b77;
+  --ce-line:#d8dee5;
+  --ce-paper:white;
+  --ce-shadow:0 1px 2px rgb(19 34 52 / 5%);
+  font-variant-numeric:tabular-nums lining-nums;
+}
+.ce-card[data-outcome],#cost-editor [data-outcome] {
+  --ce-tone:#485462;
+  --ce-wash:#f1f3f6;
+}
+.ce-card[data-outcome="positive"],#cost-editor [data-outcome="positive"] {
+  --ce-tone:#087448;
+  --ce-wash:#edf8f2;
+}
+.ce-card[data-outcome="negative"],#cost-editor [data-outcome="negative"] {
+  --ce-tone:#bc3642;
+  --ce-wash:#fff0ef;
+}
+.ce-card .ce-strip {
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding:20px 0 21px;border-top:1px solid #e8ebee;
+}
+.ce-card .ce-strip>div {min-width:0}
+.ce-card .ce-label,#cost-editor .ce-label {text-align:left}
+.ce-card .ce-values,#cost-editor .ce-values {display:flex;gap:4px 12px;align-items:baseline;flex-wrap:wrap;margin-top:3px}
+.ce-card .ce-values strong,#cost-editor .ce-values strong {
+  font-size:1.925rem;letter-spacing:-.04em;line-height:1.26;
+  font-weight:760;color:var(--ce-tone);overflow-wrap:anywhere;
+}
+.ce-card .ce-values span,#cost-editor .ce-values span {
+  font-size:.9rem;letter-spacing:-.01em;line-height:1.45;
+  font-weight:610;color:var(--ce-tone);white-space:nowrap;
+}
+.ce-card .ce-empty {margin:3px 0 0;font-size:.875rem;color:var(--ce-muted)}
+#edit-costs.push {
+  flex:none;display:inline-flex;align-items:center;justify-content:center;
+  padding:9px 14px;min-height:40px;gap:8px;
+  background:white;border:1px solid #d6dce3;box-shadow:var(--ce-shadow);border-radius:9px;
+  font:650 .875rem/1.35 M,'Sourcefy Offer Manrope',Arial,sans-serif;color:#303946;letter-spacing:-.01em;
+  transition:background-color .16s,border-color .16s,box-shadow .16s;
+}
+#edit-costs.push:hover {border-color:#b7c0ca;background:#f8f9fb;box-shadow:0 2px 4px #1a253413}
+#edit-costs.push:active {background:#eef1f5}
+#edit-costs:focus-visible,#cost-editor button:focus-visible {
+  outline:2px solid #3259c9;outline-offset:3px;
+}
+.ce-announce {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+html:has(> body > #cost-editor[open]) {overflow-y:hidden}
+dialog#cost-editor {
+  position:fixed;inset:0;margin:auto;box-sizing:border-box;
+  color:var(--ce-ink);background:var(--ce-paper);
+  width:min(472px,calc(100vw - 36px));min-width:0;max-width:none;
+  max-height:calc(100dvh - 40px);padding:0;overflow:auto;overscroll-behavior:contain;
+  border:0;border-radius:4px;text-align:left;
+  box-shadow:0 25px 80px rgb(19 30 49 / 17%),0 4px 16px rgb(19 30 49 / 8%),0 0 0 1px rgb(23 33 47 / 6%);
+  font:500 1rem/1.45 M,'Sourcefy Offer Manrope',Arial,sans-serif;
+  font-variant-numeric:tabular-nums lining-nums;animation:none;
+}
+#cost-editor::backdrop {background:rgb(20 30 45 / 32%);backdrop-filter:blur(3px)}
+#cost-editor form {
+  display:block;margin:0;padding:27px 28px 26px;border:0;background:none;box-shadow:none;
+}
+#cost-editor h2 {
+  margin:0;outline:0;padding:0;
+  font:720 1.42rem/1.32 'Sourcefy Heading',M,'Sourcefy Offer Manrope',Arial,sans-serif;
+  letter-spacing:-.035em;text-align:left;color:var(--ce-ink);
+}
+#cost-editor #cost-intro,#cost-editor #ce-rate-note {
+  color:var(--ce-muted);margin:6px 0 0;font-size:.9rem;line-height:1.55;letter-spacing:-.01em;
+  padding:0;text-align:left;font-weight:500;
+}
+#cost-editor .ce-fields {display:grid;gap:17px;margin:25px 0 0}
+#cost-editor .ce-line {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(124px,34%);align-items:center;
+  column-gap:14px;row-gap:4px;
+}
+#cost-editor .ce-copy label {
+  display:block;padding:0;margin:0;color:var(--ce-ink);font-size:.945rem;
+  line-height:1.42;font-weight:670;letter-spacing:-.014em;cursor:pointer;
+}
+#cost-editor .ce-copy small {
+  display:block;color:var(--ce-muted);font-size:.8125rem;line-height:1.4;
+  font-weight:500;letter-spacing:-.005em;margin:2px 0 0;
+}
+#cost-editor .ce-control {
+  cursor:text;display:flex;align-items:center;gap:7px;width:100%;min-width:0;
+  background:var(--ce-paper);border:1px solid var(--ce-line);box-shadow:var(--ce-shadow);
+  border-radius:10px;min-height:44px;padding:0 13px;
+  --ce-focus-fill:#f4f5f6;
+  border-color:#dce0e5;
+  transition:background-color .15s;
+}
+#cost-editor .ce-control:focus-within {
+  background-color:var(--ce-focus-fill);box-shadow:none;
+}
+#cost-editor .ce-control:has([aria-invalid="true"]) {
+  border-color:#c8404e;box-shadow:0 0 0 2px #c8404e11;
+}
+#cost-editor .ce-control span {font-size:.9375rem;color:var(--ce-muted);font-weight:550}
+#cost-editor input {
+  width:100%;min-width:0;max-width:none;flex:1;margin:0;padding:9px 0;
+  border:0;outline:0;background:transparent;box-shadow:none;line-height:1.45;
+  font:640 1rem/1.45 M,'Sourcefy Offer Manrope',Arial,sans-serif;font-variant-numeric:tabular-nums;
+  letter-spacing:-.015em;color:var(--ce-ink);text-align:right;caret-color:currentColor;
+}
+#cost-editor input::placeholder {font-weight:500;color:#8a929e}
+#cost-editor .ce-error {grid-column:1/-1;margin:0;font-size:.8125rem;font-weight:550;color:#b32d3c}
+#cost-editor #ce-rate-note {margin-top:13px;font-size:.8125rem}
+#cost-editor .ce-result {
+  display:flex;align-items:center;justify-content:space-between;
+  gap:10px 18px;flex-wrap:wrap;margin:24px 0 0;
+  border-radius:12px;padding:15px 16px 16px;
+  background:var(--ce-wash);transition:background-color .16s;
+}
+#cost-editor .ce-result>div {min-width:0}
+#cost-editor .ce-values {gap:2px 10px}
+#cost-editor .ce-values strong {font-size:1.55rem;line-height:1.3}
+#cost-editor .ce-values span {font-size:.8125rem;}
+#cost-editor .ce-label {font-size:.875rem;color:var(--ce-tone)}
+#cost-editor .ce-total {display:grid;justify-items:end;gap:6px;line-height:1.45}
+#cost-editor .ce-total span {font-size:.8125rem;color:#53616a;font-weight:550}
+#cost-editor .ce-total strong {font-size:1.04rem;color:var(--ce-ink);font-weight:680;letter-spacing:-.015em;overflow-wrap:anywhere}
+#cost-editor .ce-actions {
+  display:flex;justify-content:flex-end;align-items:center;gap:10px;
+  margin:24px 0 0;padding:0;
+}
+#cost-editor button {
+  display:inline-flex;align-items:center;justify-content:center;
+  font:640 .9rem/1.4 M,'Sourcefy Offer Manrope',Arial,sans-serif;letter-spacing:-.01em;
+  min-width:102px;min-height:43px;border:1px solid var(--ce-line);
+  padding:10px 18px;border-radius:10px;color:var(--ce-ink);background:white;
+  box-shadow:var(--ce-shadow);transition:background-color .16s,border-color .16s,opacity .16s;
+}
+#cost-editor #ce-cancel:hover {background:#f5f7fa;border-color:#b5bec9}
+#cost-editor #ce-save {min-width:120px;background:#242c36;color:white;border-color:transparent}
+#cost-editor #ce-save:hover {background:#394556}
+#cost-editor #ce-save[aria-disabled=true]{background:#626e7c;cursor:default}
+#cost-editor[data-leaving] {pointer-events:none}
+@media(prefers-reduced-motion:no-preference) {
+  dialog#cost-editor[open]:not([data-leaving]) {animation:ce-enter .21s cubic-bezier(.16,.77,.26,1)}
+  #cost-editor[open]::backdrop {animation:ce-shade .17s ease-out}
+  #cost-editor[data-leaving]::backdrop {animation:ce-unshade .135s ease-in forwards}
+  @keyframes ce-enter {from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes ce-shade {from{opacity:0}to{opacity:1}}
+  @keyframes ce-unshade {to{opacity:0}}
+}
+@media(max-width:500px){
+  dialog#cost-editor {width:calc(100vw - 26px);max-height:calc(100dvh - 26px)}
+  #cost-editor form {padding:22px 20px}
+  #cost-editor h2 {font-size:1.3rem}
+  #cost-editor .ce-line {grid-template-columns:minmax(0,1fr) minmax(104px,36%);column-gap:10px}
+  #cost-editor .ce-fields {margin-top:20px;gap:15px}
+  #cost-editor .ce-control {padding-inline:10px}
+  #cost-editor .ce-result {gap:10px;padding:14px;margin-top:20px}
+  #cost-editor .ce-values {gap:2px 8px}
+  #cost-editor .ce-values strong {font-size:1.38rem}
+  #cost-editor .ce-actions {margin-top:20px}
+  #cost-editor .ce-actions button {flex:1;padding-inline:10px;min-width:0;min-height:45px}
+  .ce-card .ce-strip {padding-block:16px;gap:9px}
+  .ce-card .ce-values {gap:2px 9px}
+  .ce-card .ce-values strong {font-size:1.58rem}
+  .ce-card .ce-values span {font-size:.8125rem}
+  #edit-costs.push {padding-inline:10px;gap:6px;min-height:42px}
+}
+@media(max-width:389px) {
+  #cost-editor form{padding:19px 16px}
+  #cost-editor .ce-copy label {font-size:.9rem}
+  #cost-editor .ce-copy small {font-size:.78rem}
+  #cost-editor .ce-result {align-items:start}
+  #cost-editor .ce-result .ce-values {display:grid;gap:0}
+  #cost-editor .ce-total {gap:5px}
+  #cost-editor .ce-line {grid-template-columns:minmax(0,1fr) 104px}
+  #edit-costs.push svg {display:none}
+}
+@media(max-height:615px){
+  #cost-editor form{padding-block:18px}
+  #cost-editor .ce-fields{gap:11px;margin-top:16px}
+  #cost-editor .ce-actions,#cost-editor .ce-result{margin-top:16px}
+}
+#cost-editor[data-theme="dark"] {
+  color-scheme:dark;
+  --ce-ink:#f3f6fa;--ce-muted:#b6bfcb;--ce-line:#434b56;
+  --ce-paper:#202429;--ce-shadow:0 1px 2px #0002;
+  box-shadow:0 28px 85px #0a101b52,0 0 0 1px #ffffff14;
+}
+#cost-editor[data-theme="dark"]::backdrop {background:rgb(12 16 23 / 63%)}
+#cost-editor[data-theme="dark"] .ce-control {background-color:#292e35;--ce-focus-fill:#353b44;border-color:var(--ce-line)}
+#cost-editor[data-theme="dark"] .ce-control:focus-within {background-color:var(--ce-focus-fill)}
+#cost-editor[data-theme="dark"] .ce-control:has([aria-invalid="true"]) {border-color:#ff9494}
+#cost-editor[data-theme="dark"] .ce-error {color:#ff9999}
+#cost-editor[data-theme="dark"] .ce-result {--ce-tone:#e2e8f2;--ce-wash:#2d343d}
+#cost-editor[data-theme="dark"] .ce-result[data-outcome="positive"] {--ce-tone:#85e6b7;--ce-wash:#183d33}
+#cost-editor[data-theme="dark"] .ce-result[data-outcome="negative"] {--ce-tone:#ffa1a8;--ce-wash:#46292f}
+#cost-editor[data-theme="dark"] .ce-total span {color:#c1cbd3}
+#cost-editor[data-theme="dark"] #ce-cancel {background:transparent}
+#cost-editor[data-theme="dark"] #ce-cancel:hover {background:#353b44}
+#cost-editor[data-theme="dark"] #ce-save {color:#202429;background:#f5f6f8}
+#cost-editor[data-theme="dark"] #ce-save:hover {background:#e6e9ed}
+#cost-editor[data-theme="dark"] #ce-save[aria-disabled=true] {opacity:.65}
+#cost-editor[data-theme="dark"] button:focus-visible {outline-color:#9bb6ff}
+@media(prefers-reduced-motion:reduce) {
+  #cost-editor *,#cost-editor::backdrop,dialog#cost-editor[open],#edit-costs.push {animation:none;transition:none}
+}
+
+/* The offer and the profit strip use the same available width. */
+.ce-card .ce-strip { container: sfprofit / inline-size }
+.ce-card .ce-label {
+  color:#555f6c;
+  font-size:.875rem;
+  font-weight:620;
+  line-height:1.4;
+  letter-spacing:-.08px;
+}
+@container sfprofit (max-width:520px) {
+  .ce-card .ce-label { font-size:.8125rem }
+}
+@container sfprofit (max-width:334px) {
+  .ce-card .ce-label { font-size:.75rem; letter-spacing:-.25px }
+}
+#cost-editor .ce-label {
+  font:620 var(--offer-size,.875rem)/1.4 M,'Sourcefy Offer Manrope',Arial;
+  letter-spacing:var(--offer-tracking,-.08px);
+}
+
+@media (forced-colors:active) {
+  #cost-editor .ce-control:focus-within {outline:2px solid Highlight;outline-offset:2px}
+}
