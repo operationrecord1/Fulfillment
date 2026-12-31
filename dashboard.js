@@ -159,7 +159,8 @@ function openSellerHub(tab='store'){
  viewport.hidden=true;
  setSurface('ebay');
  paintWorkspaceNav('seller-hub');
- const hub=window.SellerHub.mount({page,client,storeId:profile.store_id,cache:sellerHubCache,tab,navigateWorkspace});
+ const hub=window.SellerHub.mount({page,client,storeId:profile.store_id,cache:sellerHubCache,tab,navigateWorkspace,
+   openListings:()=>{if(prepareSurfaceNavigation())openEbay('listings');}});
  ebayPage={showSellerTab:hub.show,dispose(){hub.dispose();page.remove();}};
 }
 function openUtility(name){

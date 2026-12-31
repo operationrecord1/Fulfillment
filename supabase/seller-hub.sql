@@ -20,14 +20,110 @@ begin
 end $$;
 revoke all on function fulfillment_private.seller_hub_access(uuid) from public,anon,authenticated;
 
-create function public.seller_hub_store(target uuid) returns jsonb
+-- Store profile. The public eBay store is edited in Seller Hub on eBay.
+-- These three optional overrides belong only to the connected store in Sourcefy.
+create table fulfillment_private.seller_hub_branding (
+  store_id uuid not null references public.stores(id) on delete cascade,
+  seller_id text not null,
+  name text,
+  logo text,
+  banner text,
+  revision uuid not null default gen_random_uuid(),
+  primary key (store_id,seller_id)
+);
+alter table fulfillment_private.seller_hub_branding enable row level security;
+-- Only the checked owner procedure may touch rows, even if direct grants change.
+create policy seller_hub_branding_rpc_only on fulfillment_private.seller_hub_branding
+  as restrictive for all to public using (false) with check (false);
+revoke all on fulfillment_private.seller_hub_branding from public,anon,authenticated;
+
+-- The canvas exports one flat crop. Do not accept URLs, arbitrary markup or unbounded images.
+create function fulfillment_private.seller_hub_image(src text, w int, h int) returns boolean
+language plpgsql immutable strict set search_path='' as $$
+declare bytes bytea; fmt text; bits bigint;
+begin
+  if octet_length(src)>(case when w=300 then 500000 else 2050000 end)
+    or src !~ '^data:image/(webp|png);base64,' then return false; end if;
+  bytes:=decode(split_part(src,',',2),'base64');
+  if octet_length(bytes)<32 or src like '%,%,%' then return false; end if;
+  if src like 'data:image/png;%' then
+    return substring(bytes from 1 for 16)=decode('89504e470d0a1a0a0000000d49484452','hex')
+      and substring(bytes from 17 for 8)=int4send(w)||int4send(h);
+  end if;
+  if substring(bytes from 1 for 4)<>'RIFF'::bytea or substring(bytes from 9 for 4)<>'WEBP'::bytea then return false; end if;
+  fmt:=encode(substring(bytes from 13 for 4),'escape');
+  if fmt='VP8 ' then
+    return get_byte(bytes,26)+256*(get_byte(bytes,27)&63)=w and get_byte(bytes,28)+256*(get_byte(bytes,29)&63)=h;
+  elsif fmt='VP8L' then
+    bits:=get_byte(bytes,21)+256*get_byte(bytes,22)+65536*get_byte(bytes,23)+16777216::bigint*get_byte(bytes,24);
+    return (bits&16383)+1=w and ((bits>>14)&16383)+1=h;
+  elsif fmt='VP8X' then
+    return (get_byte(bytes,20)&2)=0 and get_byte(bytes,24)+256*get_byte(bytes,25)+65536*get_byte(bytes,26)+1=w
+      and get_byte(bytes,27)+256*get_byte(bytes,28)+65536*get_byte(bytes,29)+1=h;
+  end if;
+  return false;
+exception when invalid_parameter_value or invalid_text_representation then return false;
+end $$;
+revoke all on function fulfillment_private.seller_hub_image(text,int,int) from public,anon,authenticated;
+
+create function fulfillment_private.seller_hub_brand(target uuid, seller text, field_name text, field_value text, expected_revision uuid)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare sid text; saved fulfillment_private.seller_hub_branding%rowtype;
+begin
+  perform fulfillment_private.seller_hub_access(target);
+  select c.seller_id into sid from fulfillment_private.ebay_connections c
+    where c.store_id=target and c.username=seller for share;
+  if sid is null then raise exception 'Check the connected seller' using errcode='42501'; end if;
+  if field_name is null then
+    select * into saved from fulfillment_private.seller_hub_branding b where b.store_id=target and b.seller_id=sid;
+    return jsonb_build_object('name',saved.name,'logo',saved.logo,'banner',saved.banner,'revision',saved.revision);
+  end if;
+  if field_name not in ('name','logo','banner') then raise exception 'Unknown field' using errcode='22023'; end if;
+  if field_name='name' then
+    field_value:=btrim(field_value);
+    if field_value is not null and (length(field_value) not between 1 and 35 or field_value ~ '[[:cntrl:]]' or field_value !~ '[^[:space:]]')
+      then raise exception 'Invalid store name' using errcode='22023'; end if;
+  elsif field_value is not null and not fulfillment_private.seller_hub_image(field_value,
+    case when field_name='logo' then 300 else 1280 end,case when field_name='logo' then 300 else 290 end)
+    then raise exception 'Invalid store image' using errcode='22023';
+  end if;
+  if expected_revision is null then
+    insert into fulfillment_private.seller_hub_branding(store_id,seller_id,name,logo,banner)
+    values(target,sid,case when field_name='name' then field_value end,case when field_name='logo' then field_value end,
+      case when field_name='banner' then field_value end)
+    on conflict do nothing returning * into saved;
+  else
+    update fulfillment_private.seller_hub_branding b set
+      name=case when field_name='name' then field_value else b.name end,
+      logo=case when field_name='logo' then field_value else b.logo end,
+      banner=case when field_name='banner' then field_value else b.banner end, revision=gen_random_uuid()
+    where b.store_id=target and b.seller_id=sid and b.revision=expected_revision returning * into saved;
+  end if;
+  if saved.revision is null then raise exception 'Store profile changed' using errcode='40001'; end if;
+  begin
+    perform realtime.send(jsonb_build_object('kind','branding','revision',saved.revision),'seller-hub','workspace:'||target::text,true);
+  exception when others then raise warning 'Store profile notice unavailable'; end;
+  return jsonb_build_object('revision',saved.revision);
+end $$;
+-- Pre-bind the private function without exposing the private schema via the Data API.
+create function public.seller_hub_branding(target uuid, seller text, field_name text default null,
+  field_value text default null, expected_revision uuid default null)
+returns jsonb language sql security invoker set search_path=''
+return fulfillment_private.seller_hub_brand(target,seller,field_name,field_value,expected_revision);
+revoke all on function fulfillment_private.seller_hub_brand(uuid,text,text,text,uuid),
+  public.seller_hub_branding(uuid,text,text,text,uuid) from public,anon;
+grant execute on function fulfillment_private.seller_hub_brand(uuid,text,text,text,uuid),
+  public.seller_hub_branding(uuid,text,text,text,uuid) to authenticated;
+
+-- Only the revision travels with inventory updates. Fetch the images once per version on the Store tab.
+create or replace function public.seller_hub_store(target uuid) returns jsonb
 language plpgsql stable security definer set search_path='' as $$
 begin
   perform fulfillment_private.seller_hub_access(target);
   return (
     select jsonb_build_object(
       'store',s.name,'seller',c.username,'connected',c.seller_id is not null,
-      'goal',t.goal,'revision',t.revision,
+      'goal',t.goal,'revision',t.revision,'brand_revision',b.revision,
       'counts',coalesce((select jsonb_object_agg(state,n) from (
         select coalesce(r.data#>>'{listing,listingTerms,lifecycleTerms,listingStatus}','UNKNOWN') state,count(*) n
         from fulfillment_private.ebay_records r where r.store_id=s.id and r.resource='listings'
@@ -37,11 +133,13 @@ begin
     ) from public.stores s
       left join fulfillment_private.ebay_connections c on c.store_id=s.id
       left join fulfillment_private.seller_hub_targets t on t.store_id=s.id and t.seller_id=c.seller_id
+      left join fulfillment_private.seller_hub_branding b on b.store_id=s.id and b.seller_id=c.seller_id
       left join fulfillment_private.ebay_sync_jobs j on j.store_id=s.id and j.resource='listings'
     where s.id=target
   );
 end $$;
 
+-- End store profile.
 create function public.seller_hub_set_target(target uuid, seller text, goal_value integer, expected_revision uuid) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare sid text; saved fulfillment_private.seller_hub_targets%rowtype;

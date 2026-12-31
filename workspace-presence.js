@@ -10,7 +10,7 @@ function mount({client,storeId,sessionId,grid,period,onSaved}){
  channel.on('broadcast',{event:'cursor'},({payload})=>{if(typeof payload?.session!=='string'||payload.session.length>64)return;peers.set(payload.session,payload);paint();});
  channel.on('broadcast',{event:'attention'},()=>window.dispatchEvent(new CustomEvent('sourcefy-attention',{detail:storeId})));
  channel.on('broadcast',{event:'seller-hub'},({payload})=>{
-  if(['target','inventory'].includes(payload?.kind))window.dispatchEvent(new CustomEvent('sourcefy-seller-hub',{detail:{storeId,kind:payload.kind}}));
+  if(['target','inventory','branding'].includes(payload?.kind))window.dispatchEvent(new CustomEvent('sourcefy-seller-hub',{detail:{storeId,kind:payload.kind,revision:payload.revision}}));
  });
  channel.on('broadcast',{event:'saved'},()=>onSaved());
  channel.subscribe(status=>{joined=status==='SUBSCRIBED';if(joined){last='';channel.track({session:sessionId}).catch(()=>{});publish();onSaved();}});

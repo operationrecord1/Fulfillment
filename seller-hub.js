@@ -22,7 +22,7 @@
   function buildHub(sample=null){
   const sandbox=!!sample;
   const tabs = { store: 'Store', reports: 'Reports', payments: 'Payments' };
-  // Seller Hub's US menus. eBay handles all edits, uploads and account operations.
+  // Marketplace changes are completed on eBay. Sourcefy profiles never write to eBay.
   const destinations = {
     store: [
       ['Edit store', '/sh/str/edit'],
@@ -59,6 +59,11 @@
   };
   columns.holds = ['Date','Order ID','Payout ID','Status','eBay note','Amount'];
   const paths = {
+    camera:'M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z',
+    pen:'m14 5 5 5m-15 5L16 3a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1Z',
+    listings:'M9 5h12M9 12h12M9 19h12M3 4h2v2H3zM3 11h2v2H3zM3 18h2v2H3z',
+    upload:'M12 16V3M7 8l5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4',
+    move:'M4 12h16m-8-8v16M7 9l-3 3 3 3m10-6 3 3-3 3M9 7l3-3 3 3m-6 10 3 3 3-3',
     store:'M3 10l2-6h14l2 6M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M5 13v7h14v-7M10 20v-5h4v5',
     launch:'M14 4h6v6m0-6L10 14M10 5H5v14h14v-5',
     download:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
@@ -182,9 +187,6 @@
       return values;
     }));
   }
-  function connectedAccount(username) {
-    return sandbox?'Sandbox · Sample seller':username ? 'eBay · ' + username : 'eBay';
-  }
   const errorMessages = {
     store_unavailable:'Check the eBay connection for this store in Settings.',
     sign_in:'Sign in to Sourcefy again to see this store.',
@@ -192,7 +194,8 @@
     rate_limit:'eBay is limiting requests. Try again in a few minutes.',
     incomplete_page:'The report changed while loading. Refresh for a complete copy.',
     invalid_range:'Choose a valid date range of up to 90 days.',
-    invalid_response:'eBay returned an incomplete report. Please try again.'
+    invalid_response:'eBay returned an incomplete report. Please try again.',
+    profile_unavailable:'Could not load the saved store profile.'
   };
   const errorNotice = error => `<div class="sh-notice" role="alert"><span>${esc(errorMessages[error?.message] || 'Could not load this eBay data right now.')}</span><button type="button" data-retry>Try again</button></div>`;
   const loading = label => `<div class="sh-loading" role="status"><span></span>${esc(label)}</div>`;
@@ -220,7 +223,7 @@
     }
     async function rpc(name,args={}){
       const {data,error}=await client.rpc(name,{target:storeId,...args});
-      if(error||!data)throw new Error(error?.code==='40001'?'stale_goal':error?.code==='42501'?'store_unavailable':'unavailable');
+      if(error||!data)throw new Error(error?.code==='40001'?(name==='seller_hub_branding'?'stale_profile':'stale_goal'):error?.code==='42501'?'store_unavailable':error?.code==='22023'?'invalid_profile':'unavailable');
       return data;
     }
     const keyFor=(kind,range,part='')=>[kind,range?.from,range?.to,part].join('|');
@@ -285,6 +288,17 @@
       store,subscription,
       billing:()=>memo('billing',()=>rpc('seller_hub_billing'),90000),
       overview:()=>memo('overview',()=>rpc('seller_hub_store'),30000),
+      branding(seller,revision){
+        if(!seller||!revision)return Promise.resolve({});
+        return memo('branding|'+seller+'|'+revision,()=>rpc('seller_hub_branding',{seller}),600000);
+      },
+      async saveBranding(seller,field,value,revision){
+        const result=await rpc('seller_hub_branding',{seller,field_name:field,field_value:value,expected_revision:revision||null});
+        if(!result.revision)throw new Error('unavailable');
+        forget('overview','branding');
+        return result.revision;
+      },
+      profile:()=>memo('store',()=>invoke('profile'),600000),
       async saveGoal(seller,goal,revision){
         const data=await rpc('seller_hub_set_target',{seller,goal_value:goal,expected_revision:revision||null});
         forget('overview');
@@ -434,6 +448,42 @@
     };
   }
 
+  function storefront(value){
+    const url=safeUrl(value);
+    if(!url)return '';
+    const {hostname,pathname}=new URL(url);
+    if(!(/^\/str\/[^/]+\/?$/i.test(pathname)||(hostname==='stores.ebay.com'&&/^\/[^/]+\/?$/.test(pathname))))return '';
+    return url;
+  }
+  const savedPhoto=value=>typeof value==='string'&&/^data:image\/(?:webp|png);base64,[A-Za-z0-9+/]+=*$/.test(value)?value:'';
+  function storeCard(info,account,custom={},canEdit=true){
+    const name=custom.name||info?.name||account?.store||account?.seller||'eBay store';
+    const logo=savedPhoto(custom.logo)||safeUrl(info?.logo,true);
+    const banner=savedPhoto(custom.banner)||'assets/store-cover.webp';
+    const href=storefront(info?.url);
+    const initials=name.trim().split(/\s+/u).slice(0,2).map(word=>Array.from(word)[0]).join('').toUpperCase();
+    const disabled=canEdit?'':'disabled';
+    return `<section class="sh-profile" aria-label="Store profile">
+      <button type="button" class="sh-cover" data-brand="banner" ${disabled}>
+       <img src="${esc(banner)}" alt="" draggable="false" decoding="async">
+       <span>${icon('camera')}Change banner</span>
+      </button>
+      <div class="sh-profile-row">
+        <button type="button" class="sh-avatar" data-brand="logo" ${disabled}>
+          <span class="sh-avatar-circle" aria-hidden="true">${esc(initials)}${logo?`<img src="${esc(logo)}" alt="" referrerpolicy="no-referrer" draggable="false">`:''}</span>
+          <span class="sh-avatar-label">${icon('pen')}Change logo</span>
+        </button>
+        <div class="sh-store-title"><h2>${esc(name)}</h2>
+          <button type="button" class="sh-name-edit" aria-label="Edit store name" data-brand="name" ${disabled}>${icon('pen')}<span>Edit</span></button>
+        </div>
+        <div class="sh-store-actions">
+          <a class="sh-button" data-go-listings href="#workspace/listings">${icon('listings')}View listings</a>
+          ${href?external('View store',href,'sh-button sh-primary'):'<button type="button" class="sh-button sh-primary" disabled title="Store link unavailable">View store</button>'}
+        </div>
+      </div>
+    </section>`;
+  }
+
   function storePage(view, source, current, state) {
     view.innerHTML = `<div class="sh-identity">${loading('Loading store…')}</div>
       <div class="sh-sub-slot"></div>
@@ -448,28 +498,101 @@
       </div>`;
     const identity = view.querySelector('.sh-identity'), cats = view.querySelector('.sh-categories');
     const inventory = view.querySelector('.sh-inventory'), plot = view.querySelector('.sh-chart');
+    let info,account,custom={},profileTicket=0,editor,editorOpening=false,connectionError;
     const stock = source.overview(), store = source.store();
+    const live=()=>current()&&identity.isConnected;
+    function paintProfile(error){
+      if(!live())return;
+      if(account?.connected===false){
+        identity.innerHTML='<p>Connect this store to eBay in <a href="#workspace/settings">Settings</a> to see its data.</p>';
+        return;
+      }
+      const enabled=!!account?.seller&&!error;
+      identity.innerHTML=storeCard(info,account,custom,enabled);
+      const img=identity.querySelector('.sh-avatar img');
+      if(img)img.onerror=()=>img.remove();
+      if(error||connectionError)identity.insertAdjacentHTML('beforeend',errorNotice(error||connectionError));
+    }
+    async function loadBrand(revision){
+      const ticket=++profileTicket;
+      try{
+        const result=await source.branding(account?.seller,revision);
+        if(!live()||ticket!==profileTicket)return;
+        custom=result;
+        paintProfile();
+      }catch{
+        if(live()&&ticket===profileTicket)paintProfile(new Error('profile_unavailable'));
+      }
+    }
+    if(!sandbox){
+      const edit=async(field,file)=>{
+        if(!live()||editorOpening||editor?.open||!account?.seller)return;
+        editorOpening=true;
+        try{
+          const {openProfileEditor}=await import('./seller-store-editor.mjs?v=1');
+          if(!live())return;
+          const before=custom, seller=account.seller;
+          editor=openProfileEditor({identity,field,file,icon,custom:before,
+            name:info?.name||account.store||seller,logo:safeUrl(info?.logo,true),
+            submit:async value=>{
+              let revision;
+              try{revision=await source.saveBranding(seller,field,value,before.revision);}
+              catch(e){
+                if(e.message==='stale_profile'&&live()){
+                  source.invalidate('branding','overview');
+                  loadBrand('latest');
+                }
+                throw e;
+              }
+              if(!live())return;
+              profileTicket++;
+              custom={...before,[field]:value,revision};
+              paintProfile();
+            }
+          });
+        }catch{
+          if(live()&&!identity.querySelector('.sh-notice'))identity.insertAdjacentHTML('beforeend',errorNotice(new Error('profile_unavailable')));
+        }finally{editorOpening=false;}
+      };
+      identity.onclick=e=>{
+        const btn=e.target.closest('[data-brand]');
+        if(btn&&!btn.disabled)edit(btn.dataset.brand);
+      };
+      identity.ondragover=e=>{
+        if(e.dataTransfer?.types.includes('Files'))e.preventDefault();
+      };
+      identity.ondrop=e=>{
+        e.preventDefault();
+        const btn=e.target.closest('[data-brand]');
+        const file=e.dataTransfer?.files?.[0];
+        if(btn&&!btn.disabled&&btn.dataset.brand!=='name'&&file)edit(btn.dataset.brand,file);
+      };
+      identity.addEventListener('brand-change',e=>{
+        if(!account?.seller||custom.revision===e.detail)return;
+        source.invalidate('branding');
+        loadBrand(e.detail||'latest');
+      });
+      identity.addEventListener('ebay-profile',()=>{
+        source.profile().then(result=>{
+          if(!live())return;
+          info=result.store;
+          connectionError=!info&&result.subscribed?new Error('ebay_access'):null;
+          paintProfile();
+        }).catch(error=>{if(live()){connectionError=error;paintProfile();}});
+      });
+    }
     Promise.allSettled([store,stock]).then(([profile,catalog]) => {
       if (!current()) return;
-      const seller = catalog.value?.seller;
       view.querySelector('.sh-sub-slot').innerHTML=planStrip(profile.value);
-      const info = profile.value?.store, categories = profile.value?.categories;
-      const name = info?.name || catalog.value?.store || seller || 'eBay store';
-      const logo = safeUrl(info?.logo,true);
-      const connected = catalog.value?.connected;
-      const details = [connectedAccount(seller)];
-      if (info?.opened && labelDate(info.opened) !== '—') details.push('Last opened ' + labelDate(info.opened));
-      identity.innerHTML = `<div class="sh-mark">${icon('store')}${logo ? `<img src="${esc(logo)}" referrerpolicy="no-referrer" alt="">` : ''}</div>
-        <div class="sh-name"><h2>${esc(name)}</h2><p>${esc(details.join(' · '))}</p>
-          ${info?.description ? `<details class="sh-about"><summary>About this store</summary><p>${esc(info.description)}</p></details>` : ''}
-        </div>
-        <div class="sh-store-actions">${external('View store',info?.url,'sh-button')}<a class="sh-button" href="${sandbox?'#workspace/sandbox/listings':'#workspace/listings'}">View listings ${icon('right')}</a></div>`;
-      const img = identity.querySelector('img');
-      if (img) img.onerror = () => img.remove();
-      if (connected === false) {
-        identity.innerHTML = '<p>Connect this store to eBay in <a href="#workspace/settings">Settings</a> to see its data.</p>';
-      } else if (profile.status === 'rejected' || (!info && profile.value?.subscribed)) {
-        identity.insertAdjacentHTML('beforeend',errorNotice(profile.reason));
+      const categories=profile.value?.categories;
+      info=profile.value?.store;
+      account=catalog.value;
+      if(sandbox){
+        identity.innerHTML=`<div class="sh-mark">${icon('store')}</div><div class="sh-name"><h2>${esc(info?.name||'Sandbox Store')}</h2>
+          <p>Sandbox · Sample seller</p></div><div class="sh-store-actions"><a class="sh-button" href="#workspace/sandbox/listings">View listings ${icon('right')}</a></div>`;
+      }else{
+        connectionError=profile.reason||catalog.reason||(!info&&profile.value?.subscribed?new Error('ebay_access'):null);
+        loadBrand(account?.brand_revision);
       }
       cats.innerHTML = '<h2>Store categories</h2>' + (profile.value?.subscribed === false ?
         `<p class="sh-muted">${sandbox?'No active Store subscription in this simulation.':'eBay reports no active Store subscription for this account.'}</p>` :
@@ -511,6 +634,7 @@
       plot.querySelector('[aria-pressed=true]').focus({preventScroll:true});
     };
     update();
+    return ()=>{profileTicket++;editor?.close();};
   }
 
   function payoutGroup(status){
@@ -761,7 +885,7 @@
     return () => { requestId++;clearTimeout(timer); };
   }
 
-  function mount({ page, client, storeId, tab, navigateWorkspace,cache }) {
+  function mount({ page, client, storeId, tab, navigateWorkspace,cache,openListings }) {
     enableMotion();
     const source = sample||createSource(client,storeId,cache);
     const state = { store:{days:30,metric:'views'}, reports:{days:30,kind:'traffic',open:false}, payments:{days:30,kind:'payouts'} };
@@ -840,6 +964,9 @@
     }
     page.onclick = e => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if(!sandbox&&openListings&&e.target.closest('a[data-go-listings]')){
+        e.preventDefault();openListings();return;
+      }
       const a = e.target.closest('a[data-tab]');
       if (a) {
         e.preventDefault();
@@ -851,7 +978,7 @@
         navigateWorkspace(a.getAttribute('href'));
         show(a.dataset.tab,a.dataset.tab==='reports'&&active==='reports'&&!state.reports.open);
       } else if (e.target.closest('.sh-refresh,[data-retry]')) {
-        if(active==='store')source.refresh('store','subscription','overview','traffic');
+        if(active==='store')source.refresh('store','subscription','overview','traffic','branding');
         else if(active==='subscriptions')source.refresh('subscription','billing');
         else if(active==='payments')source.refresh('funds',state.payments.kind);
         else if(state.reports.open)source.refresh(state.reports.kind);
@@ -860,15 +987,26 @@
     };
     // A user can complete a Store change only on eBay. Re-read the plan once on return,
     // without polling the browser or loading other reports and balances.
-    let checkSubscription=false;
+    let checkSubscription=false,checkProfile=false;
     if(!sandbox)page.addEventListener('click',e=>{
       const link=e.target.closest('a.sh-external');
+      if(link?.href==='https://www.ebay.com/sh/str/edit'){
+        checkProfile=true;
+        source.invalidate('store');
+        return;
+      }
       if(!link||!link.href.startsWith('https://www.ebay.com/sub/'))return;
       checkSubscription=true;
       source.invalidate('subscription','billing');
     },{signal:events.signal});
     function returned(){
-      if(!checkSubscription||document.hidden)return;
+      if(document.hidden)return;
+      if(checkProfile){
+        checkProfile=false;
+        source.invalidate('store');
+        if(active==='store')view.querySelector('.sh-identity')?.dispatchEvent(new Event('ebay-profile'));
+      }
+      if(!checkSubscription)return;
       checkSubscription=false;
       if(active==='subscriptions')show('subscriptions',true);
       else if(active==='store'){
@@ -886,6 +1024,10 @@
     if(!sandbox)window.addEventListener('sourcefy-seller-hub',e=>{
       if(e.detail?.storeId!==storeId)return;
       source.invalidate('overview',...(e.detail.kind==='inventory'?['listings']:[]));
+      if(e.detail.kind==='branding'){
+        if(active==='store')view.querySelector('.sh-identity')?.dispatchEvent(new CustomEvent('brand-change',{detail:e.detail.revision}));
+        return;
+      }
       if(active!=='store')return;
       clearTimeout(inventoryTimer);
       inventoryTimer=setTimeout(()=>view.querySelector('.sh-inventory')?.dispatchEvent(new Event('update-inventory')),250);
@@ -893,7 +1035,7 @@
     show(tab);
     return {show,dispose() { epoch++;clearTimeout(inventoryTimer);events.abort();release?.();source.close();page.onclick=null; }};
   }
-  return { mount,createSource,period,reportCsv,order,listing,money,chart,tableRow,safeUrl,categoryList,ebayLinks,planInfo,planReviewUrl,plans,planStrip,payoutGroup,payoutLabel,reportsMenu,paymentKind };
+  return { mount,createSource,period,reportCsv,order,listing,money,chart,tableRow,safeUrl,storefront,storeCard,categoryList,ebayLinks,planInfo,planReviewUrl,plans,planStrip,payoutGroup,payoutLabel,reportsMenu,paymentKind };
   }
   const live=buildHub();
   if(typeof module!=='undefined'&&module.exports)module.exports=live;
