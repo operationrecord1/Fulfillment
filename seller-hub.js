@@ -790,7 +790,7 @@
     function simulationTools(message=''){
       if(!sandbox)return;
       const bar=page.querySelector('.sh-sim-bar'),state=source.simulation.read();
-      bar.innerHTML=`<div><strong>Sandbox</strong><span>Test data only · No live charges</span></div>
+      bar.innerHTML=`<div><span>No live charges</span></div>
         <div><time datetime="${state.day}">${icon('calendar')}${labelDate(state.day)}</time>
         <button type="button" data-next-month>Advance month ${icon('right')}</button>
         <button type="button" data-reset>${icon('reset')} Reset</button></div>
