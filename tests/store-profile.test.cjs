@@ -6,23 +6,51 @@ const account={seller:'different_username',store:'Workspace'};
 
 test('the live profile has three visible edit controls and directs each view to its actual destination',()=>{
   const html=storeCard(shop,account);
-  assert.deepEqual([...html.matchAll(/data-brand="(\w+)"/g)].map(m=>m[1]),['banner','logo','name']);
+  assert.deepEqual([...html.matchAll(/data-brand="(\w+)"/g)].map(m=>m[1]).sort(),['banner','logo','name']);
   assert.match(html,/Ink &amp; Paper/);
   assert.match(html,/src="https:\/\/i\.ebayimg\.com\/icon.jpg"/);
   assert.match(html,/href="#workspace\/listings"/);
   assert.match(html,/href="https:\/\/www.ebay.com\/str\/papershop" target="_blank" rel="noopener noreferrer"/);
   assert.doesNotMatch(html,/About|Last opened|different_username|2026-05-01|#buyer|Featured listings|data-tab/);
-  const override=storeCard(shop,account,{name:'<img src=bad>',banner:'data:image/webp;base64,dGVzdA==',logo:'data:image/svg+xml,<svg>'});
+  const custom={name:'<img src=bad>',banner:'data:image/webp;base64,dGVzdA==',logo:'data:image/svg+xml,<svg>'};
+  const real=storeCard(shop,account,custom);
+  assert.match(real,/Ink &amp; Paper/);
+  assert.match(real,/Preview draft/);
+  assert.doesNotMatch(real,/src=bad|data:image|store-cover\.webp/);
+  const override=storeCard(shop,account,custom,true,true);
   assert.match(override,/&lt;img src=bad&gt;/);
   assert.match(override,/src="data:image\/webp;base64,dGVzdA=="/);
   assert.doesNotMatch(override,/src=bad>|image\/svg/);
   assert.ok(override.includes(shop.url));
+  assert.match(override,/Show eBay/);
+});
+test('the real card uses the connected eBay banner, never a draft, workspace alias or stock picture',()=>{
+  const image='https://i.ebayimg.com/images/g/example/s-l1600.webp';
+  const brand={ebay_banner:image,revision:'r1'};
+  const html=storeCard(shop,account,brand);
+  assert.ok(html.includes(image)&&html.includes(shop.logo));
+  assert.doesNotMatch(html,/Preview draft|Show eBay|store-cover|Workspace/);
+  const next=storeCard({...shop,name:'Renamed',banner:'https://i.ebayimg.com/new.jpg'},account,brand);
+  assert.ok(next.includes('Renamed')&&next.includes('https://i.ebayimg.com/new.jpg')&&!next.includes(image));
+  const noImage=storeCard(null,account,{ebay_banner:'https://i.ebayimg.com.evil.test/external.jpg'});
+  assert.doesNotMatch(noImage,/Workspace|different_username|sh-cover|store-cover|<img/);
+  assert.match(noImage,/Change banner/);
+});
+test('the banner editor accepts only direct eBay image URLs, without tracking, scripts, credentials or redirects',async()=>{
+  const {ebayBannerLink}=await import('../seller-store-editor.mjs');
+  const url='https://i.ebayimg.com/images/g/a8-_Yt~v/s-l1600.webp';
+  assert.equal(ebayBannerLink(' '+url+' '),url);
+  for(const bad of [url.replace('https:','http:'),url.replace('i.','user@i.'),url.replace('.com/','.com.evil.test/'),
+    url.replace('.webp','.svg'),url+'?redirect',url+'#token','javascript:alert(1)',null])
+    assert.equal(ebayBannerLink(bad),'');
 });
 test('only marketplace storefront links are allowed, never guess the public URL from the seller name',()=>{
   for(const url of ['https://www.ebay.com/','http://www.ebay.com/str/hello','https://www.ebay.com.evil.test/str/foo','https://www.ebay.com/sh/str/edit','javascript:void(0)',null]){
     assert.equal(storefront(url),'');
   }
   assert.equal(storefront('https://stores.ebay.com/Ink-and-paper'),'https://stores.ebay.com/Ink-and-paper');
+  assert.equal(storefront('https://www.ebay.com/str/papershop?tracking=123#home'),shop.url);
+  assert.equal(storefront('https://links.ebay.com/str/shop'),'');
   const fallback=storeCard(null,account);
   assert.doesNotMatch(fallback,/href="https:/);
   assert.match(fallback,/href="#workspace\/listings"/);

@@ -41,13 +41,19 @@ export function cropRect(w,h,tw,th,x,y,zoom){
  return {left:(w-width)*clamp(x),top:(h-height)*clamp(y),width,height};
 }
 
-export function openProfileEditor({identity,field,icon,custom,name,logo,submit,file}){
+export function ebayBannerLink(value){
+ const url=String(value??'').trim();
+ return /^https:\/\/i\.ebayimg\.com\/images\/g\/[A-Za-z0-9_~-]{4,100}\/s-l[0-9]{2,4}\.(?:webp|jpe?g|png)$/.test(url)?url:'';
+}
+
+export function openProfileEditor({identity,field,icon,custom,name,logo,banner,submit,file}){
  const dialog=document.createElement('dialog');
  const nameMode=field==='name',round=field==='logo';
  const title=nameMode?'Edit store name':'Change '+field;
- const resetText=nameMode?'Use eBay name':round&&logo?'Use eBay logo':'Remove '+field;
+ const baseImage=round?logo:banner;
+ const resetText='Discard draft';
  const [width,height]=round?[300,300]:[1280,290];
- dialog.className='sh-dialog sh-brand-dialog'+(nameMode?' sh-edit-name':'');
+ dialog.className='sh-dialog sh-brand-dialog'+(nameMode?' sh-edit-name':round?' sh-edit-logo':'');
  dialog.setAttribute('aria-labelledby','sh-brand-heading');
  const photo=`<div class="sh-crop-area ${round?'is-logo':'is-banner'}">
    <div class="sh-crop-stage">
@@ -66,7 +72,7 @@ export function openProfileEditor({identity,field,icon,custom,name,logo,submit,f
  <button type="button" class="sh-file-pick" data-pick>
    <span class="sh-upload-icon">${icon('upload')}</span>
    <span><strong>Upload ${field}</strong><span class="sh-drop-hint"> or drop a file here</span>
-    <small>${width} × ${height} px · JPG, PNG or WebP under 12 MB</small></span>
+    <small>${width} × ${height} px · JPG, PNG, WebP · &lt;12&nbsp;MB</small></span>
    <span class="sh-pick-label">Choose file</span>
  </button>`;
  dialog.innerHTML=`<form class="sh-sheet">
@@ -74,25 +80,29 @@ export function openProfileEditor({identity,field,icon,custom,name,logo,submit,f
     <button type="button" class="sh-close" aria-label="Close" data-close>${icon('close')}</button></div>
    <div class="sh-sheet-body">
     ${nameMode?'<label class="sh-name-field">Store name<input type="text" maxlength="35" autocomplete="off" required></label>':photo}
+    ${field==='banner'?`<label class="sh-name-field sh-link-field" hidden>eBay banner image link<input type="url" placeholder="https://i.ebayimg.com/images/…" autocomplete="off" maxlength="180" spellcheck="false"></label>`:''}
     <div class="sh-brand-links">
      <a href="https://www.ebay.com/sh/str/edit" class="sh-external" target="_blank" rel="noopener noreferrer">Edit on eBay ${icon('launch')}</a>
+     ${field==='banner'?'<button type="button" data-link-mode>Use eBay image link</button>':''}
      ${custom[field]?`<button type="button" data-default>${resetText}</button>`:''}
     </div>
     <p class="sh-brand-note" role="status" hidden></p>
    </div>
    <div class="sh-brand-footer">
     <button type="button" class="sh-button" data-close>Cancel</button>
-    <button type="submit" class="sh-button sh-primary" disabled>Save to Sourcefy</button>
+    <button type="submit" class="sh-button sh-primary" disabled>Save draft</button>
    </div>
  </form>`;
  const q=s=>dialog.querySelector(s),form=q('form'),note=q('.sh-brand-note'),apply=q('[type=submit]'),restore=q('[data-default]');
  const input=q('input[type=text]'),picker=q('[type=file]'),choose=q('[data-pick]'),canvas=q('canvas'),original=q('.sh-original');
  const tools=q('.sh-crop-tools'),compare=q('[data-compare]'),slider=q('[type=range]'),reset=q('[data-crop-reset]');
+ const linkField=q('.sh-link-field'),link=q('[type=url]'),switchMode=q('[data-link-mode]');
+ let linking=false,verified='',checking;
  let bitmap=null,loading=false,saving=false,disposed=false,comparing=false,revert=false,stale=false;
  let x=.5,y=.5,zoom=1,drag=null,roomX=0,roomY=0;
  const cleanup=()=>{
    if(disposed)return;
-   disposed=true;bitmap?.close();bitmap=null;
+   disposed=true;bitmap?.close();bitmap=null;checking=null;
    if(canvas){canvas.width=0;canvas.height=0}
    dialog.remove();
  };
@@ -107,7 +117,19 @@ export function openProfileEditor({identity,field,icon,custom,name,logo,submit,f
  function paint(){
    if(disposed)return;
    const locked=loading||saving||stale;
-   if(restore)restore.disabled=locked||revert;
+   if(!saving)apply.textContent=linking?'Save link':revert?'Discard draft':'Save draft';
+   if(restore){restore.disabled=locked||revert;restore.hidden=linking}
+   if(switchMode){
+     linkField.hidden=!linking;link.disabled=locked;switchMode.disabled=locked;
+     switchMode.textContent=linking?'Use file upload':'Use eBay image link';
+     choose.hidden=linking;
+   }
+   if(linking){
+     canvas.hidden=tools.hidden=true;
+     original.hidden=false;
+     apply.disabled=locked||!verified||verified===baseImage;
+     return;
+   }
    if(nameMode){
      input.disabled=saving||stale;
      apply.disabled=locked||(!revert&&(!input.value.trim()||input.value.trim()===(custom.name||name)));
@@ -147,15 +169,41 @@ export function openProfileEditor({identity,field,icon,custom,name,logo,submit,f
    img.onerror=()=>{img.remove()};
    img.src=src;original.append(img);
  }
- const baseImage=round?logo:'assets/store-cover.webp';
+ if(switchMode){
+   switchMode.onclick=()=>{
+     linking=!linking;checking=null;verified='';message();
+     showOriginal(linking||comparing||revert?baseImage:custom[field]||baseImage);
+     paint();
+     if(linking){link.value=baseImage||'';link.focus();link.select()}
+   };
+   link.oninput=()=>{
+     checking=null;verified='';paint();
+     const src=ebayBannerLink(link.value);
+     showOriginal(baseImage);
+     if(!src||src===baseImage){
+       message(!src&&link.value.trim()?'Paste a direct i.ebayimg.com image link.':'',true);
+       return;
+     }
+     message('Checking image…');
+     const img=new Image();
+     checking=img;img.referrerPolicy='no-referrer';img.alt='New banner';
+     img.onload=()=>{
+       if(disposed||checking!==img)return;
+       if(img.naturalWidth<img.naturalHeight*2){message('Choose a wide store banner.',true);return}
+       verified=src;original.replaceChildren(img);message();paint();
+     };
+     img.onerror=()=>{if(checking===img)message('This image could not be loaded. Check the link.',true)};
+     img.src=src;
+   };
+ }
  async function loadImage(f){
-   if(!f||disposed||saving||loading||stale)return;
+   if(!f||disposed||saving||loading||stale||linking)return;
    loading=true;message('Preparing image…');paint();
    try{
      const decoded=await decodeImage(f,field);
      if(disposed){decoded.close();return}
      bitmap?.close();bitmap=decoded;
-     if(revert)showOriginal(custom[field]||baseImage);
+     showOriginal(baseImage);
      revert=comparing=false;
      x=y=.5;zoom=1;draw();message();
      q('.sh-pick-label').textContent='Replace';
@@ -163,7 +211,7 @@ export function openProfileEditor({identity,field,icon,custom,name,logo,submit,f
    finally{loading=false;paint()}
  }
  if(restore)restore.onclick=()=>{
-   revert=true;message('Save to restore the default '+field+'.');
+   revert=true;message('Confirm to remove this Sourcefy draft.');
    if(input)input.value=name;
    else{bitmap?.close();bitmap=null;comparing=false;showOriginal(baseImage);q('.sh-pick-label').textContent='Choose file'}
    paint();
@@ -178,7 +226,7 @@ export function openProfileEditor({identity,field,icon,custom,name,logo,submit,f
    dialog.ondragover=e=>{e.preventDefault();choose.classList.add('dragging')};
    dialog.ondragleave=e=>{if(!dialog.contains(e.relatedTarget))choose.classList.remove('dragging')};
    dialog.ondrop=e=>{e.preventDefault();choose.classList.remove('dragging');loadImage(e.dataTransfer?.files?.[0])};
-   compare.onclick=()=>{comparing=!comparing;paint()};
+   compare.onclick=()=>{comparing=!comparing;if(comparing)showOriginal(baseImage);paint()};
    reset.onclick=()=>{x=y=.5;zoom=1;draw();paint()};
    slider.oninput=()=>{zoom=Number(slider.value)/100;draw();paint()};
    canvas.onpointerdown=e=>{
@@ -213,8 +261,8 @@ export function openProfileEditor({identity,field,icon,custom,name,logo,submit,f
    for(const b of exits)b.disabled=true;
    apply.textContent='Saving…';message();paint();
    try{
-     const value=revert?null:nameMode?input.value.trim():canvas.toDataURL('image/webp',.91);
-     await submit(value);
+     const value=linking?verified:revert?null:nameMode?input.value.trim():canvas.toDataURL('image/webp',.91);
+     await submit(value,linking?'ebay_banner':field);
      if(!disposed)close();
    }catch(e){
      if(disposed)return;
@@ -222,11 +270,13 @@ export function openProfileEditor({identity,field,icon,custom,name,logo,submit,f
      message(stale?'Store details changed. Close and reopen to use the latest version.':
        e.message==='invalid_profile'?'Check the store '+field+' and try again.':'Could not save. Check your connection and try again.',true);
      saving=false;for(const b of exits)b.disabled=false;
-     apply.textContent='Save to Sourcefy';paint();
+     paint();
    }
  };
  identity.after(dialog);dialog.showModal();paint();
  if(input){input.focus();input.select()}
  if(file)loadImage(file);
- return {get open(){return dialog.open},close};
+ return {get open(){return dialog.open},close,closeIfUnchanged(){
+   if(!disposed&&!saving&&!loading&&!bitmap&&!linking&&!revert&&(!input||input.value===(custom.name||name)))close();
+ }};
 }

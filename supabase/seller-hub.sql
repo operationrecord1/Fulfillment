@@ -21,13 +21,16 @@ end $$;
 revoke all on function fulfillment_private.seller_hub_access(uuid) from public,anon,authenticated;
 
 -- Store profile. The public eBay store is edited in Seller Hub on eBay.
--- These three optional overrides belong only to the connected store in Sourcefy.
+-- Keep the public eBay image reference separate from the three Sourcefy drafts.
 create table fulfillment_private.seller_hub_branding (
   store_id uuid not null references public.stores(id) on delete cascade,
   seller_id text not null,
   name text,
   logo text,
   banner text,
+  ebay_banner text constraint seller_hub_banner_cdn check (
+    ebay_banner ~ '^https://i[.]ebayimg[.]com/images/g/[A-Za-z0-9_~-]{4,100}/s-l[0-9]{2,4}[.](webp|jpe?g|png)$'
+  ),
   revision uuid not null default gen_random_uuid(),
   primary key (store_id,seller_id)
 );
@@ -66,7 +69,7 @@ exception when invalid_parameter_value or invalid_text_representation then retur
 end $$;
 revoke all on function fulfillment_private.seller_hub_image(text,int,int) from public,anon,authenticated;
 
-create function fulfillment_private.seller_hub_brand(target uuid, seller text, field_name text, field_value text, expected_revision uuid)
+create or replace function fulfillment_private.seller_hub_brand(target uuid, seller text, field_name text, field_value text, expected_revision uuid)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare sid text; saved fulfillment_private.seller_hub_branding%rowtype;
 begin
@@ -76,26 +79,32 @@ begin
   if sid is null then raise exception 'Check the connected seller' using errcode='42501'; end if;
   if field_name is null then
     select * into saved from fulfillment_private.seller_hub_branding b where b.store_id=target and b.seller_id=sid;
-    return jsonb_build_object('name',saved.name,'logo',saved.logo,'banner',saved.banner,'revision',saved.revision);
+    return jsonb_build_object('name',saved.name,'logo',saved.logo,'banner',saved.banner,
+      'ebay_banner',saved.ebay_banner,'revision',saved.revision);
   end if;
-  if field_name not in ('name','logo','banner') then raise exception 'Unknown field' using errcode='22023'; end if;
+  if field_name not in ('name','logo','banner','ebay_banner') then raise exception 'Unknown field' using errcode='22023'; end if;
   if field_name='name' then
     field_value:=btrim(field_value);
     if field_value is not null and (length(field_value) not between 1 and 35 or field_value ~ '[[:cntrl:]]' or field_value !~ '[^[:space:]]')
       then raise exception 'Invalid store name' using errcode='22023'; end if;
+  elsif field_name='ebay_banner' then
+    if field_value is not null and (length(field_value)>180 or
+      field_value !~ '^https://i[.]ebayimg[.]com/images/g/[A-Za-z0-9_~-]{4,100}/s-l[0-9]{2,4}[.](webp|jpe?g|png)$')
+      then raise exception 'Invalid eBay banner' using errcode='22023'; end if;
   elsif field_value is not null and not fulfillment_private.seller_hub_image(field_value,
     case when field_name='logo' then 300 else 1280 end,case when field_name='logo' then 300 else 290 end)
     then raise exception 'Invalid store image' using errcode='22023';
   end if;
   if expected_revision is null then
-    insert into fulfillment_private.seller_hub_branding(store_id,seller_id,name,logo,banner)
+    insert into fulfillment_private.seller_hub_branding(store_id,seller_id,name,logo,banner,ebay_banner)
     values(target,sid,case when field_name='name' then field_value end,case when field_name='logo' then field_value end,
-      case when field_name='banner' then field_value end)
+      case when field_name='banner' then field_value end,case when field_name='ebay_banner' then field_value end)
     on conflict do nothing returning * into saved;
   else
     update fulfillment_private.seller_hub_branding b set
       name=case when field_name='name' then field_value else b.name end,
       logo=case when field_name='logo' then field_value else b.logo end,
+      ebay_banner=case when field_name='ebay_banner' then field_value else b.ebay_banner end,
       banner=case when field_name='banner' then field_value else b.banner end, revision=gen_random_uuid()
     where b.store_id=target and b.seller_id=sid and b.revision=expected_revision returning * into saved;
   end if;
@@ -115,7 +124,7 @@ revoke all on function fulfillment_private.seller_hub_brand(uuid,text,text,text,
 grant execute on function fulfillment_private.seller_hub_brand(uuid,text,text,text,uuid),
   public.seller_hub_branding(uuid,text,text,text,uuid) to authenticated;
 
--- Only the revision travels with inventory updates. Fetch the images once per version on the Store tab.
+-- Return the small CDN reference with the overview. Load full drafts only on demand.
 create or replace function public.seller_hub_store(target uuid) returns jsonb
 language plpgsql stable security definer set search_path='' as $$
 begin
@@ -124,6 +133,7 @@ begin
     select jsonb_build_object(
       'store',s.name,'seller',c.username,'connected',c.seller_id is not null,
       'goal',t.goal,'revision',t.revision,'brand_revision',b.revision,
+      'ebay_banner',b.ebay_banner,'has_draft',b.name is not null or b.banner is not null or b.logo is not null,
       'counts',coalesce((select jsonb_object_agg(state,n) from (
         select coalesce(r.data#>>'{listing,listingTerms,lifecycleTerms,listingStatus}','UNKNOWN') state,count(*) n
         from fulfillment_private.ebay_records r where r.store_id=s.id and r.resource='listings'
