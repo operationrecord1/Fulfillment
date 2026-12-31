@@ -198,7 +198,7 @@ const OfferDetails=(()=>{
     return `<div class="sl-tile od-ref receipt-ref" role="group" aria-label="${name} product" data-market="${key}">
       <a class="sl-out od-brandline receipt-link" href="${esc(ref.url)}" target="_blank" rel="noopener noreferrer" aria-label="Open on ${name}, product ${esc(ref.id)}, in a new tab">
         ${logo}
-        <span class="receipt-open"><span>Open<span class="receipt-where"> on ${name}</span></span>${arrow}</span>
+        <span class="receipt-open"><span>Open on ${name}</span>${arrow}</span>
       </a>
       <button type="button" class="sl-copy-id" data-kind="id" aria-label="Copy ${name} ${label} ${esc(ref.id)}" data-hint="Copy ${label}">
         <span class="od-label">${key==='ebay'?'Item ID':'ASIN'}</span>

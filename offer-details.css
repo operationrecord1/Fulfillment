@@ -97,7 +97,7 @@
   .sl-tile.od-ref .od-logo .sl-ebay {width:38px}
   .sl-tile.od-ref .od-logo .sl-amazon {width:22px}
 }
-@container links (max-width:260px) {
+@container links (max-width:289px) {
   .sl-links .sl-tile {grid-column:1/-1}
 }
 
@@ -239,6 +239,14 @@
   #sl-ledger.od-ledger .sl-sheet {padding:0;transform:none}
 }
 }
+/* A visible workspace sidebar narrows this frame. Give the listing enough
+   space for both full marketplace names while keeping the quote readable. */
+@media(min-width:841px) and (max-width:1100px) {
+  .layout:has(.od-fold) {
+    grid-template-columns:minmax(clamp(300px,36vw,350px),.8fr) minmax(0,1.45fr);
+    column-gap:clamp(32px,calc(16vw - 125px),52px);
+  }
+}
 @media(min-width:841px) and (max-width:980px) {
   .layout {--od-title:1.035rem}
   .layout .price button.od-fold .sl-heading {gap:6px}
@@ -353,7 +361,7 @@
     grid-template-columns:minmax(0,1.58fr) minmax(0,1fr);
     gap:10px;padding-inline:8px;
   }
-  #sl-ledger .receipt-costs-list {grid-template-columns:max-content minmax(0,1fr) max-content;column-gap:9px}
+  #sl-ledger .receipt-costs-list {grid-template-columns:max-content minmax(0,1fr) max-content;column-gap:13px}
   #sl-ledger .receipt-line {font-size:.84rem;padding-inline:6px}
   #sl-ledger .receipt-line .receipt-money {font-size:.92rem}
   #sl-ledger .receipt-line .receipt-basis {font-size:.775rem}
@@ -520,12 +528,14 @@
   .sl-links .receipt-ref .od-logo .sl-ebay {width:37px}
   .sl-links .receipt-ref .od-logo .sl-amazon {width:22px}
 }
-@container links (max-width:343px){
-  .sl-links .receipt-ref .receipt-open .receipt-where {display:none}
-  .sl-links .receipt-ref .receipt-open {font-size:.81rem;gap:5px;padding-inline:6px}
-}
-@container links (max-width:260px){
-  .sl-links .receipt-ref .receipt-open .receipt-where {display:inline}
+@container links (min-width:290px) and (max-width:343px){
+  .layout .sl-links .sl-tile.od-ref {padding-inline:4px}
+  .layout .sl-links .sl-tile.od-ref .od-brandline {padding-inline:2px;gap:2px}
+  .sl-links .receipt-ref .receipt-open {font-size:.75rem;gap:3px;padding-inline:2px;margin:0 -2px 0 0}
+  .sl-links .receipt-ref .od-logo .sl-ebay {width:32px}
+  .sl-links .receipt-ref .od-logo .sl-amazon {width:19px}
+  .sl-links .receipt-ref .receipt-launch {width:12px;height:12px}
+  .sl-links .receipt-ref .receipt-open>span {white-space:normal;text-wrap:balance}
 }
 @container links (max-width:387px){
   .layout .sl-links .sl-tile.od-ref {

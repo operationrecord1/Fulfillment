@@ -149,7 +149,7 @@ if(!frame){
   labels=new MutationObserver(label);labels.observe(frame,{attributes:true,attributeFilter:['data-count']});label();
  }
 };
- frame.src='./offer-desk-v7.html?v=26&'+mode;
+ frame.src='./offer-desk-v7.html?v=27&'+mode;
  split.after(frame);
 }
 frame.update=()=>update?.(frame.contentWindow);
