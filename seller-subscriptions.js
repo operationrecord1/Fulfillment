@@ -115,7 +115,7 @@
         const rate=special?p.annual:p[choice];
         const alt=p.monthly==null?'Annual plan only':monthly?usd(p.annual)+'/mo with a year':usd(p.monthly)+' month to month';
         const sameTerm=selected&&active()?.term===choice;
-        const cta=pending?'Review change':selected?(!p.monthly?'Billing details':info.yearly?'Change to monthly':'Change to yearly'):special?'Review yearly':'Select and review';
+        const cta=pending?'Review change':selected?(!p.monthly?'View billing':info.yearly?'Change to monthly':'Change to yearly'):special?'Review yearly':'Select and review';
         const sub=special||!monthly?'With a 1-year plan':'Month to month';
         return `<article class="sh-plan${selected?' is-current':''}" aria-label="${p.name} Store">
           <div>${selected?'<span class="sh-current">'+(sameTerm||special?'Current plan':'Current tier')+'</span>':''}
@@ -144,7 +144,7 @@
     function openDialog(heading,body,footer='',focus=true){
       if(!dialog.open)lastFocus=shell.ownerDocument.activeElement;
       dialog.innerHTML=`<div class="sh-sheet"><div class="sh-row"><h2 id="sh-dialog-title">${esc(heading)}</h2>
-        <button type="button" class="sh-close" aria-label="Close" data-close>×</button></div>
+        <button type="button" class="sh-close" aria-label="Close dialog" data-close>×</button></div>
         <div class="sh-sheet-body">${body}</div><div class="sh-footer">${footer}</div></div>`;
       actions('[data-close]').forEach(b=>b.onclick=()=>dialog.close());
       if(!dialog.open)dialog.showModal();

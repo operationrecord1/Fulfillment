@@ -405,3 +405,10 @@
   .seller-hub .sh-caption {font-size:11px;gap:8px}
   .seller-hub .sh-caption a {font-size:12px}
 }
+/* The primary monthly target belongs to the live dashboard. */
+body.order-workspace .om.workspace-shell:has(.sandbox-hub:not([hidden]))>.om-head .om-report-nav {display:none!important}
+@media(max-width:540px){
+  body.order-workspace .om.workspace-shell:has(.sandbox-hub:not([hidden]))>.om-head .ws-current-page::after {display:none!important}
+  .om .sandbox-workspace:has(.sandbox-hub:not([hidden])) .sandbox-tabs {scrollbar-width:none;overscroll-behavior-inline:contain}
+  .om .sandbox-workspace:has(.sandbox-hub:not([hidden])) .sandbox-tabs::-webkit-scrollbar {display:none}
+}
