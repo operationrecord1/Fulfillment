@@ -109,10 +109,12 @@ function paymentPage(data, payouts, offset) {
   const rows = list(items).map(item => payouts ? {
     id: text(item.payoutId), date: text(item.payoutDate || item.lastAttemptedPayoutDate),
     status: text(item.payoutStatus), amount: amount(item.amount), count: count(item.transactionCount),
-    lastAttempt: text(item.lastAttemptedPayoutDate)
+    lastAttempt: text(item.lastAttemptedPayoutDate),
+    note: text(item.payoutStatusDescription, 300)
   } : {
     id: text(item.transactionId), date: text(item.transactionDate), type: text(item.transactionType),
     order: text(item.orderId), status: text(item.transactionStatus), amount: amount(item.amount),
+    note: item.transactionStatus === 'FUNDS_ON_HOLD' ? text(item.transactionMemo, 300) : '',
     entry: text(item.bookingEntry), fee: amount(item.totalFeeAmount), payout: text(item.payoutId)
   });
   const total = count(data.total);

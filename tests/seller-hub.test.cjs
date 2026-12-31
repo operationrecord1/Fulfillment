@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const {
-  period, reportCsv, order, listing, money, chart, tableRow, safeUrl, categoryList, createSource, ebayLinks, planInfo, planStrip, planReviewUrl, plans, payoutGroup, reportsMenu
+  period, reportCsv, order, listing, money, chart, tableRow, safeUrl, categoryList, createSource, ebayLinks, planInfo, planStrip, planReviewUrl, plans, payoutGroup, reportsMenu, paymentKind
 } = require('../seller-hub.js');
 
 const dashboard=fs.readFileSync('dashboard.js','utf8');
@@ -176,6 +176,19 @@ test('held transactions, unsuccessful payouts, transfers underway and sent payou
   assert.equal(payoutGroup('UNKNOWN'),'other');
   assert.match(tableRow('holds',{status:'FUNDS_ON_HOLD'}),/Funds on hold/);
   assert.match(reportCsv('holds',[{id:'A',status:'FUNDS_ON_HOLD'}]),/Transaction ID/);
+});
+
+test('direct payment links select the requested data and display only escaped eBay notes',()=>{
+  assert.equal(paymentKind('holds'),'holds');
+  assert.equal(paymentKind('payments'),'payouts');
+  assert.equal(paymentKind('transactions'),'transactions');
+  assert.equal(paymentKind('reports'),null);
+  const row={status:'FUNDS_ON_HOLD',note:'Awaiting <delivery>'};
+  assert.match(tableRow('holds',row),/Awaiting &lt;delivery&gt;/);
+  assert.doesNotMatch(tableRow('holds',row),/<delivery>/);
+  assert.match(reportCsv('holds',[row]),/eBay note/);
+  assert.match(tableRow('payouts',{status:'REVERSED',note:'Payout returned'}),/Payout returned/);
+  assert.match(reportCsv('payouts',[{note:'=bad'}]),/"'=bad"/);
 });
 
 test('the reports landing only renders choices, with the first read deferred to a selection',()=>{

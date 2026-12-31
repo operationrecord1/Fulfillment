@@ -183,6 +183,17 @@
 .seller-hub .sh-goal [role=status] {color:#176346}
 .seller-hub .sh-goal [role=alert],.seller-hub .sh-warning {color:#8a4318}
 
+.seller-hub .sh-quote {display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:12px}
+.om .seller-hub .sh-quote select {height:34px}
+.om .seller-hub .sh-results .sh-payment-note {max-width:320px;white-space:normal;overflow-wrap:anywhere;color:var(--sh-muted);font-size:12px}
+.om .seller-hub .sh-results small.sh-payment-note {display:block;margin-top:4px}
+@container(max-width:680px) {
+  .om .seller-hub .sh-results td.sh-payment-note {max-width:none}
+  .om .seller-hub .sh-results td:has(small.sh-payment-note) {display:block}
+  .om .seller-hub .sh-results td:has(small.sh-payment-note):before {float:left}
+  .om .seller-hub .sh-results small.sh-payment-note {max-width:none}
+}
+
 /* Report picker and payment filters */
 .seller-hub .sh-report-menu {padding-top:26px}
 .seller-hub .sh-report-menu .sh-row {margin-bottom:15px}

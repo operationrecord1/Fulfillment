@@ -36,7 +36,7 @@
     transactions: ['Date', 'Type', 'Order ID', 'Payout ID', 'Status', 'Amount'],
     payouts: ['Date', 'Payout ID', 'Transactions', 'Status', 'Amount']
   };
-  columns.holds = columns.transactions;
+  columns.holds = ['Date','Order ID','Payout ID','Status','eBay note','Amount'];
   const paths = {
     store:'M3 10l2-6h14l2 6M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M5 13v7h14v-7M10 20v-5h4v5',
     launch:'M14 4h6v6m0-6L10 14M10 5H5v14h14v-5',
@@ -134,7 +134,7 @@
       case 'traffic': return [r.date,r.impressions,r.views,r.transactions,ratio(r)];
       case 'orders': return [r.id,r.date,r.items,r.payment,r.state,amountValue(r)];
       case 'listings': return [r.id,r.name,r.sku,r.available,r.sold,r.varies ? 'Varies' : amountValue(r)];
-      case 'holds':
+      case 'holds': return [r.date,r.order,r.payout,titleCase(r.status),r.note,amountValue(r)];
       case 'transactions': return [r.date,titleCase(r.type),r.order,r.payout,titleCase(r.status),amountValue(r)];
       case 'payouts': return [r.date,r.id,r.count,titleCase(r.status),amountValue(r)];
     }
@@ -143,11 +143,13 @@
     const headers = [...columns[kind]];
     if (kind !== 'traffic') headers.push('Currency');
     if (kind === 'transactions' || kind === 'holds') headers.push('Transaction ID','Entry','Fee','Fee currency');
+    if (kind === 'payouts') headers.push('eBay note','Last attempt (UTC)');
     if (headers.includes('Date')) headers[headers.indexOf('Date')] = kind === 'traffic' ? 'Date (Pacific)' : 'Date (UTC)';
     return csv(headers,rows.map(r => {
       const values = cells(kind,r);
       if (kind !== 'traffic') values.push(r.amount?.currency);
       if (kind === 'transactions' || kind === 'holds') values.push(r.id,r.entry,r.fee?.value,r.fee?.currency);
+      if (kind === 'payouts') values.push(r.note,r.lastAttempt);
       return values;
     }));
   }
@@ -373,13 +375,24 @@
         const changeTerm=picked===plan&&yearly&&picked.monthly;
         choices.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
         selection.hidden=false;
-        const cost=changeTerm?picked.monthly:picked.annual;
-        const termText=changeTerm?'monthly rate':'1-year rate';
-        const url=picked===plan&&!picked.monthly?planManage:planReviewUrl(picked,plan);
-        selection.innerHTML=`<div><strong>${picked.name} Store · ${usd(cost)}/mo</strong> <span>(${termText})</span>
-          <p>${formatted(picked.limit)} fixed-price insertions per month. Review and confirm the subscription on eBay.</p>
-          ${plan&&i<plans.indexOf(plan)&&yearly?'<p class="sh-warning">An early termination fee may apply to this change.</p>':''}</div>
-          ${external('Review on eBay',url,'sh-button sh-primary')}`;
+        function quote(monthlyRate){
+          const cost=monthlyRate?picked.monthly:picked.annual;
+          const termText=monthlyRate?'monthly rate':'1-year rate';
+          const canCompare=picked.monthly&&picked!==plan;
+          const url=picked===plan&&!picked.monthly?planManage:planReviewUrl(picked,plan);
+          selection.innerHTML=`<div><strong>${picked.name} Store · ${usd(cost)}/mo</strong> <span>(${termText})</span>
+            ${canCompare?`<label class="sh-quote">Compare rates <select aria-label="Compare billing terms">
+              <option value="annual"${monthlyRate?'':' selected'}>1-year plan</option>
+              <option value="monthly"${monthlyRate?' selected':''}>Month to month</option></select></label>`:''}
+            <p>${formatted(picked.limit)} fixed-price insertions per month. Choose the final term and confirm on eBay.</p>
+            ${plan&&i<plans.indexOf(plan)&&yearly?'<p class="sh-warning">An early termination fee may apply to this change.</p>':''}</div>
+            ${external('Review on eBay',url,'sh-button sh-primary')}`;
+          if(canCompare)selection.querySelector('select').onchange=e=>{
+            quote(e.target.value==='monthly');
+            selection.querySelector('select').focus({preventScroll:true});
+          };
+        }
+        quote(Boolean(changeTerm));
         selection.focus({preventScroll:true});
         selection.scrollIntoView({block:'nearest'});
       });
@@ -569,6 +582,9 @@
         const issue = /failed|blocked|hold|cancelled|reversed/i.test(value);
         if(kind==='payouts'&&issue&&row.lastAttempt)content+=' · '+labelDate(row.lastAttempt,false);
         content = `<span class="sh-status${ok ? ' sh-ok' : issue ? ' sh-issue' : ''}">${content}</span>`;
+        if(kind==='payouts'&&issue&&row.note)content+='<small class="sh-payment-note">'+esc(row.note)+'</small>';
+      } else if (label === 'eBay note') {
+        cls='sh-payment-note';
       } else if (label === 'Order ID' && value) {
         content = `<a href="#workspace/orders/product/${encodeURIComponent(value)}">${esc(value)}</a>`;
       } else if (label === 'Listing') {
@@ -597,7 +613,10 @@
       </div>`;
   }
 
-  function recordsPage(view,source,current,state,payments) {
+  function paymentKind(tab){
+    return tab==='holds'||tab==='transactions'?tab:tab==='payments'?'payouts':null;
+  }
+  function recordsPage(view,source,current,state,payments,navigate) {
     const sections = ['payouts','holds','transactions'];
     const selector = payments ? `<div class="sh-switch" role="group" aria-label="Payment activity">
       ${sections.map(k => `<button type="button" data-kind="${k}" aria-pressed="${state.kind === k}">${reports[k]}</button>`).join('')}</div>` :
@@ -691,6 +710,7 @@
         const key = e.target.closest('[data-kind]')?.dataset.kind;
         if (!key || key === state.kind) return;
         state.kind = key;
+        navigate(route(key==='payouts'?'payments':key));
         view.querySelectorAll('[data-kind]').forEach(b => b.setAttribute('aria-pressed',String(b.dataset.kind === key)));
         reset();
       };
@@ -782,7 +802,12 @@
     });
     links.addEventListener('click',e => { if (e.target.closest('a')) links.open = false; });
     function show(next,force = false) {
-      const key = next==='subscriptions'||Object.hasOwn(tabs,next) ? next : 'store';
+      const requested=paymentKind(next);
+      const key=requested?'payments':next==='subscriptions'||Object.hasOwn(tabs,next)?next:'store';
+      if(requested&&!force&&state.payments.kind!==requested){
+        state.payments.kind=requested;
+        force=true;
+      }
       const top = key==='subscriptions'?'store':key;
       if(key!=='reports')state.reports.open=false;
       if (!force && key === active) return;
@@ -802,7 +827,7 @@
       release = key === 'store' ? storePage(view,source,current,state.store)
         : key === 'subscriptions' ? subscriptionsPage(view,source,current)
         : key === 'reports'&&!state.reports.open ? reportsMenu(view,state.reports,()=>show('reports',true))
-        : recordsPage(view,source,current,state[key],key === 'payments');
+        : recordsPage(view,source,current,state[key],key === 'payments',navigateWorkspace);
     }
     page.onclick = e => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -824,6 +849,30 @@
         show(active,true);
       }
     };
+    // A user can complete a Store change only on eBay. Re-read the plan once on return,
+    // without polling the browser or loading other reports and balances.
+    let checkSubscription=false;
+    page.addEventListener('click',e=>{
+      const link=e.target.closest('a.sh-external');
+      if(!link||!link.href.startsWith('https://www.ebay.com/sub/'))return;
+      checkSubscription=true;
+      source.invalidate('store');
+    },{signal:events.signal});
+    function returned(){
+      if(!checkSubscription||document.hidden)return;
+      checkSubscription=false;
+      if(active==='subscriptions')show('subscriptions',true);
+      else if(active==='store'){
+        const id=epoch;
+        source.store().then(data=>{
+          if(id===epoch)view.querySelector('.sh-sub-slot').innerHTML=planStrip(data);
+        }).catch(error=>{
+          if(id===epoch)view.querySelector('.sh-sub-slot').innerHTML=errorNotice(error);
+        });
+      }
+    }
+    window.addEventListener('focus',returned,{signal:events.signal});
+    document.addEventListener('visibilitychange',returned,{signal:events.signal});
     let inventoryTimer;
     window.addEventListener('sourcefy-seller-hub',e=>{
       if(e.detail?.storeId!==storeId)return;
@@ -836,6 +885,6 @@
     return {show,dispose() { epoch++;clearTimeout(inventoryTimer);events.abort();release?.();source.close();page.onclick=null; }};
   }
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { mount,createSource,period,reportCsv,order,listing,money,chart,tableRow,safeUrl,categoryList,ebayLinks,planInfo,planReviewUrl,plans,planStrip,payoutGroup,payoutLabel,reportsMenu };
+    module.exports = { mount,createSource,period,reportCsv,order,listing,money,chart,tableRow,safeUrl,categoryList,ebayLinks,planInfo,planReviewUrl,plans,planStrip,payoutGroup,payoutLabel,reportsMenu,paymentKind };
   } else root.SellerHub = { mount };
 })(typeof window === 'undefined' ? globalThis : window);

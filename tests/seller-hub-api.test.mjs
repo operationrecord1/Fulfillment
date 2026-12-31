@@ -111,10 +111,11 @@ test('held funds are queried independently of payout dates and never include oth
     assert.equal(u.pathname,'/sell/finances/v1/transaction');
     assert.equal(u.searchParams.get('filter'),'transactionStatus:{FUNDS_ON_HOLD}');
     assert.equal(u.searchParams.get('offset'),'100');
-    return Response.json({total:101,transactions:[{transactionStatus:'FUNDS_ON_HOLD',orderId:'test',transactionId:'held'}]});
+    return Response.json({total:101,transactions:[{transactionStatus:'FUNDS_ON_HOLD',orderId:'test',transactionId:'held',transactionMemo:'Waiting for delivery'}]});
   });
   assert.equal(data.rows[0].order,'test');
   assert.equal(data.rows[0].payout,'');
+  assert.equal(data.rows[0].note,'Waiting for delivery');
   await assert.rejects(readHub(parsed,'token',async()=>Response.json({transactions:[{transactionStatus:'PAYOUT'}]})),/invalid_response/);
   assert.throws(()=>readInput({...input('holds'),offset:1}),/invalid_range/);
 });
@@ -138,10 +139,11 @@ test('funds, payout privacy, multi-page results and no activity responses', asyn
     assert.equal(params.get('offset'),'100');
     assert.match(params.get('filter'),/^payoutDate:/);
     return Response.json({total:201,payouts:Array.from({length:100},(_,i) => ({
-      payoutId:i,bankReference:'bank',payoutInstrument:{account:'private'},transactionCount:3,amount:dollars('14.50')
+      payoutId:i,payoutStatusDescription:'Waiting to retry',bankReference:'bank',payoutInstrument:{account:'private'},transactionCount:3,amount:dollars('14.50')
     }))});
   });
   assert.equal(page.next,200);
+  assert.equal(page.rows[0].note,'Waiting to retry');
   assert.doesNotMatch(JSON.stringify(page),/bank|private/);
   const empty = await readHub(input('transactions'),'t',async () => new Response(null,{status:204}));
   assert.deepEqual(empty,{rows:[],total:0,next:null});
