@@ -149,7 +149,7 @@ if(!frame){
   labels=new MutationObserver(label);labels.observe(frame,{attributes:true,attributeFilter:['data-count']});label();
  }
 };
- frame.src='./offer-desk-v7.html?v=25&'+mode;
+ frame.src='./offer-desk-v7.html?v=26&'+mode;
  split.after(frame);
 }
 frame.update=()=>update?.(frame.contentWindow);
@@ -227,6 +227,19 @@ $('#title').textContent=taskName(active)+' · '+rows.length+(cache.partial?.incl
 $('#list').innerHTML=rows.map((x,i)=>'<button data-row="'+i+'" aria-pressed="'+(x===r)+'">'+pic(x)+'<span><b>'+escape(x.title||x.item||x.id)+'</b><small>'+escape(x.id)+' · '+escape(active===0?'Awaiting shipment':String(x.status||'').replaceAll('_',' '))+'</small></span></button>').join('');
 desk(root,active===8&&r?'live':null,w=>w.showStore?.(rows,r.id,{
  store,select:id=>{selected=id;render()},
+ // Only the live store bridge can persist supplier links. The database
+ // rejects changes when another session has already linked the listing.
+ async saveSupplier(item,asin){
+   const offers=group(8);
+   if(disposeSignal.aborted||active!==8||r.item!==item||!offers.includes(r)||
+      (offers.find(row=>row.id===selected)||offers[0])!==r||r.asin||!/^[A-Z0-9]{10}$/.test(asin))
+     throw Error('Listing changed. Refresh and review again.');
+   const {data,error}=await client.rpc('ebay_supplier_product_save',{
+     target:store,item_id:item,product_asin:asin,expected_asin:null
+   });
+   if(error||data?.asin!==asin)throw Error('Unable to save supplier link.');
+   for(const row of group(8))if(row.item===item)row.asin=asin;
+ },
  async send(id,decision,counter){
  const row=group(8).find(x=>x.id===id);
  if(!row||row!==r||disposeSignal.aborted||active!==8)throw Error('Offer changed. Refresh and review again.');
