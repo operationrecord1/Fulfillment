@@ -21,13 +21,13 @@ function dateStamp(value) {
 
 export function readInput(body, now = Date.now()) {
   if (!body || typeof body !== 'object' ||
-      !['store', 'traffic', 'funds', 'transactions', 'payouts', 'holds'].includes(body.action) ||
+      !['store', 'profile', 'subscription', 'traffic', 'funds', 'transactions', 'payouts', 'holds'].includes(body.action) ||
       typeof body.store_id !== 'string' ||
       !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(body.store_id)) {
     throw new HubError('invalid_request', 400);
   }
   const input = { action: body.action, store_id: body.store_id };
-  if (body.action === 'store' || body.action === 'funds') return input;
+  if (['store', 'subscription', 'profile', 'funds'].includes(body.action)) return input;
   const offset = body.offset ?? 0;
   if (!Number.isSafeInteger(offset) || offset < 0 || offset > 100000 || offset % 100) throw new HubError('invalid_range',400);
   if (body.action === 'holds') return {...input,offset};
@@ -123,22 +123,35 @@ function paymentPage(data, payouts, offset) {
   return { rows, total, next: more ? offset + rows.length : null };
 }
 
+function usSubscription(account) {
+  if (account !== null && !Array.isArray(account?.subscriptions)) throw new HubError('invalid_response');
+  const plan = list(account?.subscriptions).find(p => p?.subscriptionType === 'STORE_PLAN' && p.marketplaceId === 'EBAY_US');
+  if (!plan) return { subscribed: false, plan: null };
+  if (!plan.subscriptionLevel) throw new HubError('invalid_response');
+  return { subscribed: true, plan: {
+    level:text(plan.subscriptionLevel,50), unit:text(plan.term?.unit,16), duration:count(plan.term?.value)
+  } };
+}
+
 export async function readHub(input, token, fetcher = fetch) {
   const read = url => get(url, token, fetcher);
   switch (input.action) {
+    case 'subscription':
+      return usSubscription(await read(subscriptions));
+    case 'profile':
     case 'store': {
-      const [info, tree, account] = await Promise.allSettled([read(stores), read(stores + '/categories'), read(subscriptions)]);
+      const [info, tree, account] = await Promise.allSettled([
+        read(stores), read(stores + '/categories'), input.action === 'store' ? read(subscriptions) : null
+      ]);
       if (info.status === 'rejected' && info.reason?.message === 'no_subscription') {
         return { subscribed: false, store: null, categories: [] };
       }
       if (info.status === 'rejected' && tree.status === 'rejected') throw info.reason;
       const s = info.value;
-      const plan = list(account.value?.subscriptions).find(p => p?.subscriptionType === 'STORE_PLAN' && p.marketplaceId === 'EBAY_US');
+      const subscription = Array.isArray(account.value?.subscriptions) ? usSubscription(account.value) : null;
       return {
         subscribed: true,
-        plan: plan && plan.subscriptionLevel ? {
-          level:text(plan.subscriptionLevel,50), unit:text(plan.term?.unit,16), duration:count(plan.term?.value)
-        } : null,
+        plan: subscription?.plan ?? null,
         store: s ? { name: text(s.name), description: text(s.description, 4000), url: ebayUrl(s.url),
           logo: ebayUrl(s.logo?.url, true), opened: text(s.lastOpenedTime) } : null,
         categories: tree.status === 'fulfilled' ? categories(tree.value?.storeCategories) : null

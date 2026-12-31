@@ -104,6 +104,25 @@ test('US Store subscription reads only level and term and cannot modify billing'
   assert.throws(()=>readInput(input('changeSubscription')),/invalid_request/);
 });
 
+test('a plan check only reads the US subscription and never treats missing data as a confirmed level',async()=>{
+  const calls=[];
+  const subscription=readInput({action:'subscription',store_id});
+  const result=await readHub(subscription,'token',async(url,init)=>{
+    calls.push([url,init.method]);
+    return Response.json({subscriptions:[{subscriptionType:'STORE_PLAN',marketplaceId:'EBAY_US',subscriptionLevel:'BASIC',term:{unit:'MONTH',value:1},subscriptionId:'secret'}]});
+  });
+  assert.deepEqual(calls,[['https://api.ebay.com/sell/account/v1/subscription','GET']]);
+  assert.deepEqual(result,{subscribed:true,plan:{level:'BASIC',unit:'MONTH',duration:1}});
+  assert.equal((await readHub(subscription,'token',async()=>Response.json({subscriptions:[]}))).subscribed,false);
+  await assert.rejects(readHub(subscription,'token',async()=>Response.json({})),/invalid_response/);
+  await assert.rejects(readHub(subscription,'token',async()=>new Response('{}',{status:403})),/ebay_access/);
+  const profile=readInput({action:'profile',store_id});
+  const urls=[];
+  await readHub(profile,'token',async url=>{urls.push(url);return Response.json({name:'Demo',storeCategories:[]});});
+  assert.equal(urls.length,2);assert.ok(urls.every(url=>url.includes('/stores/')));
+  for(const action of ['cancel','subscribe','switch','payment'])assert.throws(()=>readInput(input(action)),/invalid_request/);
+});
+
 test('held funds are queried independently of payout dates and never include other statuses',async()=>{
   const parsed=readInput({...input('holds'),offset:100,filter:'ignored'});
   const data=await readHub(parsed,'token',async url=>{

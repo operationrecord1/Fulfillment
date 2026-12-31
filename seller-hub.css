@@ -1,11 +1,13 @@
 /* Seller Hub shares the workspace heading, white canvas and left margin. */
-.om.workspace-shell > .seller-hub {
+.om.workspace-shell > .seller-hub,.om .sandbox-workspace .sandbox-hub {
   --sh-ink:#252b32;
   --sh-muted:#606b78;
   --sh-border:#e2e6eb;
   --sh-tint:#f5f7fa;
   --sh-blue:#2556bf;
   --sh-gap:clamp(20px,3vw,46px);
+}
+.om.workspace-shell > .seller-hub {
   height:100dvh;
   min-width:0;
   overflow:auto;
@@ -239,6 +241,101 @@
   .seller-hub .sh-subscriptions .sh-row h2 {font-size:16px}
   .seller-hub .sh-plan p {font-size:11px}
 }
+
+/* Shared plan comparison, billing and review screens. */
+.seller-hub :is(.sh-head-links,.sh-term-choice,.sh-footer,.sh-dates,.sh-pending,.sh-sim-bar,.sh-sim-bar>div,.sh-calc){display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.seller-hub .sh-head-links {gap:18px}
+.seller-hub .sh-backrow {margin:12px 0 8px}
+.om .seller-hub .sh-backrow .sh-back {margin:0}
+.seller-hub .sh-checked,.seller-hub .sh-dates {font-size:12px;color:var(--sh-muted)}
+.seller-hub .sh-checked.is-verified:before {content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#23875d;margin-right:7px}
+.seller-hub .sh-dates {margin-top:7px;gap:4px 18px}
+.om .seller-hub .sh-sub-links button {font-size:13px;color:var(--sh-blue);height:auto;border:0;background:none;padding:0}
+.om .seller-hub .sh-sub-links button:hover {text-decoration:underline}
+.om .seller-hub .sh-sub-links [data-cancel-plan] {color:#90402c}
+.seller-hub .sh-plan-heading {margin-bottom:23px}
+.seller-hub .sh-plan-heading .sh-switch {width:auto}
+.om .seller-hub .sh-plan-heading .sh-switch button {min-width:78px}
+.seller-hub .sh-more {margin-top:21px;border-block:1px solid var(--sh-border);padding:14px 0;font-size:13px}
+.seller-hub .sh-more summary {display:flex;justify-content:space-between;align-items:center;list-style:none;font-weight:600;gap:8px}
+.seller-hub .sh-more summary::-webkit-details-marker {display:none}
+.seller-hub .sh-more[open] summary svg {transform:rotate(180deg)}
+.seller-hub .sh-calc {margin:18px 0;gap:18px}
+.seller-hub .sh-calc label {display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.om .seller-hub .sh-calc input {width:120px}
+.seller-hub .sh-calc p {flex:1 1 225px;font-size:12px}
+.seller-hub .sh-estimate {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin-bottom:12px}
+.seller-hub .sh-estimate>div {display:grid;gap:4px;align-content:start;background:var(--sh-tint);padding:12px;border-radius:8px;overflow-wrap:anywhere}
+.seller-hub .sh-estimate>div.sh-low {background:#eaf6ef;color:#12583a}
+.seller-hub .sh-estimate span {font-size:12px}
+.seller-hub .sh-more>p {margin-top:8px;font-size:12px}
+.seller-hub .sh-pending {padding:15px 18px;background:#f0f5ff;border-radius:9px;margin-top:14px;font-size:13px}
+.seller-hub .sh-pending>div {flex:1 1 300px}
+.seller-hub .sh-pending p {margin:4px 0 0;color:var(--sh-muted)}
+.om .seller-hub .sh-dialog {color:var(--sh-ink);font:14px/1.5 CommerceInter,Inter,Arial,sans-serif;width:min(540px,calc(100vw - 30px));max-width:none;max-height:calc(100dvh - 36px);margin:auto;inset:0;position:fixed;box-sizing:border-box;border:1px solid var(--sh-border);background:#fff;border-radius:16px;box-shadow:0 18px 76px #11284130;padding:0;overscroll-behavior:contain}
+.om .seller-hub .sh-dialog:not([open]) {display:none}
+.seller-hub .sh-dialog::backdrop {background:rgba(18,29,45,.38)}
+.seller-hub .sh-sheet {padding:20px 24px 22px}
+.seller-hub .sh-sheet>.sh-row {flex-wrap:nowrap}
+.om .seller-hub .sh-close {display:grid;place-items:center;flex:none;padding:0;height:32px;width:32px;font-size:22px;background:var(--sh-tint);border:0;line-height:1}
+.seller-hub .sh-sheet-body {font-size:13px}
+.seller-hub .sh-sheet-body p {margin:10px 0}
+.seller-hub .sh-sheet-body .sh-dialog-env {margin-top:0;color:var(--sh-muted);font-size:12px}
+.seller-hub .sh-sheet-body h3 {font-size:15px;font-weight:620;margin:18px 0 10px}
+.seller-hub .sh-term-choice {justify-content:space-between;margin-top:18px}
+.seller-hub .sh-breakdown {border-block:1px solid var(--sh-border);padding:8px 0;margin:14px 0}
+.seller-hub .sh-breakdown div,.seller-hub .sh-fees li {display:flex;align-items:baseline;gap:18px;justify-content:space-between;padding:7px 0}
+.seller-hub .sh-breakdown dt {color:var(--sh-muted)}
+.seller-hub .sh-breakdown dd {text-align:right;font-weight:560;min-width:0;overflow-wrap:anywhere;margin:0;max-width:60%}
+.seller-hub .sh-breakdown .sh-total {border-top:1px solid var(--sh-border);margin-top:6px;padding-top:12px}
+.seller-hub .sh-total :is(dt,dd) {font-weight:650;color:var(--sh-ink)}
+.seller-hub .sh-fee-note {font-size:12px;line-height:1.55;background:#fff7e6;color:#785217;padding:12px 14px;border-radius:8px}
+.seller-hub .sh-footer {justify-content:flex-end;margin-top:18px;gap:9px}
+.om .seller-hub .sh-danger {background:#a9332e;border-color:#a9332e;color:white}
+.om .seller-hub .sh-danger:enabled:hover {background:#86241f}
+.seller-hub .sh-fees {list-style:none;padding:0;margin:0}
+.seller-hub .sh-fees li {padding:10px 0;border-bottom:1px solid var(--sh-border)}
+.seller-hub .sh-fees li strong {font-weight:550}
+.seller-hub .sh-fees li span {display:block;color:var(--sh-muted);font-size:12px}
+.seller-hub .sh-fees li b {font-weight:600;text-align:right}
+@media (max-width:520px) {
+  .seller-hub .sh-sheet {padding:14px 16px 17px}
+  .seller-hub .sh-breakdown div {gap:9px}
+  .seller-hub .sh-footer {flex-direction:column-reverse}
+  .om .seller-hub .sh-footer .sh-button {width:100%;height:42px}
+}
+@container(max-width:850px) {
+  .seller-hub .sh-estimate {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container(max-width:540px) {
+  .seller-hub .sh-plan-heading .sh-switch {width:100%}
+  .seller-hub .sh-head-links {gap:12px}
+  .seller-hub .sh-backrow {gap:7px}
+  .seller-hub .sh-checked {font-size:11px}
+  .seller-hub .sh-sub-links {gap:10px 14px}
+}
+
+/* The sandbox is a nested panel with its own scroll area and no production sidebar offsets. */
+.om .sandbox-workspace:has(.sandbox-hub:not([hidden])) {top:var(--mobile-header-height,64px);overflow:hidden}
+.sandbox-workspace:has(.sandbox-hub:not([hidden])) .sandbox-inner {display:flex;flex-direction:column;height:100%;min-height:0}
+.sandbox-workspace:has(.sandbox-hub:not([hidden])) .sandbox-tabs {flex:none;margin-bottom:0}
+.om .sandbox-workspace .sandbox-hub {flex:1 1 auto;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;container-type:inline-size;color:var(--sh-ink);font:14px/1.5 CommerceInter,Inter,Arial,sans-serif;font-variant-numeric:tabular-nums;padding:0 clamp(12px,2vw,34px) 46px;scroll-padding:12px}
+.seller-hub .sh-sim-bar {margin:13px 0;background:#fff8e8;border:1px solid #f3e4c2;border-radius:10px;padding:9px 14px;justify-content:space-between;gap:9px;color:#745419;font-size:12px}
+.seller-hub .sh-sim-bar strong {font-size:13px}
+.seller-hub .sh-sim-bar>div {gap:10px}
+.seller-hub .sh-sim-bar time {font-weight:550}
+.om .seller-hub .sh-sim-bar button {font-size:12px;height:30px;color:#664818;border-color:#e4d4b2;padding:0 10px}
+.om .seller-hub .sh-sim-bar svg {width:14px;height:14px}
+.seller-hub .sh-sim-bar :is(p,.sh-confirm-reset) {flex-basis:100%;border-top:1px solid #efdfbc;padding-top:8px;margin:0}
+.seller-hub .sh-sim-bar p {font-weight:550}
+@media(max-width:700px){
+  .om .sandbox-workspace .sandbox-hub {padding:0 6px calc(90px + env(safe-area-inset-bottom))}
+  .om .sandbox-hub .sh-top,.om .sandbox-hub .sh-top nav {border-bottom:0;padding-bottom:0}
+  .seller-hub .sh-sim-bar {padding:10px}
+  .seller-hub .sh-sim-bar>div {gap:6px}
+  .om .seller-hub .sh-sim-bar button {padding-inline:7px}
+}
+
 
 /* The same workspace links move to the header on tablets and the bottom on phones. */
 @media(max-width:1024px) {

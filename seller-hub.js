@@ -1,5 +1,9 @@
 (function (root) {
   'use strict';
+  const planModel=typeof module!=='undefined'&&module.exports?require('./store-plans.js'):root.StorePlans;
+  // Each sandbox mount has its own routes and data adapter, independent of the signed-in hub.
+  function buildHub(sample=null){
+  const sandbox=!!sample;
   const tabs = { store: 'Store', reports: 'Reports', payments: 'Payments' };
   // Seller Hub's US menus. eBay handles all edits, uploads and account operations.
   const destinations = {
@@ -47,7 +51,7 @@
     folder:'M3 5h7l2 3h9v11H3z'
   };
   const icon = name => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[name]}"/></svg>`;
-  const baseRoute = '#workspace/seller-hub';
+  const baseRoute = sandbox?'#workspace/sandbox/seller-hub':'#workspace/seller-hub';
   const route = key => baseRoute + (key === 'store' ? '' : '/' + key);
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
   const formatted = v => v == null ? '—' : v.toLocaleString('en-US');
@@ -65,7 +69,7 @@
     ? new Date(value).toLocaleDateString('en-US', { month:'short', day:'numeric', ...(year ? {year:'numeric'} : {}), timeZone:'UTC' }) : '—';
   const stamp = value => Number.isFinite(Date.parse(value))
     ? new Date(value).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }) : '';
-  function period(days, traffic = false, now = Date.now()) {
+  function period(days, traffic = false, now = sandbox?Date.parse(sample.simulation.read().day+'T12:00:00Z'):Date.now()) {
     // eBay traffic is reported by Pacific calendar day. Other reports use UTC.
     const to = traffic ? new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Los_Angeles'}).format(new Date(now - day)) : ymd(now);
     return { from: ymd(Date.parse(to) - (days - 1) * day), to };
@@ -78,7 +82,7 @@
     } catch {}
     return '';
   }
-  const external = (name, href, cls = '') => safeUrl(href) ?
+  const external = (name, href, cls = '') => !sandbox&&safeUrl(href) ?
     `<a class="sh-external ${cls}" href="${esc(safeUrl(href))}" target="_blank" rel="noopener noreferrer">${esc(name)}${icon('launch')}</a>` : '';
   function ebayLinks(key) {
     const links = destinations[key].map(([label,path]) => external(label,'https://www.ebay.com'+path));
@@ -154,7 +158,7 @@
     }));
   }
   function connectedAccount(username) {
-    return username ? 'eBay · ' + username : 'eBay';
+    return sandbox?'Sandbox · Sample seller':username ? 'eBay · ' + username : 'eBay';
   }
   const errorMessages = {
     store_unavailable:'Check the eBay connection for this store in Settings.',
@@ -227,11 +231,34 @@
       if(local&&new Set(rows.map(r=>r.id)).size!==rows.length)throw new Error('incomplete_page');
       return {rows,asOf,sync};
     }
+    function subscription(){
+      return memo('subscription',()=>invoke('subscription'),60000);
+    }
+    async function store(){
+      // A cold overview combines the three reads in a single round trip. Other pages
+      // can check the subscription alone, without repeating the Store and category calls.
+      const valid=key=>saved.get(key)?.expires>Date.now();
+      if(!valid('store')&&!valid('subscription')){
+        const full=memo('store',()=>invoke('store'),600000);
+        memo('subscription',async()=>{
+          const data=await full;
+          if(!data.plan&&data.subscribed!==false)throw new Error('invalid_response');
+          return {plan:data.plan,subscribed:data.subscribed,asOf:data.asOf};
+        },60000).catch(()=>{});
+        return full;
+      }
+      const [profile,account]=await Promise.allSettled([
+        memo('store',()=>invoke('profile'),600000),subscription()
+      ]);
+      if(profile.status==='rejected')throw profile.reason;
+      return {...profile.value,plan:null,...account.value};
+    }
     return {
       invalidate:forget,
       refresh(...kinds){generation++;if(kinds.length)forget(...kinds);else saved.clear();},
       close(){closed=true;generation++;},
-      store:()=>memo('store',()=>invoke('store'),600000),
+      store,subscription,
+      billing:()=>memo('billing',()=>rpc('seller_hub_billing'),90000),
       overview:()=>memo('overview',()=>rpc('seller_hub_store'),30000),
       async saveGoal(seller,goal,revision){
         const data=await rpc('seller_hub_set_target',{seller,goal_value:goal,expected_revision:revision||null});
@@ -290,7 +317,7 @@
         <div class="sh-series">${bars}</div>
         <div class="sh-ticks">${ticks.map(i => '<span>'+labelDate(rows[i].date,false)+'</span>').join('')}</div>
       </div>
-      <div class="sh-caption"><span>eBay US · Through ${labelDate(last.date)} PT</span><a data-tab="reports" data-traffic href="${route('reports')}">View report ${icon('right')}</a></div>`;
+      <div class="sh-caption"><span>${sandbox?'Sandbox':'eBay US'} · Through ${labelDate(last.date)} PT</span><a data-tab="reports" data-traffic href="${route('reports')}">View report ${icon('right')}</a></div>`;
   }
   function categoryList(nodes) {
     return `<ul>${nodes.map(n => `<li>${n.children?.length
@@ -298,15 +325,7 @@
       : `<span>${icon('folder')}${esc(n.name)}</span>`}</li>`).join('')}</ul>`;
   }
 
-  // US base rates and fixed-price allowances from eBay's Store plan comparison.
-  // The Account API supplies the active level and term. eBay owns the final quote and confirmation.
-  const plans=[
-    {id:'HOBBY',name:'Starter',annual:4.95,monthly:7.95,limit:250,extra:.30},
-    {id:'BASIC',name:'Basic',annual:21.95,monthly:27.95,limit:1000,extra:.25},
-    {id:'PREMIUM',name:'Premium',annual:59.95,monthly:74.95,limit:10000,extra:.10},
-    {id:'ANCHOR',name:'Anchor',annual:299.95,monthly:349.95,limit:25000,extra:.05},
-    {id:'SUPERANCHOR',name:'Enterprise',annual:2999.95,monthly:null,limit:100000,extra:.05}
-  ];
+  const {plans}=planModel;
   const planManage='https://www.ebay.com/sub/manage';
   const planList='https://www.ebay.com/sub/subscriptions';
   const usd=value=>money({value,currency:'USD'});
@@ -330,73 +349,9 @@
       <span>${[term,price!=null?usd(price)+'/mo':'',plan?formatted(plan.limit)+' fixed-price insertions/mo':''].filter(Boolean).join(' · ')}</span></div>
       <a class="sh-button" data-tab="subscriptions" href="${route('subscriptions')}">Manage subscriptions ${icon('right')}</a></div>`;
   }
-  function subscriptionsPage(view,source,current){
-    view.innerHTML=`<a data-tab="store" class="sh-back" href="${route('store')}">${icon('left')} Store overview</a><div class="sh-subscriptions">${loading('Checking subscription…')}</div>`;
-    const container=view.querySelector('.sh-subscriptions');
-    source.store().then(data=>draw(data)).catch(error=>draw(null,error));
-    function draw(data,error){
-      if(!current())return;
-      const {plan,price,label,term,yearly,monthly}=planInfo(data);
-      const link=external('Billing & renewal dates',planManage);
-      const subtext=data?.subscribed===false?'Select a Store plan below.':!plan?'Check your current plan on eBay.':term||'See your billing term on eBay.';
-      container.innerHTML=`<div class="sh-row"><h2>Manage subscriptions</h2>${external('Manage on eBay',planManage)}</div>
-        ${error?errorNotice(error):''}
-        <div class="sh-active-sub">
-          <div><div class="sh-muted">${plan?'Active subscription':'Subscription'}</div><h3>${esc(label)}</h3>
-            <span>${esc(subtext)}</span>${plan?`<span> · ${formatted(plan.limit)} fixed-price insertions/mo</span>`:''}
-            <div class="sh-sub-links">${link}${plan?external('Cancel subscription',planManage):''}</div>
-          </div>
-          <div class="sh-price-summary"><span class="sh-muted">Monthly rate</span><strong>${price!=null?usd(price):'—'}</strong>
-            <span class="sh-muted">USD · before taxes</span></div>
-          <button class="sh-button sh-primary" type="button" data-change>${plan?'Change subscription':'Choose a plan'}</button>
-        </div>
-        <div class="sh-row sh-plan-heading"><h2 tabindex="-1">Review Store plans</h2>${external('Compare on eBay',planList)}</div>
-        <div class="sh-plans">${plans.map((p,i)=>{
-          const active=p===plan;
-          const cta=active?(yearly&&p.monthly?'Change to monthly':monthly?'Change to yearly':'Review plan'):'Select and review';
-          return `<article class="sh-plan${active?' is-current':''}"><div>${active?'<span class="sh-current">Current plan</span>':''}
-            <h3>${p.name}</h3><div class="sh-price"><strong>${usd(p.annual)}</strong>/mo</div>
-            <p>With a 1-year plan</p><p class="sh-muted">${p.monthly?usd(p.monthly)+' month to month':'Annual plan only'}</p></div>
-            <div class="sh-allowance"><strong>${formatted(p.limit)}</strong><p>fixed-price insertions/mo</p><p class="sh-muted">${usd(p.extra)} per extra listing</p></div>
-            <button type="button" class="sh-button" data-plan="${i}" aria-pressed="false">${cta}</button>
-          </article>`;
-        }).join('')}</div>
-        <div class="sh-selection" tabindex="-1" hidden></div>
-        <p class="sh-terms sh-muted">US Store rates. Category rules and early termination fees may apply. eBay confirms the final price, billing term and effective date.</p>`;
-      const selection=container.querySelector('.sh-selection');
-      const choices=Array.from(container.querySelectorAll('[data-plan]'));
-      container.querySelector('[data-change]').onclick=()=>{
-        container.querySelector('.sh-plan-heading h2').focus({preventScroll:true});
-        container.querySelector('.sh-plan-heading').scrollIntoView({block:'start'});
-        choices.find(b=>plans[+b.dataset.plan]!==plan)?.focus({preventScroll:true});
-      };
-      choices.forEach((button,i)=>button.onclick=()=>{
-        const picked=plans[i];
-        const changeTerm=picked===plan&&yearly&&picked.monthly;
-        choices.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
-        selection.hidden=false;
-        function quote(monthlyRate){
-          const cost=monthlyRate?picked.monthly:picked.annual;
-          const termText=monthlyRate?'monthly rate':'1-year rate';
-          const canCompare=picked.monthly&&picked!==plan;
-          const url=picked===plan&&!picked.monthly?planManage:planReviewUrl(picked,plan);
-          selection.innerHTML=`<div><strong>${picked.name} Store · ${usd(cost)}/mo</strong> <span>(${termText})</span>
-            ${canCompare?`<label class="sh-quote">Compare rates <select aria-label="Compare billing terms">
-              <option value="annual"${monthlyRate?'':' selected'}>1-year plan</option>
-              <option value="monthly"${monthlyRate?' selected':''}>Month to month</option></select></label>`:''}
-            <p>${formatted(picked.limit)} fixed-price insertions per month. Choose the final term and confirm on eBay.</p>
-            ${plan&&i<plans.indexOf(plan)&&yearly?'<p class="sh-warning">An early termination fee may apply to this change.</p>':''}</div>
-            ${external('Review on eBay',url,'sh-button sh-primary')}`;
-          if(canCompare)selection.querySelector('select').onchange=e=>{
-            quote(e.target.value==='monthly');
-            selection.querySelector('select').focus({preventScroll:true});
-          };
-        }
-        quote(Boolean(changeTerm));
-        selection.focus({preventScroll:true});
-        selection.scrollIntoView({block:'nearest'});
-      });
-    }
+  function subscriptionsPage(view,source,current,redraw){
+    return root.SellerSubscriptions.mount({view,source,current,redraw,planInfo,planManage,planList,planReviewUrl,
+      esc,external,formatted,usd,money,icon,route,labelDate,stamp,loading,errorNotice,ymd});
   }
 
   function inventoryPanel(inventory,source,current,data,message=''){
@@ -418,7 +373,7 @@
       inventory.querySelector('[role=status]').textContent='';
       box.innerHTML=`<form class="sh-target-form"><label>Target for this store
         <input name="goal" type="number" required min="1" max="10000000" step="1" inputmode="numeric" value="${goal??''}" placeholder="e.g. 10000"></label>
-        <p>For tracking in Sourcefy only. This won’t change your eBay plan or selling limits.</p>
+        <p>${sandbox?'Saved in this sandbox tab only.':'For tracking in Sourcefy only. This won’t change your eBay plan or selling limits.'}</p>
         <div><button type="submit" class="sh-button sh-primary">Save target</button>
         <button type="button" data-cancel>Cancel</button>${goal?'<button type="button" data-clear>Clear</button>':''}</div>
         <div role="alert"></div></form>`;
@@ -480,7 +435,7 @@
         <div class="sh-name"><h2>${esc(name)}</h2><p>${esc(details.join(' · '))}</p>
           ${info?.description ? `<details class="sh-about"><summary>About this store</summary><p>${esc(info.description)}</p></details>` : ''}
         </div>
-        <div class="sh-store-actions">${external('View store',info?.url,'sh-button')}<a class="sh-button sh-primary" href="#workspace/listings">View listings ${icon('right')}</a></div>`;
+        <div class="sh-store-actions">${external('View store',info?.url,'sh-button')}<a class="sh-button sh-primary" href="${sandbox?'#workspace/sandbox/listings':'#workspace/listings'}">View listings ${icon('right')}</a></div>`;
       const img = identity.querySelector('img');
       if (img) img.onerror = () => img.remove();
       if (connected === false) {
@@ -489,7 +444,7 @@
         identity.insertAdjacentHTML('beforeend',errorNotice(profile.reason));
       }
       cats.innerHTML = '<h2>Store categories</h2>' + (profile.value?.subscribed === false ?
-        '<p class="sh-muted">eBay reports no active Store subscription for this account.</p>' :
+        `<p class="sh-muted">${sandbox?'No active Store subscription in this simulation.':'eBay reports no active Store subscription for this account.'}</p>` :
         !Array.isArray(categories) ? errorNotice(profile.reason) : categories.length ?
         categoryList(categories) : '<p class="sh-muted">No custom store categories yet.</p>');
     });
@@ -562,7 +517,7 @@
         return;
       }
       const partial = funds.some(([,v]) => !v);
-      box.innerHTML = `<div class="sh-row"><h2>Funds</h2><span class="sh-muted">Updated ${esc(stamp(data.asOf))}</span></div>
+      box.innerHTML = `<div class="sh-row"><h2>Funds</h2><span class="sh-muted">${sandbox?'Simulated balances':'Updated '+esc(stamp(data.asOf))}</span></div>
         <dl>${funds.map(([name,value]) => `<div><dt>${name==='On hold'?'<button type="button" aria-label="See held transactions" data-held>On hold '+icon('right')+'</button>':name}</dt><dd>${esc(money(value))}</dd></div>`).join('')}</dl>
         ${partial ? '<p class="sh-muted">A dash means eBay did not report that balance.</p>' : ''}`;
       box.querySelector('[data-held]').onclick=()=>box.parentNode.querySelector('[data-kind="holds"]')?.click();
@@ -586,10 +541,10 @@
       } else if (label === 'eBay note') {
         cls='sh-payment-note';
       } else if (label === 'Order ID' && value) {
-        content = `<a href="#workspace/orders/product/${encodeURIComponent(value)}">${esc(value)}</a>`;
+        content = sandbox?esc(value):`<a href="#workspace/orders/product/${encodeURIComponent(value)}">${esc(value)}</a>`;
       } else if (label === 'Listing') {
         cls = 'sh-title';
-        content = external(value || row.id, 'https://www.ebay.com/itm/'+encodeURIComponent(row.id));
+        content = sandbox?esc(value||row.id):external(value || row.id, 'https://www.ebay.com/itm/'+encodeURIComponent(row.id));
       } else if (label === 'SKU') {
         cls = 'sh-sku';
       } else if (['Price','Order total','Amount'].includes(label)) {
@@ -662,7 +617,7 @@
       const start=(n-1)*25,rows=paged?matched:matched.slice(start,start+25);
       downloadBtn.disabled=!total||exporting;
       downloadBtn.title=term||filter!=='all'?'Download matching rows':'Download all rows';
-      const sourceLabel=kind==='orders'||kind==='listings'||records.synced?'Sourcefy · Synced from eBay':'eBay';
+      const sourceLabel=sandbox?'Sandbox · Sample data':kind==='orders'||kind==='listings'||records.synced?'Sourcefy · Synced from eBay':'eBay';
       let dateInfo=kind==='listings'?'Current inventory':kind==='holds'?'Held transactions':
         labelDate(range.from)+' – '+labelDate(range.to)+(kind==='traffic'?' PT':' UTC');
       if(kind==='traffic'&&records.rows.length)dateInfo=labelDate(records.rows.at(-1).date)+' – '+labelDate(records.rows[0].date)+' PT';
@@ -748,7 +703,7 @@
     downloadBtn.onclick = async () => {
       if (!records || exporting || downloadBtn.disabled) return;
       const kind = state.kind, ticket = requestId;
-      const file = 'sourcefy-'+kind+'-'+(range ? range.from+'_'+range.to : ymd(Date.now()))+'.csv';
+      const file = (sandbox?'sourcefy-sandbox-':'sourcefy-')+kind+'-'+(range ? range.from+'_'+range.to : ymd(Date.now()))+'.csv';
       if (!Number.isInteger(records.total)||records.total===matched.length) { download(file,reportCsv(kind,matched));return; }
       exporting = true;
       const controls = [...view.querySelectorAll('select,input,button')];
@@ -779,16 +734,17 @@
   }
 
   function mount({ page, client, storeId, tab, navigateWorkspace,cache }) {
-    const source = createSource(client,storeId,cache);
+    const source = sample||createSource(client,storeId,cache);
     const state = { store:{days:30,metric:'views'}, reports:{days:30,kind:'traffic',open:false}, payments:{days:30,kind:'payouts'} };
     let active, epoch = 0, release;
-    page.setAttribute('aria-label','Seller Hub');
+    page.setAttribute('aria-label',sandbox?'Sandbox Seller Hub':'Seller Hub');
     page.innerHTML = `<div class="sh-inner"><div class="sh-top">
       <nav aria-label="Seller Hub pages">${Object.entries(tabs).map(([k,v]) => `<a href="${route(k)}" data-tab="${k}">${v}</a>`).join('')}</nav>
       <div class="sh-actions"><button type="button" class="sh-refresh" aria-label="Refresh Seller Hub" title="Refresh">${icon('refresh')}</button><details class="sh-links"></details></div>
-      </div><div class="sh-view"></div></div>`;
+      </div>${sandbox?'<div class="sh-sim-bar"></div>':''}<div class="sh-view"></div></div>`;
     const view = page.querySelector('.sh-view');
     const links = page.querySelector('.sh-links');
+    if(sandbox)page.querySelector('.sh-actions').hidden=true;
     const events = new AbortController();
     const outside = e => { if (links.open && !links.contains(e.target)) links.open = false; };
     document.addEventListener('pointerdown',outside,{signal:events.signal});
@@ -801,7 +757,29 @@
       }
     });
     links.addEventListener('click',e => { if (e.target.closest('a')) links.open = false; });
-    function show(next,force = false) {
+    function redraw(message){show(active,true,message);}
+    function simulationTools(message=''){
+      if(!sandbox)return;
+      const bar=page.querySelector('.sh-sim-bar'),state=source.simulation.read();
+      bar.innerHTML=`<div><strong>Sandbox</strong><span>Test data only · No live charges</span></div>
+        <div><time datetime="${state.day}">${labelDate(state.day)}</time>
+        <button type="button" data-next-month>Advance month ${icon('right')}</button>
+        <button type="button" data-reset>Reset</button></div>
+        <div class="sh-confirm-reset" hidden>Reset all simulated plans, charges and targets in this tab?
+          <button type="button" data-keep>Keep changes</button><button type="button" data-do-reset>Reset simulation</button></div>
+        ${message?`<p role="status">${esc(message)}</p>`:''}`;
+      const confirm=bar.querySelector('.sh-confirm-reset');
+      bar.querySelector('[data-reset]').onclick=()=>{confirm.hidden=false;confirm.querySelector('button').focus();};
+      bar.querySelector('[data-keep]').onclick=()=>{confirm.hidden=true;bar.querySelector('[data-reset]').focus();};
+      bar.querySelector('[data-do-reset]').onclick=()=>{source.simulation.send({type:'reset'});redraw('Simulation reset.');};
+      bar.querySelector('[data-next-month]').onclick=()=>{
+        const pending=state.pending;
+        source.simulation.send({type:'advance'});
+        redraw(pending&&!state.pending?(state.active?'Scheduled plan applied.':'Sandbox subscription ended.'):'Sandbox advanced one billing month.');
+      };
+    }
+
+    function show(next,force = false,message='') {
       const requested=paymentKind(next);
       const key=requested?'payments':next==='subscriptions'||Object.hasOwn(tabs,next)?next:'store';
       if(requested&&!force&&state.payments.kind!==requested){
@@ -820,12 +798,13 @@
         else a.removeAttribute('aria-current');
       }
       links.open = false;
-      links.innerHTML = ebayLinks(top);
+      if(!sandbox)links.innerHTML = ebayLinks(top);
+      simulationTools(message);
       view.setAttribute('aria-label',tabs[key]||'Manage subscriptions');
       view.setAttribute('role','region');
       page.scrollTop = 0;
       release = key === 'store' ? storePage(view,source,current,state.store)
-        : key === 'subscriptions' ? subscriptionsPage(view,source,current)
+        : key === 'subscriptions' ? subscriptionsPage(view,source,current,redraw)
         : key === 'reports'&&!state.reports.open ? reportsMenu(view,state.reports,()=>show('reports',true))
         : recordsPage(view,source,current,state[key],key === 'payments',navigateWorkspace);
     }
@@ -842,8 +821,8 @@
         navigateWorkspace(a.getAttribute('href'));
         show(a.dataset.tab,a.dataset.tab==='reports'&&active==='reports'&&!state.reports.open);
       } else if (e.target.closest('.sh-refresh,[data-retry]')) {
-        if(active==='store')source.refresh('store','overview','traffic');
-        else if(active==='subscriptions')source.refresh('store');
+        if(active==='store')source.refresh('store','subscription','overview','traffic');
+        else if(active==='subscriptions')source.refresh('subscription','billing');
         else if(active==='payments')source.refresh('funds',state.payments.kind);
         else if(state.reports.open)source.refresh(state.reports.kind);
         show(active,true);
@@ -852,11 +831,11 @@
     // A user can complete a Store change only on eBay. Re-read the plan once on return,
     // without polling the browser or loading other reports and balances.
     let checkSubscription=false;
-    page.addEventListener('click',e=>{
+    if(!sandbox)page.addEventListener('click',e=>{
       const link=e.target.closest('a.sh-external');
       if(!link||!link.href.startsWith('https://www.ebay.com/sub/'))return;
       checkSubscription=true;
-      source.invalidate('store');
+      source.invalidate('subscription','billing');
     },{signal:events.signal});
     function returned(){
       if(!checkSubscription||document.hidden)return;
@@ -871,10 +850,10 @@
         });
       }
     }
-    window.addEventListener('focus',returned,{signal:events.signal});
-    document.addEventListener('visibilitychange',returned,{signal:events.signal});
+    if(!sandbox)window.addEventListener('focus',returned,{signal:events.signal});
+    if(!sandbox)document.addEventListener('visibilitychange',returned,{signal:events.signal});
     let inventoryTimer;
-    window.addEventListener('sourcefy-seller-hub',e=>{
+    if(!sandbox)window.addEventListener('sourcefy-seller-hub',e=>{
       if(e.detail?.storeId!==storeId)return;
       source.invalidate('overview',...(e.detail.kind==='inventory'?['listings']:[]));
       if(active!=='store')return;
@@ -884,7 +863,17 @@
     show(tab);
     return {show,dispose() { epoch++;clearTimeout(inventoryTimer);events.abort();release?.();source.close();page.onclick=null; }};
   }
-  if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { mount,createSource,period,reportCsv,order,listing,money,chart,tableRow,safeUrl,categoryList,ebayLinks,planInfo,planReviewUrl,plans,planStrip,payoutGroup,payoutLabel,reportsMenu,paymentKind };
-  } else root.SellerHub = { mount };
+  return { mount,createSource,period,reportCsv,order,listing,money,chart,tableRow,safeUrl,categoryList,ebayLinks,planInfo,planReviewUrl,plans,planStrip,payoutGroup,payoutLabel,reportsMenu,paymentKind };
+  }
+  const live=buildHub();
+  if(typeof module!=='undefined'&&module.exports)module.exports=live;
+  else root.SellerHub={
+    mount:live.mount,
+    mountSandbox({page,tab,navigateWorkspace}){
+      let storage;
+      try{storage=root.sessionStorage;}catch{}
+      const sample=root.SandboxSellerHub.create(storage);
+      return buildHub(sample).mount({page,tab,navigateWorkspace});
+    }
+  };
 })(typeof window === 'undefined' ? globalThis : window);
