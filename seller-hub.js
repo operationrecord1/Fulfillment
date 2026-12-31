@@ -1,6 +1,23 @@
 (function (root) {
   'use strict';
   const planModel=typeof module!=='undefined'&&module.exports?require('./store-plans.js'):root.StorePlans;
+  // Motion is a local, on-demand enhancement. Rendering and controls never wait on GSAP.
+  function enableMotion(){
+    if(root.gsap || root.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+      document.querySelector('script[data-seller-motion]'))return;
+    const script=document.createElement('script');
+    script.src='assets/vendor/gsap/gsap.min.js?v=3.13.0';
+    script.dataset.sellerMotion='';
+    script.onerror=()=>script.remove();
+    document.head.appendChild(script);
+  }
+  function reveal(nodes,offset=5){
+    if(!root.gsap||root.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+    const targets=Array.from(nodes).filter(Boolean);
+    if(!targets.length)return;
+    root.gsap.fromTo(targets,{y:offset,opacity:.52},{y:0,opacity:1,duration:.21,ease:'power2.out',
+      stagger:.018,overwrite:'auto',clearProps:'opacity,transform'});
+  }
   // Each sandbox mount has its own routes and data adapter, independent of the signed-in hub.
   function buildHub(sample=null){
   const sandbox=!!sample;
@@ -48,7 +65,15 @@
     refresh:'M20 4v6h-6m-10 10v-6h6M20 10a8 8 0 0 0-14-3M4 14a8 8 0 0 0 14 3',
     right:'m9 6 6 6-6 6', left:'m15 6-6 6 6 6', down:'m6 9 6 6 6-6',
     search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6',
-    folder:'M3 5h7l2 3h9v11H3z'
+    folder:'M3 5h7l2 3h9v11H3z',
+    close:'M6 6l12 12M18 6 6 18',
+    card:'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM2 10h20M6 15h4',
+    calendar:'M4 5h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1ZM8 3v4m8-4v4M3 10h18',
+    reset:'M4 11a8 8 0 1 1 2 7M4 5v6h6',
+    check:'m5 12 4 4L19 6',
+    stop:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM6 6l12 12',
+    compare:'M3 7h18M3 17h18M8 4 5 7l3 3m8 4 3 3-3 3',
+    calculator:'M5 3h14v18H5zM9 7h6m-6 5h.1m5.9 0h.1M9 16h.1m5.9 0h.1'
   };
   const icon = name => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[name]}"/></svg>`;
   const baseRoute = sandbox?'#workspace/sandbox/seller-hub':'#workspace/seller-hub';
@@ -345,13 +370,16 @@
   }
   function planStrip(data){
     const {plan,price,label,term}=planInfo(data);
+    const upcoming=sample?.simulation.read().pending;
+    const change=upcoming?(upcoming.target?planModel.byId(upcoming.target.id).name+' · '+planModel.termName(upcoming.target.term):'Cancellation')+' on '+labelDate(upcoming.date):'';
     return `<div class="sh-plan-strip"><div><strong>${esc(label)}</strong>
-      <span>${[term,price!=null?usd(price)+'/mo':'',plan?formatted(plan.limit)+' fixed-price insertions/mo':''].filter(Boolean).join(' · ')}</span></div>
-      <a class="sh-button" data-tab="subscriptions" href="${route('subscriptions')}">Manage subscriptions ${icon('right')}</a></div>`;
+      <span>${[term,price!=null?usd(price)+'/mo'+(sandbox?'':' US base rate'):'',plan?formatted(plan.limit)+' fixed-price insertions/mo':''].filter(Boolean).join(' · ')}</span>
+      ${change?'<p>'+esc(change)+'</p>':''}</div>
+      <a class="sh-button sh-primary" data-tab="subscriptions" href="${route('subscriptions')}">Manage subscriptions ${icon('right')}</a></div>`;
   }
   function subscriptionsPage(view,source,current,redraw){
     return root.SellerSubscriptions.mount({view,source,current,redraw,planInfo,planManage,planList,planReviewUrl,
-      esc,external,formatted,usd,money,icon,route,labelDate,stamp,loading,errorNotice,ymd});
+      esc,external,formatted,usd,money,icon,route,labelDate,stamp,loading,errorNotice,reveal});
   }
 
   function inventoryPanel(inventory,source,current,data,message=''){
@@ -435,7 +463,7 @@
         <div class="sh-name"><h2>${esc(name)}</h2><p>${esc(details.join(' · '))}</p>
           ${info?.description ? `<details class="sh-about"><summary>About this store</summary><p>${esc(info.description)}</p></details>` : ''}
         </div>
-        <div class="sh-store-actions">${external('View store',info?.url,'sh-button')}<a class="sh-button sh-primary" href="${sandbox?'#workspace/sandbox/listings':'#workspace/listings'}">View listings ${icon('right')}</a></div>`;
+        <div class="sh-store-actions">${external('View store',info?.url,'sh-button')}<a class="sh-button" href="${sandbox?'#workspace/sandbox/listings':'#workspace/listings'}">View listings ${icon('right')}</a></div>`;
       const img = identity.querySelector('img');
       if (img) img.onerror = () => img.remove();
       if (connected === false) {
@@ -734,6 +762,7 @@
   }
 
   function mount({ page, client, storeId, tab, navigateWorkspace,cache }) {
+    enableMotion();
     const source = sample||createSource(client,storeId,cache);
     const state = { store:{days:30,metric:'views'}, reports:{days:30,kind:'traffic',open:false}, payments:{days:30,kind:'payouts'} };
     let active, epoch = 0, release;
@@ -762,14 +791,14 @@
       if(!sandbox)return;
       const bar=page.querySelector('.sh-sim-bar'),state=source.simulation.read();
       bar.innerHTML=`<div><strong>Sandbox</strong><span>Test data only · No live charges</span></div>
-        <div><time datetime="${state.day}">${labelDate(state.day)}</time>
+        <div><time datetime="${state.day}">${icon('calendar')}${labelDate(state.day)}</time>
         <button type="button" data-next-month>Advance month ${icon('right')}</button>
-        <button type="button" data-reset>Reset</button></div>
+        <button type="button" data-reset>${icon('reset')} Reset</button></div>
         <div class="sh-confirm-reset" hidden>Reset all simulated plans, charges and targets in this tab?
           <button type="button" data-keep>Keep changes</button><button type="button" data-do-reset>Reset simulation</button></div>
         ${message?`<p role="status">${esc(message)}</p>`:''}`;
       const confirm=bar.querySelector('.sh-confirm-reset');
-      bar.querySelector('[data-reset]').onclick=()=>{confirm.hidden=false;confirm.querySelector('button').focus();};
+      bar.querySelector('[data-reset]').onclick=()=>{confirm.hidden=false;confirm.querySelector('button').focus();reveal([confirm]);};
       bar.querySelector('[data-keep]').onclick=()=>{confirm.hidden=true;bar.querySelector('[data-reset]').focus();};
       bar.querySelector('[data-do-reset]').onclick=()=>{source.simulation.send({type:'reset'});redraw('Simulation reset.');};
       bar.querySelector('[data-next-month]').onclick=()=>{
@@ -800,6 +829,7 @@
       links.open = false;
       if(!sandbox)links.innerHTML = ebayLinks(top);
       simulationTools(message);
+      if(message)reveal([page.querySelector('.sh-sim-bar [role=status]')]);
       view.setAttribute('aria-label',tabs[key]||'Manage subscriptions');
       view.setAttribute('role','region');
       page.scrollTop = 0;
