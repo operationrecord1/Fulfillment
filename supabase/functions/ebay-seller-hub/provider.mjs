@@ -2,6 +2,8 @@
 const stores = 'https://api.ebay.com/sell/stores/v1/store';
 const subscriptions = 'https://api.ebay.com/sell/account/v1/subscription';
 const finances = 'https://apiz.ebay.com/sell/finances/v1/';
+// Finances OpenAPI gives /billing_activity its own server, unlike /transaction.
+const billingActivity = 'https://api.ebay.com/sell/finances/v1/billing_activity';
 const analytics = 'https://api.ebay.com/sell/analytics/v1/traffic_report';
 const metrics = ['TOTAL_IMPRESSION_TOTAL', 'LISTING_VIEWS_TOTAL', 'TRANSACTION'];
 const day = 86400000;
@@ -78,6 +80,12 @@ async function get(url, token, fetcher) {
   if (response.status === 204) return null;
   const body = await response.json().catch(() => null);
   if (!response.ok || body?.errors?.length) {
+    // Only numerical status codes are safe in diagnostics. Never log a date,
+    // an upstream message, the request URL, or a seller's billing payload.
+    if (url.startsWith(billingActivity + '?')) {
+      const code = text(body?.errors?.[0]?.errorId);
+      console.warn('Store billing check', response.status, /^\d{1,9}$/.test(code) ? code : 'unknown');
+    }
     if (body?.errors?.some(e => String(e.errorId) === '225002')) throw new HubError('no_subscription');
     if (response.status === 401 || response.status === 403) throw new HubError('ebay_access');
     if (response.status === 429) throw new HubError('rate_limit', 429);
@@ -142,13 +150,18 @@ function usSubscription(account) {
 // OTHER_FEES for these charges. A matching amount alone cannot identify a fee.
 function billingLines(data, date) {
   if (data === null) return { rows: [], partial: false };
-  if (!Array.isArray(data.billingActivities) && data.total !== 0) throw new HubError('invalid_response');
+  if (!Array.isArray(data.billingActivities) && data.total !== 0 && data.count !== 0) {
+    console.warn('Store billing check unexpected response');
+    throw new HubError('invalid_response');
+  }
   const rows = [];
   for (const line of list(data.billingActivities)) {
     const key = text(line?.feeType).toLowerCase().replace(/[^a-z]/g, '');
-    const description = text(line?.feeTypeDescription).toLowerCase();
-    const type = key.includes('storesubscription') || key.includes('storessubscription') ||
-      /\b(?:ebay )?stores? (?:premium |basic |starter |anchor |enterprise )?subscription\b/.test(description);
+    const description = text(line?.feeTypeDescription).toLowerCase().replace(/[^a-z]+/g,' ').trim();
+    const type = /stores?subscription|subscription(?:fee)?(?:ebay)?stores?/.test(key) ||
+      /\bstores? (?:premium |basic |starter |anchor |enterprise )?subscription\b/.test(description) ||
+      /\bsubscription (?:fee )?(?:for )?(?:ebay )?(?:premium |basic |starter |anchor |enterprise )?stores?\b/.test(description) ||
+      /^(?:ebay )?(?:premium|basic|starter|anchor|enterprise) store(?: billed at (?:monthly|yearly) rate| monthly fee| yearly fee)?$/.test(description);
     if (!type) continue;
     const value = amount(line.amount);
     const at = text(line.billingTransactionDate);
@@ -171,7 +184,7 @@ export async function readHub(input, token, fetcher = fetch) {
       const end = new Date(Math.min(Date.now(),dateStamp(input.date)+day-1)).toISOString();
       const filter = 'transactionDate:['+input.date+'T00:00:00.000Z..'+end+']';
       const params = new URLSearchParams({ limit:'200',filter });
-      return billingLines(await read(finances + 'billing_activity?' + params), input.date);
+      return billingLines(await read(billingActivity + '?' + params), input.date);
     }
     case 'profile':
     case 'store': {

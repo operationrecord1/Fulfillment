@@ -58,7 +58,7 @@ test('a billing check is a single bounded eBay read with only explicit Store cha
     calls++;
     assert.equal(init.method,'GET');
     const u=new URL(url);
-    assert.equal(u.origin+u.pathname,'https://apiz.ebay.com/sell/finances/v1/billing_activity');
+    assert.equal(u.origin+u.pathname,'https://api.ebay.com/sell/finances/v1/billing_activity');
     assert.equal(u.searchParams.get('limit'),'200');
     assert.equal(u.searchParams.get('filter'),'transactionDate:['+date+'T00:00:00.000Z..'+date+'T23:59:59.999Z]');
     return Response.json({billingActivities:[line,{...line,bookingEntry:'CREDIT',feeType:'STORE_SUBSCRIPTION_EARLY_TERMINATION_FEE'},
@@ -70,6 +70,26 @@ test('a billing check is a single bounded eBay read with only explicit Store cha
   assert.equal(result.rows[1].entry,'CREDIT');
   assert.doesNotMatch(JSON.stringify(result),/private|listingId|token/);
   await assert.rejects(readHub(query,'token',async()=>Response.json({})),/invalid_response/);
+});
+
+test('billing uses eBay Store wording in both directions and rejects unrelated fees and incomplete lines', async () => {
+  const date=new Date(Date.now()-86400000).toISOString().slice(0,10);
+  const query=readInput({...input('billing'),date});
+  const check=payload=>readHub(query,'token',async()=>Response.json(payload));
+  const line={amount:dollars('59.95'),bookingEntry:'DEBIT',billingTransactionDate:date+'T11:20:00.000Z'};
+  const lines=[
+    {feeType:'SubscriptionStore'},
+    {feeTypeDescription:'Subscription fee for Premium Store'},
+    {feeTypeDescription:'eBay Stores - Premium Subscription'},
+    {feeTypeDescription:'Premium Store - Billed at yearly rate'},
+    {feeTypeDescription:'Ad for Premium Store'},
+    {feeTypeDescription:'Subscription fee'},
+    {feeType:'SubscriptionStore',billingTransactionDate:'invalid'}
+  ].map(data=>({...line,...data}));
+  const result=await check({billingActivities:lines});
+  assert.equal(result.rows.length,4);
+  assert.ok(result.rows.every(row=>row.kind==='EBAY_STORE_SUBSCRIPTION_FEE'));
+  assert.deepEqual(await check({count:0}),{rows:[],partial:false});
 });
 
 test('provider only sees eBay token and returned data excludes bank, buyer and token details', async () => {
