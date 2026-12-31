@@ -16,8 +16,10 @@
  body.order-workspace .om.workspace-shell>.om-head>.om-store-mark{display:none}
  .om.workspace-shell .ws-current-page{display:block;color:#454a52;font:500 14px Arial,sans-serif;margin-right:auto}
  .om.workspace-shell .workspace-sidebar{position:fixed;inset:0 auto 0 0;z-index:100;width:288px;box-sizing:border-box;padding:12px 8px;background:transparent;border-right:1px solid transparent;isolation:isolate;display:flex;flex-direction:column;color:#24272c;font:13px Arial,sans-serif;transition:none}
- .workspace-sidebar::before{content:"";position:absolute;inset:0 auto 0 0;width:288px;background:#f9f9f9;border-right:1px solid #ededed;box-sizing:border-box;z-index:-1;pointer-events:none;transform-origin:left center;transform:scaleX(1)}
+ .workspace-sidebar::before{content:"";position:absolute;inset:0 auto 0 0;width:288px;background:#fff;box-sizing:border-box;z-index:-1;pointer-events:none;transform-origin:left center;transform:scaleX(1)}
  .workspace-sidebar.ws-compact::before{transform:scaleX(.1875)}
+ /* Keep the divider in the reserved border pixel, outside the scaling background. */
+ .workspace-sidebar::after{content:"";position:absolute;inset:0 -1px 0 auto;width:1px;background:#e9e9e9;pointer-events:none}
  .workspace-sidebar .ws-brand{height:42px;min-height:42px;display:flex;align-items:center;gap:12px;padding:0 8px;margin-bottom:12px}.ws-brand-name{font-size:18px;font-weight:600;letter-spacing:-.6px}.workspace-sidebar button{cursor:pointer}.workspace-sidebar .ws-collapse{display:grid;place-items:center;width:30px;height:30px;padding:5px;border:0;border-radius:7px;background:transparent;color:#70757d;margin-left:auto}.workspace-sidebar .ws-collapse:hover{background:#e9e9e9}
  .workspace-sidebar svg{width:18px;height:18px;flex-shrink:0}
  .workspace-sidebar .ws-create,.workspace-sidebar .ws-search{display:flex;align-items:center;gap:11px;width:100%;height:36px;min-height:36px;padding:0 12px;border:0;border-radius:8px;text-align:left;font:13px Arial,sans-serif;color:#454a52;background:transparent}.workspace-sidebar .ws-create{background:#ededed;margin-bottom:3px}.workspace-sidebar .ws-search:hover,.workspace-sidebar .ws-create:hover{background:#e6e6e6}
