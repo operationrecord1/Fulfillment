@@ -1,5 +1,5 @@
 (function(){'use strict';
-const paths={dashboard:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',orders:'M4 9h16v12H4zM4 9l3-5h10l3 5M9 13h6',listings:'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5',research:'M15 15l6 6M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0',messages:'M4 4h16v13H9l-5 4zM8 8h8M8 12h5',sandbox:'M9 3h6M10 3v6l-6 10v2h16v-2L14 9V3M7 15h10',settings:'M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',create:'M12 5v14M5 12h14',search:'M15 15l6 6M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0',panel:'M3 4h18v16H3zM9 4v16'};
+const paths={dashboard:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',orders:'M4 9h16v12H4zM4 9l3-5h10l3 5M9 13h6',listings:'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5',research:'M15 15l6 6M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0',messages:'M4 4h16v13H9l-5 4zM8 8h8M8 12h5','seller-hub':'M3 10l2-6h14l2 6M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M5 13v7h14v-7M10 20v-5h4v5',sandbox:'M9 3h6M10 3v6l-6 10v2h16v-2L14 9V3M7 15h10',settings:'M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',create:'M12 5v14M5 12h14',search:'M15 15l6 6M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0',panel:'M3 4h18v16H3zM9 4v16'};
 const icon=name=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[name==='commerce-dashboard'?'dashboard':name]+'"/></svg>';
 window.WorkspaceSidebar={mount({root,nav,profile,userId,investor,onCreate}){
  const events=new AbortController(),key='fulfilment.sidebar.'+userId;
@@ -9,6 +9,19 @@ window.WorkspaceSidebar={mount({root,nav,profile,userId,investor,onCreate}){
  for(const a of nav.querySelectorAll('a')){const label=a.textContent;a.setAttribute('aria-label',label);a.innerHTML=icon(a.dataset.page)+'<span class="ws-link-label"></span>';a.querySelector('span').textContent=label;}
  const crumb=document.createElement('h1');crumb.className='ws-current-page';root.querySelector('.om-head').prepend(crumb);
  const paint=()=>{crumb.textContent=location.hash==='#workspace/dashboard/buyer-offers'?'Buyer Offers':nav.querySelector('[aria-current="page"]')?.getAttribute('aria-label')||'Overview';};const observer=new MutationObserver(paint);observer.observe(nav,{subtree:true,attributes:true,attributeFilter:['aria-current']});window.addEventListener('hashchange',paint,{signal:events.signal});paint();
+ // The phone and tablet navigation is a horizontal strip. Keep the selected page in view.
+ const revealPage=()=>{
+  if(investor||nav.scrollWidth<=nav.clientWidth||matchMedia('(min-width:1025px)').matches)return;
+  const active=nav.querySelector('[aria-current="page"]');
+  if(!active)return;
+  const menu=nav.getBoundingClientRect(),item=active.getBoundingClientRect();
+  if(item.left<menu.left||item.right>menu.right)
+   nav.scrollLeft+=item.left+item.width/2-menu.left-menu.width/2;
+ };
+ const scrollObserver=new ResizeObserver(revealPage);
+ scrollObserver.observe(nav);
+ const pageObserver=new MutationObserver(revealPage);
+ pageObserver.observe(nav,{subtree:true,attributes:true,attributeFilter:['aria-current']});
  const toggle=side.querySelector('.ws-collapse');
  const motion=matchMedia('(prefers-reduced-motion:reduce)');let animations=[];
  function stopMotion(){for(const animation of animations)animation.cancel();animations=[];}
@@ -57,6 +70,6 @@ window.WorkspaceSidebar={mount({root,nav,profile,userId,investor,onCreate}){
  function arrange(){stopMotion();if(desktop.matches){side.querySelector('.ws-page-group').append(nav);side.querySelector('.ws-account').append(profile);}else{head.querySelector('.om-store-mark')?.after(nav);if(!head.contains(nav))head.prepend(nav);head.append(profile);if(search.open)search.close();}hideTip();}
  desktop.addEventListener('change',arrange,{signal:events.signal});arrange();
  motion.addEventListener('change',stopMotion,{signal:events.signal});
- return {dispose(){stopMotion();events.abort();observer.disconnect();search.remove();tip.remove();}};
+ return {dispose(){stopMotion();events.abort();observer.disconnect();scrollObserver.disconnect();pageObserver.disconnect();search.remove();tip.remove();}};
 }};
 })();
