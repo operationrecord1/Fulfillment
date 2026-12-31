@@ -2,7 +2,8 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const { JSDOM } = require("jsdom");
-const source = fs.readFileSync(__dirname + "/workspace-utilities.js", "utf8");
+const source = ["ebay-presentation.js", "message-reader.js", "workspace-utilities.js"]
+  .map((file) => fs.readFileSync(__dirname + "/" + file, "utf8")).join("\n");
 const wait = () => new Promise((r) => setTimeout(r, 0));
 const msg = (id, who, text, date = "2026-12-09T12:00:00Z") => ({
   messageId: id,
@@ -11,7 +12,7 @@ const msg = (id, who, text, date = "2026-12-09T12:00:00Z") => ({
   messageBody: text,
   createdDate: date,
 });
-function setup(handler) {
+function setup(handler, services = {}, customize) {
   const dom = new JSDOM('<main class="workspace-utility"></main>', {
     url: "https://fulfilment.site",
     runScripts: "outside-only",
@@ -59,7 +60,9 @@ function setup(handler) {
       offset: 0,
     },
   };
+  customize?.(members);
   const client = {
+    ...services,
     functions: {
       invoke: async (_, { body }) => {
         calls.push(body);
@@ -199,6 +202,7 @@ test("confirmed reply displays immediately and only one send occurs on double su
   await wait();
   await wait();
   assert.equal(t.d.querySelector("textarea").value, "");
+  assert.equal(t.d.querySelector(".mr-status").textContent, "Message sent");
   assert.match(
     t.d.querySelector(".message-timeline").textContent,
     /Thanks for checking/,
@@ -229,6 +233,13 @@ test("uncertain sends remain locked through edits, switches and refresh", async 
   await t.click("Product a");
   assert.equal(t.d.querySelector("[type=submit]").disabled, true);
   await t.poll();
+  const attachment = t.d.querySelector(".message-attach-button");
+  assert.equal(attachment.disabled, true);
+  assert.equal(t.d.querySelector("#mr-reply-text").readOnly, true);
+  t.d.querySelector(".message-send-feedback button:last-child").click();
+  assert.equal(attachment.disabled, false);
+  assert.equal(t.d.querySelector("#mr-reply-text").readOnly, false);
+  assert.equal(t.d.querySelector("#mr-quick-reply").disabled, false);
   assert.equal(t.calls.filter((x) => x.action === "message_reply").length, 1);
   t.close();
 });
@@ -821,5 +832,233 @@ test("View then Undo goes back to the original filtered folder", async () => {
   assert.equal(search.value, "Notice");
   assert.equal(entries(t).length, 1);
   assert.deepEqual(updates(t), [["e", "ARCHIVE"], ["e", "RESTORE"]]);
+  t.close();
+});
+
+test("the reader looks up only the matched store order, and resync updates status without sending", async () => {
+  const rpc = [];
+  let status = "PAID";
+  const t = setup(undefined, {
+    rpc: async (name, params) => {
+      rpc.push([name, params.target, params.query_text]);
+      return {
+        data: {
+          rows: [
+            { id: "wrong-id", data: { orderPaymentStatus: "FULLY_REFUNDED" } },
+            {
+              id: params.query_text,
+              data: {
+                orderId: params.query_text,
+                buyer: { username: "buyer-a" },
+                lineItems: [{ legacyItemId: "item-a", quantity: 1 }],
+                orderPaymentStatus: status,
+                orderFulfillmentStatus: "NOT_STARTED",
+                pricingSummary: { total: { value: "47.98", currency: "USD" } },
+              },
+            },
+          ],
+        },
+      };
+    },
+  });
+  await wait();
+  assert.equal(rpc.length, 0);
+  await t.click("Product a");
+  assert.equal(ui(t, ".mr-order-status").textContent, "Awaiting shipment");
+  assert.deepEqual(rpc[0], ["ebay_workspace_page", "store", "12-34567-89012"]);
+  assert.equal(ui(t, ".mr-title").href, "https://www.ebay.com/itm/item-a");
+  ui(t, ".mr-context-action").click();
+  assert.match(ui(t, ".mr-details").textContent, /\$47\.98/);
+  ui(t, '[aria-label="Close details"]').click();
+  await t.poll();
+  status = "FULLY_REFUNDED";
+  await t.poll();
+  await wait();
+  assert.equal(ui(t, ".mr-order-status").textContent, "Refunded");
+  assert.equal(t.calls.filter((c) => c.action === "message_reply").length, 0);
+  t.close();
+});
+
+test("reader ignores late lookups, other buyers and missing orders without hiding eBay links", async () => {
+  let resolveOld;
+  let count = 0;
+  const t = setup(undefined, {
+    rpc: async (_, args) => {
+      count++;
+      const data = {
+        rows: [
+          {
+            id: args.query_text,
+            data: {
+              orderPaymentStatus: "FULLY_REFUNDED",
+              buyer: { username: "buyer-a" },
+            },
+          },
+        ],
+      };
+      if (count === 1)
+        return new Promise((done) => (resolveOld = () => done({ data })));
+      return { data };
+    },
+  });
+  await wait();
+  await t.click("Product a");
+  await t.click("Product b");
+  resolveOld();
+  await wait();
+  assert.equal(ui(t, ".mr-order-status").hidden, true);
+  assert.match(ui(t, ".mr-name").textContent, /buyer-b/);
+  ui(t, ".mr-context-action").click();
+  assert.match(ui(t, ".mr-details").textContent, /Status unavailable/);
+  assert.match(ui(t, ".mr-external").href, /12-34567-89012/);
+  assert.doesNotMatch(ui(t, ".mr-details").textContent, /Refunded/);
+  t.close();
+});
+
+test("templates are inserted at the caret without sending and missing fields cannot leak across drafts", async () => {
+  const t = setup();
+  await wait();
+  await t.click("Product a");
+  assert.equal(ui(t, ".mr-tools").children.length, 3);
+  const draft = t.type("One two");
+  draft.setSelectionRange(3, 3);
+  ui(t, "#mr-quick-reply").click();
+  ui(t, '[data-use-template="received"]').click();
+  assert.match(
+    draft.value,
+    /^One Thanks for your order, buyer-a!.*12-34567-89012.* two$/,
+  );
+  assert.equal(t.calls.filter((b) => b.action === "message_reply").length, 0);
+  await t.click("Product b");
+  assert.equal(ui(t, "#mr-reply-text").value, "");
+  await t.click("Product a");
+  assert.equal(ui(t, "#mr-reply-text").value, draft.value);
+  t.type(" ".repeat(10));
+  assert.ok(ui(t, '.message-composer [type="submit"]').disabled);
+  t.type("q".repeat(1999));
+  ui(t, "#mr-quick-reply").click();
+  ui(t, '[data-use-template="thank"]').click();
+  assert.match(ui(t, "#mr-lib-status").textContent, /exceed/);
+  assert.equal(ui(t, "#mr-reply-text").value.length, 1999);
+  t.close();
+});
+
+test("multiple purchases require a deliberate choice before inserting an order ID", async () => {
+  const t = setup(undefined, {}, (members) => {
+    members[0].context.orders.push({ id: "00-00001-00002" });
+  });
+  await wait();
+  await t.click("Product a");
+  const input = ui(t, "#mr-reply-text");
+  ui(t, "#mr-quick-reply").click();
+  ui(t, '[data-use-template="received"]').click();
+  assert.equal(input.value, "");
+  assert.equal(entries(t, "[data-use-order]").length, 2);
+  ui(t, '[data-use-order="1"]').click();
+  assert.match(input.value, /00-00001-00002/);
+  assert.doesNotMatch(input.value, /12-34567-89012/);
+  assert.equal(t.calls.filter((b) => b.action === "message_reply").length, 0);
+  t.close();
+});
+
+test("Find in conversation preserves buyer links, supports literal search and clears on switch", async () => {
+  const t = setup();
+  await wait();
+  t.threads.a.messages[0].messageBody =
+    '<a href="https://www.ebay.com/help">Item (A)</a> and item (A)';
+  await t.click("Product a");
+  ui(t, '[aria-label="Find in conversation"]').click();
+  const search = ui(t, ".mr-find input");
+  search.value = "item (a)";
+  search.dispatchEvent(new t.w.Event("input"));
+  assert.equal(ui(t, ".mr-counter").textContent, "1 / 2");
+  ui(t, '[aria-label="Next match"]').click();
+  assert.equal(ui(t, ".mr-counter").textContent, "2 / 2");
+  ui(t, '[aria-label="Close search"]').click();
+  assert.equal(entries(t, ".mr-match").length, 0);
+  assert.equal(ui(t, ".message-bubble a").href, "https://www.ebay.com/help");
+  assert.equal(ui(t, ".message-bubble a").textContent, "Item (A)");
+  await t.click("Product b");
+  assert.equal(ui(t, ".mr-find input").value, "");
+  t.close();
+});
+
+test("notification search leaves the original sandbox, CTA and document intact", async () => {
+  const t = setup();
+  await wait();
+  t.threads.e.messages[0].messageBody =
+    '<a style="background:#0064d2" href="https://www.ebay.com/help">See refund details</a>';
+  await t.click("We sent your payout");
+  const frame = ui(t, ".message-email"),
+    doc = frame.srcdoc;
+  ui(t, '[aria-label="Find in conversation"]').click();
+  const search = ui(t, ".mr-find input");
+  search.value = "refund";
+  search.dispatchEvent(new t.w.Event("input"));
+  assert.equal(ui(t, ".mr-snippet mark").textContent, "refund");
+  assert.equal(frame.srcdoc, doc);
+  assert.match(doc, /#0064d2/);
+  assert.equal(
+    frame.getAttribute("sandbox"),
+    "allow-popups allow-popups-to-escape-sandbox",
+  );
+  assert.equal(ui(t, ".message-composer"), null);
+  assert.equal(ui(t, ".message-context"), null);
+  t.close();
+});
+
+test("flags are scoped to the signed-in account and store, and never change eBay or save drafts", async () => {
+  const t = setup(undefined, {
+    auth: {
+      getSession: async () => ({
+        data: { session: { user: { id: "staff-1" } } },
+      }),
+    },
+  });
+  await wait();
+  await t.click("Product a");
+  t.type("private draft data");
+  const before = t.calls.length;
+  ui(t, '[aria-label="Flag for follow-up"]').click();
+  assert.equal(t.calls.length, before);
+  const storage = t.w.localStorage,
+    key = "sourcefy:messages:store:staff-1:flags";
+  assert.deepEqual(JSON.parse(storage.getItem(key)), ["FROM_MEMBERS:a"]);
+  assert.doesNotMatch(
+    JSON.stringify(storage),
+    /private draft|buyer-a|12-34567/,
+  );
+  await t.click("Product b");
+  assert.equal(
+    ui(t, '[aria-label="Flag for follow-up"]').getAttribute("aria-pressed"),
+    "false",
+  );
+  await t.click("Product a");
+  ui(t, '[aria-label="Remove from follow-up"]').click();
+  assert.deepEqual(JSON.parse(storage.getItem(key)), []);
+  t.close();
+});
+
+test("a reader action targets only the open conversation and keeps the normal inbox Undo path", async () => {
+  const t = setup();
+  await wait();
+  await t.click("Product a");
+  ui(t, '[aria-label="More actions"]').click();
+  ui(t, '.mr-menu [aria-label="Archive"]').click();
+  await wait();
+  await wait();
+  assert.deepEqual(
+    updates(t).filter(([, op]) => op === "ARCHIVE"),
+    [["a", "ARCHIVE"]],
+  );
+  assert.ok(ui(t, ".message-empty"));
+  const undo = entries(t, ".message-feedback button").find(
+    (el) => el.textContent === "Undo",
+  );
+  assert.ok(undo);
+  undo.click();
+  await wait();
+  await wait();
+  assert.deepEqual(updates(t).at(-1), ["a", "RESTORE"]);
   t.close();
 });

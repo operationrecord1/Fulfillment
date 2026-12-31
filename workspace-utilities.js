@@ -391,6 +391,10 @@
         const close = button("Close image", () => dialog.close(), "close");
         close.className = "message-lightbox-close";
         const img = image(url, name, "message-lightbox-image");
+        // Blob URLs are accepted only for this reader's own unsent local files.
+        if (url.startsWith("blob:") && [...attachments.values()].some(
+          (files) => files.some((file) => file.preview === url),
+        )) img.src = url;
         img.loading = "eager";
         dialog.append(close, img);
         dialog.onclick = (event) => {
@@ -421,6 +425,7 @@
         target.replaceChildren(wrap);
       }
       function emptyThread() {
+        reader.reset();
         thread.removeAttribute("aria-busy");
         thread.classList.remove("notification-thread");
         const empty = make("div", "", "message-empty");
@@ -436,6 +441,7 @@
         thread.replaceChildren(empty);
       }
       function showError(target, error, retry) {
+        if (target === thread) reader.reset();
         target.removeAttribute("aria-busy");
         const el = make("div", "", "message-error");
         el.setAttribute("role", "alert");
@@ -454,7 +460,7 @@
         emptyThread();
       }
       function saveDraft() {
-        const input = thread.querySelector("textarea");
+        const input = thread.querySelector(".message-composer textarea");
         if (renderedKey && input) drafts.set(renderedKey, input.value);
       }
       // Keep the controls mounted so search, focus and keyboard navigation survive list updates.
@@ -1155,50 +1161,29 @@
           }
         }
       }
-      function headerFor(x) {
-        const who = party(x.row, x.seller, x.source),
-          header = make("div", "", "message-thread-header");
-        header.append(
-          button("Back to inbox", closeThread, "back"),
-
-          x.source === "FROM_EBAY"
-            ? make("span", "")
-            : link(who, "https://www.ebay.com/usr/" + encodeURIComponent(who)),
-        );
-        return header;
-      }
-      function contextCard(x) {
-        const row = x.row,
-          meta = row.context || {};
-        if (!row.referenceId && !meta.title) return null;
-        const card = make("div", "", "message-context");
-        if (safeUrl(meta.image, true))
-          card.append(image(meta.image, "", "message-context-image"));
-        const copy = make("div");
-        copy.append(
-          link(
-            meta.title || title(row),
-            "https://www.ebay.com/itm/" + encodeURIComponent(row.referenceId),
-          ),
-        );
-        for (const order of meta.orders || []) {
-          const line = make("div", "", "message-order-link");
-          line.append(
-            make("span", "Order number: "),
-            link(
-              order.id,
-              "https://www.ebay.com/ord/show?orderid=" +
-                encodeURIComponent(order.id),
-            ),
-          );
-          copy.append(line);
-        }
-        card.append(copy);
-        return card;
-      }
+      // Keep inbox selection independent of actions on the open conversation.
+      const reader = window.SourcefyMessageReader({
+        thread, client, storeId, make, button, link, image, avatar, bodyText, party,
+        key, safeUrl, showImage, closeThread, rows: () => rows, open, locationOf, isUnread,
+        async update(id, action) {
+          if (disposed || !active || key(active) !== id) return;
+          if (sending || syncing || mutating || loading || reading.has(id))
+            return "Wait for the current update to finish.";
+          if (selected.size) return "Clear your selection before using conversation actions.";
+          const x = rows.find((entry) => key(entry) === id);
+          if (!x) return "Refresh this folder before updating the conversation.";
+          const marking = action === "READ" || action === "UNREAD";
+          const before = marking ? (isUnread(x) ? "UNREAD" : "READ") : locationOf(x);
+          if (action === before) return;
+          await commit([{ x, action, before, original: x.row }]);
+          if (disposed || active == null || key(active) !== id) return;
+          if (selected.has(id)) return "Could not update this conversation.";
+          if (marking) return action === "READ" ? "Marked as read" : "Marked as unread";
+        },
+      });
       function renderThread(x, data, keepScroll = false) {
         saveDraft();
-        const oldInput = thread.querySelector("textarea"),
+        const oldInput = thread.querySelector(".message-composer textarea"),
           restoreFocus = keepScroll && document.activeElement === oldInput,
           caret = oldInput?.selectionStart;
         renderedKey = key(x);
@@ -1209,13 +1194,7 @@
               90,
           oldScroll = previous?.scrollTop || 0;
         thread.removeAttribute("aria-busy");
-        thread.classList.toggle(
-          "notification-thread",
-          x.source === "FROM_EBAY",
-        );
-        thread.replaceChildren(headerFor(x));
-        const card = contextCard(x);
-        if (card) thread.append(card);
+        reader.start(x);
         const timeline = make("div", "", "message-timeline");
         timeline.setAttribute("role", "log");
         timeline.setAttribute("aria-label", "Message history");
@@ -1355,23 +1334,27 @@
           input.placeholder = "Send message";
           input.maxLength = 2000;
           input.rows = 1;
-          input.readOnly = sending;
+          input.readOnly = sending || uncertain.has(key(x));
           input.value = drafts.get(key(x)) || "";
           send.type = "submit";
           send.disabled =
             !input.value.trim() || sending || uncertain.has(key(x));
           feedback.setAttribute("role", "status");
+          const locked = () => sending || uncertain.has(key(x));
+          function imageHint() {
+            if (locked()) return;
+            const hint = "Add a message to send with your images.";
+            if (!input.value.trim() && attachments.get(key(x))?.length) feedback.textContent = hint;
+            else if (feedback.textContent === hint) feedback.textContent = "";
+          }
           input.oninput = () => {
-            if (
-              feedback.textContent === "Add a message to send with your images."
-            )
-              feedback.textContent = "";
+            imageHint();
             drafts.set(key(x), input.value);
-            send.disabled =
-              !input.value.trim() || sending || uncertain.has(key(x));
+            send.disabled = !input.value.trim() || locked();
+            reader.sync(form);
           };
           input.onkeydown = (e) => {
-            if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+            if (!e.isComposing && e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
               e.preventDefault();
               form.requestSubmit();
             }
@@ -1405,18 +1388,25 @@
                   );
                   URL.revokeObjectURL(attachment.preview);
                   renderPreviews();
+                  attach.focus({ preventScroll: true });
                 },
                 "close",
               );
               remove.disabled = sending || uncertain.has(key(x));
-              tile.append(thumbnail, remove);
+              const enlarge = button("Preview " + attachment.file.name, () =>
+                showImage(attachment.preview, attachment.file.name, enlarge));
+              enlarge.className = "mr-preview-image";
+              enlarge.replaceChildren(thumbnail);
+              remove.setAttribute("data-remove-preview", "");
+              tile.append(enlarge, remove);
               previews.append(tile);
             }
             previews.hidden = !previews.childElementCount;
+            imageHint();
+            reader.sync(form);
           }
-          picker.onchange = () => {
-            const chosen = [...picker.files];
-            picker.value = "";
+          function addImages(chosen) {
+            if (locked() || !chosen.length || !form.isConnected || disposed) return;
             const current = attachments.get(key(x)) || [];
             if (current.length + chosen.length > 5) {
               feedback.textContent = "Attach up to 5 images per message.";
@@ -1450,10 +1440,31 @@
               ? ""
               : "Add a message to send with your images.";
             renderPreviews();
+          }
+          picker.onchange = () => {
+            addImages([...picker.files]);
+            picker.value = "";
           };
+          input.addEventListener("paste", (e) => {
+            const files = Array.from(e.clipboardData?.files || []).filter(f => f.type.startsWith("image/"));
+            if (files.length) { e.preventDefault(); addImages(files); }
+          });
+          form.ondragover = (e) => {
+            if (!Array.from(e.dataTransfer?.types || []).includes("Files")) return;
+            e.preventDefault();
+            if (!locked()) form.setAttribute("data-dropping", "");
+          };
+          form.ondragleave = (e) => {
+            if (!form.contains(e.relatedTarget)) form.removeAttribute("data-dropping");
+          };
+          form.ondrop = (e) => {
+            form.removeAttribute("data-dropping");
+            if (!e.dataTransfer?.files.length) return;
+            e.preventDefault();
+            addImages([...e.dataTransfer.files]);
+          };
+          reader.composer({form, reply: input, send, attach, picker, previews, feedback, locked});
           renderPreviews();
-          form.append(previews, attach, picker, input, send, feedback);
-          thread.append(form);
           const pending = uncertain.get(key(x));
           if (pending) {
             feedback.textContent =
@@ -1463,7 +1474,10 @@
               button("Allow another attempt", () => {
                 uncertain.delete(key(x));
                 feedback.replaceChildren();
+                input.readOnly = sending;
+                attach.disabled = sending;
                 send.disabled = !input.value.trim() || sending;
+                reader.sync(form);
               }),
             );
           }
@@ -1473,7 +1487,9 @@
           }
           form.onsubmit = async (e) => {
             e.preventDefault();
-            if (sending || uncertain.has(key(x)) || !input.value.trim()) return;
+            if (disposed || !form.isConnected || !active || key(active) !== key(x) ||
+                locked() || mutating || !input.value.trim() || input.value.length > 2000) return;
+            reader.endSearch();
             const text = input.value.trim(),
               version = threadVersion,
               started = Date.now();
@@ -1482,6 +1498,7 @@
             input.readOnly = true;
             form.setAttribute("aria-busy", "true");
             attach.disabled = true;
+            reader.sync(form);
             let attempted = false;
             const messageMedia = [];
             try {
@@ -1536,6 +1553,8 @@
               renderThread(x, currentData, true);
               renderList();
               await open(x, true);
+              if (!disposed && version + 1 === threadVersion && active && key(active) === key(x))
+                reader.inform("Message sent");
             } catch (error) {
               if (attempted)
                 uncertain.set(key(x), { text, started, media: messageMedia });
@@ -1566,7 +1585,7 @@
           img.addEventListener(
             "load",
             () => {
-              if (followImages && timeline.isConnected)
+              if (followImages && timeline.isConnected && !reader.searching())
                 timeline.scrollTop = timeline.scrollHeight;
             },
             { once: true },
@@ -1574,6 +1593,7 @@
         );
         if (keepScroll && !nearBottom) timeline.scrollTop = oldScroll;
         else timeline.scrollTop = timeline.scrollHeight;
+        reader.finish(timeline);
       }
       async function markOpened(x) {
         const id = key(x);
@@ -1617,9 +1637,7 @@
             return;
           } else {
             renderedKey = null;
-            thread.replaceChildren(headerFor(x));
-            const card = contextCard(x);
-            if (card) thread.append(card);
+            reader.start(x, true);
             const placeholder = make("div", "", "message-timeline");
             skeleton(placeholder, "thread");
             thread.append(placeholder);
@@ -1655,7 +1673,7 @@
             uncertain.delete(key(x));
             clearAttachments(key(x));
             drafts.delete(key(x));
-            const input = thread.querySelector("textarea");
+            const input = thread.querySelector(".message-composer textarea");
             if (input) input.value = "";
             currentSignature = "";
           }
@@ -1707,7 +1725,7 @@
           ) {
             currentSignature = signature;
             renderThread(x, data, quiet);
-          }
+          } else if (quiet) reader.refreshOrders();
           // Refreshing the list or an already displayed thread must never mark
           // an incoming message read. Only an explicit open may do that.
           if (!quiet) await markOpened(x);
@@ -1835,6 +1853,7 @@
         document.removeEventListener("focusin", outsideMenu, true);
         document.removeEventListener("keydown", trackTab, true);
         lightbox?.close();
+        reader.destroy();
         for (const id of attachments.keys()) clearAttachments(id);
         cache.clear();
         drafts.clear();
