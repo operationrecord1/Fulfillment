@@ -6,11 +6,11 @@
   // US base rates and fixed-price allowances from eBay's Store plan comparison.
   // The Account API supplies the active level and term. eBay owns the final quote and confirmation.
   const plans=[
-    {id:'HOBBY',name:'Starter',annual:4.95,monthly:7.95,limit:250,extra:.30},
-    {id:'BASIC',name:'Basic',annual:21.95,monthly:27.95,limit:1000,extra:.25},
-    {id:'PREMIUM',name:'Premium',annual:59.95,monthly:74.95,limit:10000,extra:.10},
-    {id:'ANCHOR',name:'Anchor',annual:299.95,monthly:349.95,limit:25000,extra:.05},
-    {id:'SUPERANCHOR',name:'Enterprise',annual:2999.95,monthly:null,limit:100000,extra:.05}
+    {id:'HOBBY',name:'Starter',annual:4.95,monthly:7.95,limit:250,extra:.30,select:0},
+    {id:'BASIC',name:'Basic',annual:21.95,monthly:27.95,limit:1000,extra:.25,select:10000},
+    {id:'PREMIUM',name:'Premium',annual:59.95,monthly:74.95,limit:10000,extra:.10,select:50000},
+    {id:'ANCHOR',name:'Anchor',annual:299.95,monthly:349.95,limit:25000,extra:.05,select:75000},
+    {id:'SUPERANCHOR',name:'Enterprise',annual:2999.95,monthly:null,limit:100000,extra:.05,select:100000}
   ];
   plans.forEach(Object.freeze);
   Object.freeze(plans);
@@ -22,12 +22,49 @@
   const dayBefore=day=>iso(new Date(Date.parse(day)-86400000));
   const termName=term=>term==='annual'?'Yearly':'Monthly';
   const priceFor=sub=>sub?byId(sub.id)?.[sub.term]??null:null;
-  function estimate(plan,term,volume){
+  function estimate(plan,term,volume,eligible=0){
     if(!plans.includes(plan)||!['annual','monthly'].includes(term)||plan[term]==null||
-      !Number.isInteger(volume)||volume<0||volume>10000000)return null;
-    const extra=Math.max(0,volume-plan.limit);
+      !Number.isInteger(volume)||volume<0||volume>10000000||
+      !Number.isInteger(eligible)||eligible<0||eligible>volume)return null;
+    const extra=Math.max(0,volume-plan.limit-Math.min(eligible,plan.select));
     const overage=extra*cents(plan.extra);
     return {extra,overage,total:cents(plan[term])+overage};
+  }
+  function comparePlans(term,volume,prior,eligible=0){
+    const current=prior?estimate(byId(prior.id),prior.term,volume,eligible):null;
+    const rows=plans.map(plan=>{
+      const cost=estimate(plan,term,volume,eligible);
+      if(!cost)return null;
+      const delta=current?cost.total-current.total:null;
+      return {...cost,plan,base:cents(plan[term]),delta,year:12*cost.total};
+    });
+    const valid=rows.filter(Boolean);
+    const low=Math.min(...valid.map(o=>o.total));
+    return {rows,current,lowest:valid.filter(o=>o.total===low)};
+  }
+  // Stops coincide with all five allowances. The last segment can expand for
+  // very large typed values without shifting the earlier thresholds.
+  const volumeStops=[0,250,1000,10000,25000,100000,200000];
+  function sliderVolume(position,ceiling=200000){
+    const index=Math.min(5,Math.floor(position/100));
+    const start=volumeStops[index],end=index===5?ceiling:volumeStops[index+1];
+    const step=[1,5,10,50,250,500][index];
+    return Math.round((start+(end-start)*(position/100-index))/step)*step;
+  }
+  function volumePosition(n,ceiling=200000){
+    if(!n)return 0;
+    const index=n>100000?5:volumeStops.findIndex(x=>x>=n)-1;
+    const start=volumeStops[index],end=index===5?ceiling:volumeStops[index+1];
+    return Math.round(100*(index+(n-start)/(end-start)));
+  }
+  // Match an ambiguous transaction only to a unique, explicitly named eBay
+  // billing line. Never infer a fee from the plan's advertised rate.
+  function confirmFee(row,lines){
+    if(row?.kind!=='OTHER_FEES'||!Array.isArray(lines))return row;
+    const same=lines.filter(item=>['EBAY_STORE_SUBSCRIPTION_FEE','STORE_SUBSCRIPTION_EARLY_TERMINATION_FEE'].includes(item.kind)&&
+      item.currency===row.currency&&item.entry===row.entry&&Number(item.value)===Number(row.value)&&
+      Math.abs(Date.parse(item.at)-Date.parse(row.at))<=300000);
+    return same.length===1?{...row,kind:same[0].kind}:row;
   }
   function makeSubscription(id,term,date,fullMonth=false){
     if(!['annual','monthly'].includes(term)||byId(id)?.[term]==null)throw new Error('Invalid plan or term');
@@ -138,7 +175,7 @@
       }
     };
   }
-  const api={plans,byId,estimate,termName,nextMonth,dayBefore,priceFor,changeType,quote,simulation};
+  const api={plans,byId,estimate,comparePlans,volumePosition,sliderVolume,confirmFee,termName,nextMonth,dayBefore,priceFor,changeType,quote,simulation};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.StorePlans=api;
 })(typeof window==='undefined'?globalThis:window);

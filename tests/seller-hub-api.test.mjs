@@ -46,6 +46,32 @@ test('only owned origins, authenticated active store membership, and read action
   assert.equal(calls,2);
 });
 
+test('a billing check is a single bounded eBay read with only explicit Store charges and credits returned',async()=>{
+  const date=new Date(Date.now()-86400000).toISOString().slice(0,10);
+  for(const bad of ['1900-01-01','2099-01-01','not a date',null])assert.throws(()=>readInput({...input('billing'),date:bad}),/invalid_range/);
+  const query=readInput({...input('billing'),date,offset:1000,link:'https://other.invalid/'});
+  assert.deepEqual(query,{action:'billing',store_id,date});
+  let calls=0;
+  const line={amount:dollars('59.95'),bookingEntry:'DEBIT',billingTransactionDate:date+'T11:20:00.000Z',
+    billingTransactionId:'private',feeType:'StoreSubscriptionFee',listingId:'private',promotionalOffers:['private']};
+  const result=await readHub(query,'token',async(url,init)=>{
+    calls++;
+    assert.equal(init.method,'GET');
+    const u=new URL(url);
+    assert.equal(u.origin+u.pathname,'https://apiz.ebay.com/sell/finances/v1/billing_activity');
+    assert.equal(u.searchParams.get('limit'),'200');
+    assert.equal(u.searchParams.get('filter'),'transactionDate:['+date+'T00:00:00.000Z..'+date+'T23:59:59.999Z]');
+    return Response.json({billingActivities:[line,{...line,bookingEntry:'CREDIT',feeType:'STORE_SUBSCRIPTION_EARLY_TERMINATION_FEE'},
+      {...line,feeType:'OTHER_FEES'},{...line,feeType:'AdFee'},{...line,amount:{}},{...line,bookingEntry:'OTHER'}],next:'private'});
+  });
+  assert.equal(calls,1);
+  assert.equal(result.partial,true);
+  assert.deepEqual(result.rows.map(x=>x.kind),['EBAY_STORE_SUBSCRIPTION_FEE','STORE_SUBSCRIPTION_EARLY_TERMINATION_FEE']);
+  assert.equal(result.rows[1].entry,'CREDIT');
+  assert.doesNotMatch(JSON.stringify(result),/private|listingId|token/);
+  await assert.rejects(readHub(query,'token',async()=>Response.json({})),/invalid_response/);
+});
+
 test('provider only sees eBay token and returned data excludes bank, buyer and token details', async () => {
   const endpoint = makeHandler('https://db.test','key',async(url,options) => {
     if (url.endsWith('/user')) {

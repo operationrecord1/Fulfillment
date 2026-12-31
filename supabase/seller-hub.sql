@@ -21,7 +21,7 @@ end $$;
 revoke all on function fulfillment_private.seller_hub_access(uuid) from public,anon,authenticated;
 
 -- Store profile. The public eBay store is edited in Seller Hub on eBay.
--- Keep the public eBay image reference separate from the three Sourcefy drafts.
+-- Keep the public eBay image reference separate from saved Sourcefy branding.
 create table fulfillment_private.seller_hub_branding (
   store_id uuid not null references public.stores(id) on delete cascade,
   seller_id text not null,
@@ -105,7 +105,8 @@ begin
       name=case when field_name='name' then field_value else b.name end,
       logo=case when field_name='logo' then field_value else b.logo end,
       ebay_banner=case when field_name='ebay_banner' then field_value else b.ebay_banner end,
-      banner=case when field_name='banner' then field_value else b.banner end, revision=gen_random_uuid()
+      banner=case when field_name='banner' then field_value when field_name='ebay_banner' then null else b.banner end,
+      revision=gen_random_uuid()
     where b.store_id=target and b.seller_id=sid and b.revision=expected_revision returning * into saved;
   end if;
   if saved.revision is null then raise exception 'Store profile changed' using errcode='40001'; end if;
@@ -124,7 +125,8 @@ revoke all on function fulfillment_private.seller_hub_brand(uuid,text,text,text,
 grant execute on function fulfillment_private.seller_hub_brand(uuid,text,text,text,uuid),
   public.seller_hub_branding(uuid,text,text,text,uuid) to authenticated;
 
--- Return the small CDN reference with the overview. Load full drafts only on demand.
+-- Count active US fixed-price listings separately. This is a volume estimate,
+-- not the seller's monthly insertion fee ledger. Never return listing payloads.
 create or replace function public.seller_hub_store(target uuid) returns jsonb
 language plpgsql stable security definer set search_path='' as $$
 begin
@@ -134,17 +136,29 @@ begin
       'store',s.name,'seller',c.username,'connected',c.seller_id is not null,
       'goal',t.goal,'revision',t.revision,'brand_revision',b.revision,
       'ebay_banner',b.ebay_banner,'has_draft',b.name is not null or b.banner is not null or b.logo is not null,
-      'counts',coalesce((select jsonb_object_agg(state,n) from (
-        select coalesce(r.data#>>'{listing,listingTerms,lifecycleTerms,listingStatus}','UNKNOWN') state,count(*) n
-        from fulfillment_private.ebay_records r where r.store_id=s.id and r.resource='listings'
-          and r.data->>'catalog_present' is distinct from 'false' group by 1
-      ) a),'{}'::jsonb),
+      'counts',coalesce(inv.counts,'{}'::jsonb),
+      'active_fixed_us',case when j.last_success is not null and inv.unknown=0 then inv.fixed end,
       'sync',jsonb_build_object('last_success',j.last_success,'error',j.last_error is not null)
     ) from public.stores s
       left join fulfillment_private.ebay_connections c on c.store_id=s.id
       left join fulfillment_private.seller_hub_targets t on t.store_id=s.id and t.seller_id=c.seller_id
       left join fulfillment_private.seller_hub_branding b on b.store_id=s.id and b.seller_id=c.seller_id
       left join fulfillment_private.ebay_sync_jobs j on j.store_id=s.id and j.resource='listings'
+      cross join lateral (
+        select jsonb_object_agg(a.state,a.n) as counts,
+          coalesce(sum(a.fixed) filter(where a.state='ACTIVE'),0) as fixed,
+          coalesce(sum(a.unknown) filter(where a.state='ACTIVE'),0) as unknown
+        from (
+          select coalesce(r.data#>>'{listing,listingTerms,lifecycleTerms,listingStatus}','UNKNOWN') as state,
+            count(*) as n,
+            count(*) filter(where r.data#>>'{listing,marketplace}'='EBAY_US' and
+              r.data#>>'{listing,listingTerms,listingFormat}' in ('FixedPriceItem','FIXED_PRICE','StoresFixedPrice')) as fixed,
+            count(*) filter(where nullif(r.data#>>'{listing,marketplace}','') is null or
+              (r.data#>>'{listing,marketplace}'='EBAY_US' and nullif(r.data#>>'{listing,listingTerms,listingFormat}','') is null)) as unknown
+          from fulfillment_private.ebay_records r where r.store_id=s.id and r.resource='listings'
+            and r.data->>'catalog_present' is distinct from 'false' group by 1
+        ) a
+      ) inv
     where s.id=target
   );
 end $$;

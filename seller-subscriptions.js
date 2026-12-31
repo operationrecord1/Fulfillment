@@ -14,14 +14,15 @@
     const fmt=c=>usd(c/100);
     const title=sub=>sub?byId(sub.id).name+' Store':'No Store subscription';
     const link=(label,url,cls)=>sandbox?'':external(label,url,cls);
-    const when=iso=>labelDate(iso)+' · '+stamp(iso);
+    const when=iso=>new Date(iso).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
     const shell=view.ownerDocument.createElement('div');
     shell.className='sh-subscriptions';
     view.replaceChildren(shell);
     shell.innerHTML=loading('Checking subscription…');
     const find=selector=>shell.querySelector(selector);
     const actions=selector=>Array.from(shell.querySelectorAll(selector));
-    let choice='annual',volume=state?.volume??1000,live,verified=false,plan,info,dialog,lastFocus;
+    let choice='annual',volume=state?.volume??null,eligible=0,live,verified=false,plan,info,dialog,lastFocus;
+    let inventory=null,volumeSource=sandbox?'manual':'active',inventoryRequest=0;
     const active=()=>sandbox?state.active:plan?{id:plan.id,term:info.monthly?'monthly':info.yearly?'annual':null}:null;
     const pending=state?.pending;
     let stop=false;
@@ -59,7 +60,7 @@
       const noPlan=data?.subscribed===false;
       choice=info.monthly?'monthly':'annual';
       const activeName=esc(plan||noPlan?info.label:'Plan unavailable');
-      const summary=verified?usd(info.price)+'/mo · '+termName(choice)+(sandbox?'':' · US base rate'):
+      const summary=verified?termName(choice)+' plan · Billed monthly':
         noPlan?'Choose a plan below':'Check on eBay';
       let selected=verified?plan:null;
       // Changing the comparison and calculator is local. Only review can start a change.
@@ -71,44 +72,58 @@
           ${sandbox?'':'<a class="sh-try" href="#workspace/sandbox/seller-hub/subscriptions">Try in Sandbox</a>'}
         </div>
         ${error?errorNotice(error):!verified&&!noPlan?'<p class="sh-notice" role="alert">Check your current plan and billing term on eBay before making a change.</p>':''}
-        <button type="button" class="sh-active-sub" data-bill aria-label="Billing details · ${activeName} · ${esc(summary)}">
+        <button type="button" class="sh-active-sub" data-bill aria-label="Billing details · ${activeName} · ${esc(summary)}${verified?' · '+usd(info.price)+'/mo':''}">
           <span class="sh-store-icon">${icon('store')}</span>
           <span class="sh-account-copy"><span class="sh-product-title"><strong>${activeName}</strong>${verified?'<span class="sh-active-flag">Active</span>':''}</span>
-            <span class="sh-account-rate">${esc(summary)}</span>
+            <span class="sh-account-rate">${verified?`${termName(choice)} plan · <span class="sh-desktop-billing">Billed monthly</span><span class="sh-mobile-rate">${usd(info.price)}/mo</span>`:esc(summary)}</span>
           </span>
+          ${verified?`<span class="sh-sub-metric"><small>Base rate</small><b>${usd(info.price)}/mo</b></span>
+            <span class="sh-sub-metric"><small>Fixed-price insertions</small><b>${formatted(plan.limit)}/mo</b></span>`:''}
           <span class="sh-billing-link"><span>Billing details</span>${icon('right')}</span>
         </button>
         ${pending?pendingView():''}
         <div class="sh-row sh-plan-heading">
           <h2>Store plans</h2>
-          <button class="sh-cost-toggle" type="button" aria-expanded="false" data-cost-toggle>${icon('calculator')} Estimate costs</button>
+          <button class="sh-cost-toggle" type="button" aria-expanded="true" data-cost-toggle>${icon('calculator')} Estimate costs ${icon('down')}</button>
           ${termSwitch('Compare billing terms',choice)}
         </div>
-        <section class="sh-cost-tools" hidden aria-label="Estimate listing costs">
+        <section class="sh-cost-tools" aria-label="Estimate listing costs">
           <div class="sh-calc">
             <label>Fixed-price insertions per month
-              <input type="number" min="0" max="10000000" step="1" value="${volume}" inputmode="numeric" required data-volume></label>
-            <input type="range" min="0" max="1000" step="1" data-slider aria-label="Monthly insertion estimate">
+              <input type="text" value="${volume??''}" inputmode="numeric" autocomplete="off" maxlength="12" required data-volume aria-describedby="sh-volume-hint" placeholder="Enter count"></label>
+            <div class="sh-range">
+              <input type="range" min="0" max="600" step="1" data-slider aria-label="Monthly insertion estimate">
+              <div class="sh-ticks" aria-hidden="true">${['0','250','1k','10k','25k','100k','200k'].map(t=>`<span>${t}</span>`).join('')}</div>
+            </div>
           </div>
-          <div class="sh-estimate" role="status"></div>
+          <div class="sh-calc-caption">
+            <div class="sh-volume-source" id="sh-volume-hint">
+              <span data-volume-source></span><button type="button" data-use-active hidden></button>
+              <button type="button" data-use-goal hidden></button>
+            </div>
+            <div class="sh-estimate" role="status" aria-atomic="true"></div>
+          </div>
         </section>
         <div class="sh-plans" role="group" aria-label="Store plans">${plans.map(p=>`
           <button class="sh-plan" type="button" data-plan="${p.id}" aria-pressed="false">
             <span class="sh-tier"><strong>${p.name}</strong><span class="sh-radio">${icon('check')}</span></span>
             <span class="sh-price"><strong></strong><span>/mo</span></span>
-            <span class="sh-allowance">${formatted(p.limit)} insertions</span>
-            <span class="sh-extra" hidden></span>
+            <span class="sh-allowance">${formatted(p.limit)} included</span>
+            <span class="sh-extra">${usd(p.extra)} per extra</span>
+            <span class="sh-plan-cost" hidden><small></small><b></b></span>
           </button>`).join('')}
           <div class="sh-decision" hidden>
             <div class="sh-delta" aria-live="polite" aria-atomic="true"></div>
-            <div class="sh-decision-buttons"><button type="button" class="sh-button" data-clear-plan>Reset choice</button>
+            <div class="sh-decision-buttons"><button type="button" class="sh-button" data-clear-plan>Reset</button>
               <button type="button" class="sh-button sh-primary" data-review>Review change</button></div>
           </div>
         </div>
-        <details class="sh-more" hidden><summary>How costs are calculated ${icon('down')}</summary>
-          <p>Monthly base rate plus extra fixed-price insertions, including renewals and relists. Starter shares its 250 insertions across listing formats.</p>
-          <p>US estimates exclude taxes, promotions, category bonuses, final value fees and add-ons. Both terms are billed monthly.</p>
-          ${sandbox?'':`<div class="sh-sub-links">${link('US Store fees',ratesUrl)}${link('Store terms',termsUrl)}${link('Compare on eBay',planList)}</div>`}
+        <details class="sh-more"><summary>How costs are calculated ${icon('down')}</summary>
+          <p>Monthly base rate plus extra US fixed-price insertions. Count new listings, renewals and relists. Active listings are a starting estimate. Starter shares its 250 insertions with auctions.</p>
+          <label class="sh-eligible">Of these, in select categories
+            <input type="text" value="0" inputmode="numeric" autocomplete="off" maxlength="12" data-eligible></label>
+          <p>Select categories have additional allowances. Only include qualifying insertions. Estimates exclude taxes, promotions, final value fees, special categories and add-ons. Twelve-month totals assume the same volume each month.</p>
+          ${sandbox?'':`<div class="sh-sub-links">${link('Eligible categories','https://www.ebay.com/help/selling/free-listings/listing-tips/listings?id=4163')}${link('US Store fees',ratesUrl)}${link('Store terms',termsUrl)}${link('Compare on eBay',planList)}</div>`}
         </details>
         <dialog class="sh-dialog" aria-labelledby="sh-dialog-title"></dialog>`;
       dialog=find('.sh-dialog');
@@ -135,8 +150,14 @@
         (cards.find(b=>b.getAttribute('aria-pressed')==='true')||cards[0]).focus({preventScroll:true});
       };
       find('[data-clear-plan]').onclick=resetChoice;
+      const alternateTerm=()=>choice==='annual'?'monthly':'annual';
       find('[data-review]').onclick=()=>{
         if(pending)return showPending();
+        if(verified&&selected===plan&&choice===active().term){
+          if(plan[alternateTerm()]==null)return showBilling();
+          cycle.querySelector(`[data-term="${alternateTerm()}"]`).click();
+          return;
+        }
         if(selected&&selected[choice]!=null)review(selected,choice);
       };
       for(const card of cards){
@@ -145,7 +166,7 @@
           if(selected===target){
             if(verified&&plan===target&&active().term===choice)showBilling();
             else if(pending)showPending();
-            else review(target,choice);
+            else if(!find('[data-review]').disabled)review(target,choice);
             return;
           }
           selected=target;
@@ -163,93 +184,157 @@
           selected=byId(target.dataset.plan);paint('choice');
         };
       }
-      // Scale the slider by plan thresholds so the small tiers are easy to reach.
-      const stops=[0,...plans.map(p=>p.limit),200000];
-      function atPosition(value){
-        const pos=(stops.length-1)*value/1000;
-        const i=Math.min(stops.length-2,Math.floor(pos));
-        const q=stops[i]+(pos-i)*(stops[i+1]-stops[i]);
-        const step=[5,10,50,100,500,1000][i];
-        return Math.round(q/step)*step;
+      const category=find('[data-eligible]'),sourceNote=find('[data-volume-source]');
+      const useActive=find('[data-use-active]'),useGoal=find('[data-use-goal]');
+      let ceiling=200000,busy=false;
+      function parseCount(input){
+        const s=input.value.trim();
+        if(!/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(s))return null;
+        const n=Number(s.replaceAll(',',''));
+        return Number.isSafeInteger(n)&&n<=10000000?n:null;
       }
-      function matchSlider(){
-        const index=stops.findIndex(n=>n>=volume);
-        const position=index===-1?stops.length-1:index===0?0:index-1+(volume-stops[index-1])/(stops[index]-stops[index-1]);
-        slider.value=String(Math.round(1000*position/(stops.length-1)));
-        slider.setAttribute('aria-valuetext',formatted(Math.min(volume,stops.at(-1)))+' insertions');
+      function setVolume(value,mode,updateText=true){
+        volume=value;
+        volumeSource=mode;
+        if(updateText)number.value=value==null?'':formatted(value);
+        if(value!==null){
+          if(updateText||mode==='manual')ceiling=Math.max(200000,Math.ceil(value/100000)*100000);
+          slider.value=String(model.volumePosition(value,ceiling));
+          slider.setAttribute('aria-valuetext',formatted(value)+' insertions');
+          find('.sh-ticks span:last-child').textContent=ceiling>=1000000?(ceiling/1000000)+'m':(ceiling/1000)+'k';
+          simulation?.send({type:'volume',value});
+        }
+        paint('cost');
       }
+      function sourceCaption(){
+        const count=inventory?.active_fixed_us,goal=inventory?.goal,asOf=inventory?.sync?.last_success;
+        const known=Number.isInteger(count)&&count>=0&&count<=10000000;
+        useActive.hidden=!known||volumeSource==='active';
+        useActive.textContent=known?'Use active ('+formatted(count)+')':'';
+        useGoal.hidden=!Number.isInteger(goal)||goal===volume;
+        useGoal.textContent=goal?'Use target ('+formatted(goal)+')':'';
+        const notes=[];
+        if(volumeSource==='active'){
+          if(known){
+            notes.push('Based on active US listings');
+            if(asOf)notes.push(when(asOf));
+            if(inventory?.sync?.error)notes.push('Sync delayed');
+          }else notes.push(busy?'Checking active listings…':'Active count unavailable');
+        }else notes.push(volumeSource==='target'?'Listing target':sandbox?'Sandbox estimate':'Custom estimate');
+        if(eligible>0)notes.push(formatted(eligible)+' in select categories');
+        sourceNote.textContent=notes.join(' · ');
+      }
+      async function syncInventory(){
+        if(tools.hidden)return;
+        const id=++inventoryRequest;
+        busy=true;sourceCaption();
+        try{
+          const data=await source.overview();
+          if(!present()||id!==inventoryRequest)return;
+          inventory=data;
+        }catch{
+          if(!present()||id!==inventoryRequest)return;
+          inventory=inventory?{...inventory,sync:{...inventory.sync,error:true}}:null;
+        }
+        busy=false;
+        const activeCount=inventory?.active_fixed_us;
+        if(volumeSource==='active'){
+          const valid=Number.isInteger(activeCount)&&activeCount>=0&&activeCount<=10000000;
+          setVolume(valid?activeCount:null,'active');
+        }else paint('cost');
+      }
+      shell.addEventListener('update-inventory',()=>{
+        if(tools.hidden){inventory=null;return;}
+        syncInventory();
+      });
+      useActive.onclick=()=>setVolume(inventory.active_fixed_us,'active');
+      useGoal.onclick=()=>setVolume(inventory.goal,'target');
       toggle.onclick=()=>{
         tools.hidden=!tools.hidden;
         toggle.setAttribute('aria-expanded',String(!tools.hidden));
         find('.sh-more').hidden=tools.hidden;
-        if(!tools.hidden){number.value=volume;matchSlider();reveal([tools]);}
-        paint('cost');
-      };
-      number.oninput=()=>{
-        if(number.validity.valid){
-          volume=number.valueAsNumber;matchSlider();
-          simulation?.send({type:'volume',value:volume});
+        if(!tools.hidden){
+          if(!inventory&&!busy)syncInventory();
+          reveal([tools]);
         }
         paint('cost');
       };
+      number.oninput=()=>setVolume(parseCount(number),'manual',false);
+      category.oninput=()=>{eligible=parseCount(category);paint('cost');};
+      for(const input of [number,category])input.onblur=()=>{
+        const value=parseCount(input);
+        if(value!==null)input.value=formatted(value);
+      };
       slider.oninput=()=>{
-        volume=atPosition(slider.valueAsNumber);
-        number.value=volume;
+        volume=model.sliderVolume(slider.valueAsNumber,ceiling);
+        volumeSource='manual';number.value=formatted(volume);
         slider.setAttribute('aria-valuetext',formatted(volume)+' insertions');
         paint('cost');
       };
       slider.onchange=()=>simulation?.send({type:'volume',value:volume});
       function paint(reason){
-        const estimating=!tools.hidden&&number.validity.valid;
-        const costs=plans.map(p=>estimating?estimate(p,choice,volume):null);
-        const lowest=Math.min(...costs.filter(Boolean).map(a=>a.total));
-        const cheapest=plans.filter((p,i)=>costs[i]?.total===lowest);
+        const missing=volume==null,badCategory=eligible==null||(!missing&&eligible>volume);
+        const estimating=!tools.hidden&&!missing&&!badCategory;
+        const invalid=!tools.hidden&&((missing&&volumeSource==='manual')||badCategory);
+        number.setAttribute('aria-invalid',String(missing&&volumeSource==='manual'));
+        category.setAttribute('aria-invalid',String(badCategory));
+        sourceCaption();
+        const prior=verified?active():null;
+        const comparison=model.comparePlans(choice,estimating?volume:0,prior,estimating?eligible:0);
+        const {lowest,rows}=comparison;
         const estimateBox=find('.sh-estimate');
-        if(!tools.hidden)estimateBox.textContent=!estimating?'Enter a whole number from 0 to 10,000,000.':
-          cheapest.map(p=>p.name).join(' and ')+' · Lowest estimate at '+fmt(lowest)+'/mo';
+        estimateBox.classList.toggle('is-invalid',invalid);
+        estimateBox.textContent=missing?(busy&&volumeSource==='active'?'':'Enter a whole number from 0 to 10,000,000.'):
+          badCategory?'Check the select-category count below.':
+          lowest.length?'Lowest estimate · '+lowest.map(a=>a.plan.name).join(' / ')+' '+fmt(lowest[0].total)+'/mo':'';
+        if(badCategory&&!tools.hidden)find('.sh-more').open=true;
         cards.forEach((b,i)=>{
-          const p=plans[i],a=costs[i],unavailable=p[choice]==null;
-          const pressed=p===selected;
-          const price=b.querySelector('.sh-price');
-          const label=b.querySelector('.sh-extra');
-          const rate=unavailable?'Yearly only':a?fmt(a.total):usd(p[choice]);
-          const numeric=price.querySelector('strong');
-          if(numeric.textContent!==rate)numeric.textContent=rate;
+          const p=plans[i],row=rows[i],unavailable=!row;
+          const pressed=p===selected,isCurrent=p===plan&&verified&&choice===prior.term;
+          const price=b.querySelector('.sh-price strong');
+          const label=b.querySelector('.sh-plan-cost');
+          const rate=unavailable?'Yearly only':usd(p[choice]);
+          if(price.textContent!==rate)price.textContent=rate;
           b.disabled=unavailable;
           b.setAttribute('aria-pressed',String(pressed));
-          b.classList.toggle('sh-low',!!a&&a.total===lowest);
-          b.setAttribute('aria-label',p.name+' Store, '+(unavailable?'Yearly only':termName(choice)+', '+(a?'estimated ':'')+rate+' per month')+
-            ', '+formatted(p.limit)+' fixed-price insertions per month'+(p===plan&&verified&&choice===active().term?', current plan, billing details':''));
-          label.hidden=!a;
-          label.textContent=a?(a.extra?fmt(a.overage)+' extra':'No overage'):'';
+          b.classList.toggle('sh-low',estimating&&lowest.includes(row));
+          b.classList.toggle('sh-current',isCurrent);
+          b.setAttribute('aria-label',p.name+' Store, '+(unavailable?'Yearly only':termName(choice)+', '+rate+' base per month')+
+            ', '+formatted(p.limit)+' fixed-price insertions per month, '+usd(p.extra)+' per extra'+
+            (estimating&&row?', estimated '+fmt(row.total)+' per month':'')+(isCurrent?', current plan, billing details':''));
+          label.hidden=!estimating||unavailable;
+          if(!label.hidden){
+            label.querySelector('small').textContent=lowest.includes(row)?'Lowest / mo':'Est. / mo';
+            label.querySelector('b').textContent=fmt(row.total);
+          }
         });
         if(reason==='term')reveal(cards.filter(b=>!b.disabled).map(b=>b.querySelector('.sh-price strong')),choice==='monthly'?5:-5);
         if(reason==='choice'&&selected)reveal([cards[plans.indexOf(selected)].querySelector('.sh-radio svg')],-3);
-        const unchanged=verified&&selected===plan&&choice===active().term;
+        const unchanged=verified&&selected===plan&&choice===prior.term;
         const wasHidden=panel.hidden;
-        panel.hidden=!selected||unchanged;
+        panel.hidden=!selected||(unchanged&&!estimating&&!invalid);
         if(panel.hidden)return;
-        const anchor=cards[plans.indexOf(selected)];
+        const anchor=cards[plans.indexOf(selected)],row=rows[plans.indexOf(selected)];
         if(panel.previousElementSibling!==anchor)anchor.after(panel);
-        const change=verified?Math.round((selected[choice]-info.price)*100):0;
-        const delta=verified?selected.limit-plan.limit:0;
-        const details=[];
-        if(estimating){
-          const a=costs[plans.indexOf(selected)];
-          details.push(usd(selected[choice])+' base + '+fmt(a.overage)+' extra');
-        }else{
-          if(change)details.push(fmt(Math.abs(change))+(change>0?' more':' less')+' per month');
-          if(delta)details.push(formatted(Math.abs(delta))+(delta>0?' more':' fewer')+' insertions');
-          if(!details.length)details.push(usd(selected[choice])+'/mo');
-        }
-        find('.sh-delta').innerHTML=`<strong>${selected.name} · ${termName(choice)}</strong><span>${details.join(' · ')}</span>`;
-        find('[data-review]').textContent=pending?'View scheduled change':verified&&selected===plan?'Change to '+termName(choice).toLowerCase():noPlan?'Review plan':'Review change';
-        if(reason==='choice'&&panel.offsetWidth){
-          panel.scrollIntoView({block:'nearest',inline:'nearest'});
-        }
-        if(reason!=='cost')reveal([wasHidden?panel:find('.sh-delta')]);
+        const delta=row.delta;
+        const comparisonText=delta==null?'':delta===0?'Same as current':fmt(Math.abs(delta))+(delta>0?' more':' less')+'/mo vs current';
+        const change=invalid?'Check your insertion count':unchanged?'Current plan':comparisonText;
+        const details=invalid?[]:[fmt(row.base)+' base'];
+        if(estimating)details.push(row.extra?formatted(row.extra)+' extra × '+usd(selected.extra)+' = '+fmt(row.overage):'No overage');
+        if(!invalid)details.push(fmt(row.year)+' over 12 months');
+        find('.sh-delta').innerHTML=`<strong>${selected.name} · ${termName(choice)}${!invalid?' · '+fmt(row.total)+'/mo':''}</strong>
+          ${change?`<span class="sh-impact" data-effect="${invalid?'invalid':delta<0?'saving':'normal'}">${change}</span>`:''}
+          <span class="sh-formula">${details.join(' · ')}</span>`;
+        const reviewBtn=find('[data-review]');
+        reviewBtn.disabled=invalid&&!pending;
+        const compare=unchanged&&plan[alternateTerm()]!=null?'Compare '+termName(alternateTerm()).toLowerCase():'Billing details';
+        reviewBtn.textContent=pending?'View scheduled change':unchanged?compare:verified&&selected===plan?'Review '+termName(choice).toLowerCase():noPlan?'Review plan':'Review change';
+        find('[data-clear-plan]').hidden=unchanged;
+        if(reason==='choice'&&panel.offsetWidth)panel.scrollIntoView({block:'nearest',inline:'nearest'});
+        if(reason==='choice'||reason==='term')reveal([wasHidden?panel:find('.sh-delta')]);
       }
-      paint();
+      syncInventory();
+      setVolume(volume,volumeSource);
     }
     function pendingView(){
       const next=pending.target;
@@ -301,9 +386,9 @@
       const prior=active(),cancel=!picked;
       const action=changeType(prior,picked?.id,term);
       if(action==='same'||pending)return;
-      // Include usage only when the open calculator shows more than the base rate.
-      const usage=!cancel&&!find('.sh-cost-tools').hidden&&find('[data-volume]').validity.valid
-        ?estimate(picked,term,volume):null;
+      const usage=!cancel&&!find('.sh-cost-tools').hidden?estimate(picked,term,volume,eligible):null;
+      const existing=verified&&usage?estimate(byId(prior.id),prior.term,volume,eligible):null;
+      const difference=existing?usage.total-existing.total:null;
       const q=sandbox?quote(state,picked?.id,term):null;
       const immediate=q?q.immediate:['upgrade','subscribe','yearly'].includes(action);
       const unknown=!sandbox&&(!live||(!verified&&live.subscribed!==false));
@@ -325,8 +410,13 @@
       const head=cancel?'Cancel subscription':unknown?'Review plan':labels[action];
       openDialog(head,`<p class="sh-dialog-env">${sandbox?'Sandbox · No real charges':'Live eBay Store · Review only'}</p>
         ${target}<dl class="sh-breakdown">
-          ${usage?.extra?kv('Estimate at '+formatted(volume)+' insertions',fmt(usage.total)+'/mo'):''}
           ${kv('Current plan',currentName)}
+          ${usage?kv('Monthly insertions',formatted(volume))+
+            (eligible?kv('In select categories',formatted(eligible)):'')+
+            kv('Extra insertion fees',fmt(usage.overage))+
+            kv('Estimated monthly cost',fmt(usage.total),'sh-total')+
+            (difference==null?'':kv('Compared with current',difference===0?'No change':fmt(Math.abs(difference))+(difference>0?' more/mo':' less/mo')))+
+            kv('12 months at this volume',fmt(usage.total*12)):''}
           ${cancel&&verified?kv('Monthly rate',usd(info.price)):''}
           ${kv(cancel?'Cancellation date':'Effective date',whenEffective)}${amounts}</dl>
         ${impact?`<p>${impact}</p>`:''}
@@ -350,7 +440,8 @@
     }
     function showBilling(){
       const prior=active();
-      const mini=verified?kv('Subscription',title(prior)+' · '+termName(prior.term))+kv('Monthly base rate',usd(info.price)):'';
+      const mini=verified?kv('Subscription',title(prior)+' · '+termName(prior.term))+kv('Monthly base rate',usd(info.price))+
+        kv('Included fixed-price insertions',formatted(plan.limit)+'/mo')+kv('Per extra insertion',usd(plan.extra)):'';
       if(sandbox){
         const logs=state.ledger.map(row=>`<li><div><strong>${esc(row.label)}</strong><span>${labelDate(row.day)}</span></div><b class="${row.amount<0?'sh-credit':''}">${row.amount<0?'Credit ':''}${fmt(Math.abs(row.amount))}</b></li>`).join('');
         const next=pending?.date===nextMonth(state.day)?pending.target:prior;
@@ -367,25 +458,58 @@
       openDialog('Billing details',`<p class="sh-dialog-env">${esc(live?.asOf?'eBay US · Checked '+when(live.asOf):'eBay US · Unverified')}</p>
         <dl class="sh-breakdown">${mini}</dl>
         <div class="sh-sub-links">${link('Billing & renewal dates',planManage)}${link('All transactions',chargesUrl)}</div>
-        <h3>Recent charges</h3><div class="sh-bills">${loading('Checking synced fees…')}</div>`,billingActions());
+        <div class="sh-bill-header"><h3>Recent charges</h3><button type="button" data-bill-refresh>${icon('refresh')}Refresh</button></div>
+        <div class="sh-bills" aria-live="polite"></div>`,billingActions());
       bindBilling();
-      const box=find('.sh-bills');
-      source.billing().then(data=>{
-        if(!present()||!box.isConnected)return;
-        const fees=data.rows.filter(x=>Object.hasOwn(feeLabels,x.kind));
-        const other=fees.filter(r=>r.kind==='OTHER_FEES');
-        const identified=fees.filter(r=>r.kind!=='OTHER_FEES');
+      const box=find('.sh-bills'),refresh=find('[data-bill-refresh]');
+      function paintCharges(data,fees,status){
         const item=r=>{
-          const range=r.period?.split(' - ');
-          const span=range?.length===2?labelDate(range[0],false)+' – '+labelDate(range[1]):labelDate(r.at);
-          return `<li><div><strong>${esc(feeLabels[r.kind])}</strong><span>${esc(span)}</span></div><b class="${r.entry==='CREDIT'?'sh-credit':''}">${r.entry==='CREDIT'?'Credit ':''}${esc(money({currency:r.currency,value:r.value}))}</b></li>`;
+          const span=labelDate(r.at),range=r.period?.split(' - ');
+          const period=range?.length===2?' · '+labelDate(range[0],false)+' – '+labelDate(range[1]):'';
+          return `<li><div><strong>${esc(feeLabels[r.kind])}</strong><span>${esc(span+period)}</span></div><b class="${r.entry==='CREDIT'?'sh-credit':''}">${r.entry==='CREDIT'?'Credit ':''}${esc(money({currency:r.currency,value:r.value}))}</b></li>`;
         };
-        box.innerHTML=`<p class="sh-muted">${data.sync?.delayed?'Sync delayed. ':''}${data.sync?.asOf?'Synced from eBay · '+esc(when(data.sync.asOf)):'Sync time unavailable'}</p>
-          ${identified.length?`<ul class="sh-fees">${identified.map(item).join('')}</ul>`:'<p>No confirmed Store fees in the synced records. Check eBay for your statement.</p>'}
-          ${other.length?`<details class="sh-other"><summary>Other fees (${other.length}) ${icon('down')}</summary>
-          <p class="sh-muted">eBay doesn’t identify these as subscription charges. Check each item in Transactions.</p>
-          <ul class="sh-fees">${other.map(item).join('')}</ul></details>`:''}`;
-      }).catch(()=>{if(present()&&box.isConnected)box.textContent='Billing activity unavailable. Check eBay Transactions for the exact amounts.';});
+        const sync=data.sync?.asOf?'Synced '+when(data.sync.asOf):'Sync time unavailable';
+        const wasOpen=!!box.querySelector('details[open]');
+        box.innerHTML=`<p class="sh-muted">${data.sync?.delayed?'Sync delayed · ':''}${esc(sync)}</p>
+          ${fees.length?`<ul class="sh-fees">${fees.slice(0,3).map(item).join('')}</ul>`:
+            '<p>No Store billing records in the latest sync.</p>'}
+          ${fees.length>3?`<details class="sh-other" ${wasOpen?'open':''}><summary>Earlier charges (${fees.length-3}) ${icon('down')}</summary>
+            <ul class="sh-fees">${fees.slice(3).map(item).join('')}</ul></details>`:''}
+          ${status?`<p class="sh-muted">${esc(status)}</p>`:''}
+          ${fees.some(x=>x.kind==='OTHER_FEES')?'<p class="sh-muted">Other fees are not confirmed subscription charges.</p>':''}`;
+      }
+      async function refreshBills(force=false){
+        if(refresh.disabled)return;
+        refresh.disabled=true;
+        if(force)source.invalidate('billing');
+        if(!box.children.length)box.innerHTML=loading('Checking fees…');
+        try{
+          const data=await source.billing();
+          if(!present()||!box.isConnected)return;
+          const fees=data.rows.filter(x=>Object.hasOwn(feeLabels,x.kind));
+          const latest=fees[0],date=latest?.at?.slice(0,10);
+          const age=Date.now()-Date.parse(date);
+          if(latest?.kind!=='OTHER_FEES'||!(age>=0&&age<=119*86400000)||!source.billingCheck){
+            paintCharges(data,fees,'');
+            return;
+          }
+          paintCharges(data,fees,'Checking the latest fee with eBay…');
+          try{
+            const check=await source.billingCheck(date);
+            if(!present()||!box.isConnected)return;
+            fees[0]=model.confirmFee(latest,check.rows);
+            const verified=fees[0]!==latest;
+            paintCharges(data,fees,verified?'Latest fee verified with eBay.':
+              check.partial?'eBay returned partial billing data for this date.':'');
+          }catch{
+            if(present()&&box.isConnected)paintCharges(data,fees,'Live verification unavailable. Showing synced records.');
+          }
+        }catch{
+          if(present()&&box.isConnected)box.textContent='Billing activity unavailable. Refresh or check eBay Transactions.';
+        }finally{refresh.disabled=false;}
+      }
+      refresh.onclick=()=>refreshBills(true);
+      refreshBills();
     }
   }
   root.SellerSubscriptions={mount};

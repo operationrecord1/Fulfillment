@@ -9,6 +9,52 @@ const change=(s,id,term)=>s.send({type:'change',id,term});
 const next=s=>s.send({type:'advance'});
 const noop=()=>{},current=()=>true;
 
+test('US monthly and 12-month comparisons use the same insertion count and the actual current term',()=>{
+  const prior={id:'PREMIUM',term:'annual'};
+  const a=M.comparePlans('annual',5794,prior),m=M.comparePlans('monthly',5794,prior);
+  assert.equal(a.lowest[0].plan.id,'PREMIUM');
+  assert.equal(a.rows[1].total,122045);
+  assert.equal(a.rows[2].year,71940);
+  assert.equal(m.rows[2].year,89940);
+  assert.equal(m.rows[2].delta,1500);
+  assert.equal(m.rows[4],null);
+  assert.equal(M.comparePlans('annual',10001,prior).rows[2].total,6005);
+  assert.equal(M.comparePlans('annual',10001,prior,1).rows[2].total,5995);
+  assert.equal(M.comparePlans('annual',10001,prior,10002).lowest.length,0);
+  assert.equal(M.comparePlans('annual',10001,null).rows[0].delta,null);
+  assert.equal(M.comparePlans('annual',1152,null).lowest.length,2);
+  assert.equal(M.comparePlans('monthly',10,null).lowest[0].plan.name,'Starter');
+});
+
+test('slider reaches every plan threshold, scales to large stores and stays monotone',()=>{
+  for(const upper of [200000,10000000]){
+    const stops=[0,250,1000,10000,25000,100000,upper];
+    stops.forEach((n,i)=>{assert.equal(M.sliderVolume(i*100,upper),n);assert.equal(M.volumePosition(n,upper),i*100)});
+    for(let i=1;i<=600;i++)assert.ok(M.sliderVolume(i,upper)>=M.sliderVolume(i-1,upper));
+  }
+});
+
+test('other fees require one corroborating eBay charge, with the same time, amount, side and currency',()=>{
+  const fee={kind:'OTHER_FEES',at:'2026-10-03T15:00:00Z',currency:'USD',entry:'DEBIT',value:'59.95'};
+  const confirmed={...fee,kind:'EBAY_STORE_SUBSCRIPTION_FEE'};
+  for(const data of [[],[fee],[confirmed,confirmed],[{...confirmed,entry:'CREDIT'}],[{...confirmed,currency:'CAD'}],
+    [{...confirmed,at:'2026-10-03T16:00:00Z'}],[{...confirmed,value:'59.94'}]]){
+    assert.equal(M.confirmFee(fee,data),fee);
+  }
+  assert.equal(M.confirmFee(fee,[confirmed]).kind,confirmed.kind);
+});
+
+test('billing evidence is requested only on demand and is reused per day until refreshed',async()=>{
+  const calls=[];
+  const src=createSource({functions:{invoke:async(_name,{body})=>{calls.push(body);return {data:{rows:[]}};}}},'shop');
+  assert.equal(calls.length,0);
+  await Promise.all([src.billingCheck('2026-11-01'),src.billingCheck('2026-11-01')]);
+  assert.deepEqual(calls,[{action:'billing',store_id:'shop',date:'2026-11-01'}]);
+  src.invalidate('billing');
+  await src.billingCheck('2026-11-01');
+  assert.equal(calls.length,2);
+});
+
 test('all five plans support yearly, with four monthly choices and accurate fixed-price costs',()=>{
   assert.deepEqual(M.plans.map(p=>p.name),['Starter','Basic','Premium','Anchor','Enterprise']);
   for(const p of M.plans){

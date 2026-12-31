@@ -15,7 +15,7 @@ test('the live profile has three visible edit controls and directs each view to 
   const custom={name:'<img src=bad>',banner:'data:image/webp;base64,dGVzdA==',logo:'data:image/svg+xml,<svg>'};
   const real=storeCard(shop,account,custom);
   assert.match(real,/Ink &amp; Paper/);
-  assert.match(real,/Preview draft/);
+  assert.match(real,/Show saved/);
   assert.doesNotMatch(real,/src=bad|data:image|store-cover\.webp/);
   const override=storeCard(shop,account,custom,true,true);
   assert.match(override,/&lt;img src=bad&gt;/);
@@ -29,12 +29,19 @@ test('the real card uses the connected eBay banner, never a draft, workspace ali
   const brand={ebay_banner:image,revision:'r1'};
   const html=storeCard(shop,account,brand);
   assert.ok(html.includes(image)&&html.includes(shop.logo));
-  assert.doesNotMatch(html,/Preview draft|Show eBay|store-cover|Workspace/);
+  assert.doesNotMatch(html,/Show saved|Show eBay|store-cover|Workspace/);
   const next=storeCard({...shop,name:'Renamed',banner:'https://i.ebayimg.com/new.jpg'},account,brand);
   assert.ok(next.includes('Renamed')&&next.includes('https://i.ebayimg.com/new.jpg')&&!next.includes(image));
   const noImage=storeCard(null,account,{ebay_banner:'https://i.ebayimg.com.evil.test/external.jpg'});
   assert.doesNotMatch(noImage,/Workspace|different_username|sh-cover|store-cover|<img/);
   assert.match(noImage,/Change banner/);
+});
+test('a committed Sourcefy edit survives rerender and the connected eBay image remains available',()=>{
+  const logo='data:image/webp;base64,dGVzdA==';
+  const synced={logo,revision:'saved'};
+  assert.ok(storeCard(shop,account,synced).includes(logo));
+  assert.ok(storeCard(shop,account,synced,true,false).includes(shop.logo));
+  assert.doesNotMatch(storeCard(shop,account,synced),/draft/i);
 });
 test('the banner editor accepts only direct eBay image URLs, without tracking, scripts, credentials or redirects',async()=>{
   const {ebayBannerLink}=await import('../seller-store-editor.mjs');

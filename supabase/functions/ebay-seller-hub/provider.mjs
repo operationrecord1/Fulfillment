@@ -21,12 +21,17 @@ function dateStamp(value) {
 
 export function readInput(body, now = Date.now()) {
   if (!body || typeof body !== 'object' ||
-      !['store', 'profile', 'subscription', 'traffic', 'funds', 'transactions', 'payouts', 'holds'].includes(body.action) ||
+      !['store', 'profile', 'subscription', 'billing', 'traffic', 'funds', 'transactions', 'payouts', 'holds'].includes(body.action) ||
       typeof body.store_id !== 'string' ||
       !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(body.store_id)) {
     throw new HubError('invalid_request', 400);
   }
   const input = { action: body.action, store_id: body.store_id };
+  if (body.action === 'billing') {
+    const date = dateStamp(body.date);
+    if (!Number.isFinite(date) || date < now - 119 * day || date > now) throw new HubError('invalid_range',400);
+    return { ...input, date: body.date };
+  }
   if (['store', 'subscription', 'profile', 'funds'].includes(body.action)) return input;
   const offset = body.offset ?? 0;
   if (!Number.isSafeInteger(offset) || offset < 0 || offset > 100000 || offset % 100) throw new HubError('invalid_range',400);
@@ -133,11 +138,41 @@ function usSubscription(account) {
   } };
 }
 
+// Only return explicitly named Store fees. The transaction feed sometimes reports
+// OTHER_FEES for these charges. A matching amount alone cannot identify a fee.
+function billingLines(data, date) {
+  if (data === null) return { rows: [], partial: false };
+  if (!Array.isArray(data.billingActivities) && data.total !== 0) throw new HubError('invalid_response');
+  const rows = [];
+  for (const line of list(data.billingActivities)) {
+    const key = text(line?.feeType).toLowerCase().replace(/[^a-z]/g, '');
+    const description = text(line?.feeTypeDescription).toLowerCase();
+    const type = key.includes('storesubscription') || key.includes('storessubscription') ||
+      /\b(?:ebay )?stores? (?:premium |basic |starter |anchor |enterprise )?subscription\b/.test(description);
+    if (!type) continue;
+    const value = amount(line.amount);
+    const at = text(line.billingTransactionDate);
+    const entry = line.bookingEntry;
+    if (!value || !['DEBIT','CREDIT'].includes(entry) || !at.startsWith(date+'T') || !Number.isFinite(Date.parse(at))) continue;
+    const termination = key.includes('termination') || /termination/.test(description);
+    rows.push({ at, entry, ...value, kind: termination?'STORE_SUBSCRIPTION_EARLY_TERMINATION_FEE':'EBAY_STORE_SUBSCRIPTION_FEE' });
+  }
+  return { rows, partial: !!data.next || data.total > list(data.billingActivities).length };
+}
+
 export async function readHub(input, token, fetcher = fetch) {
   const read = url => get(url, token, fetcher);
   switch (input.action) {
     case 'subscription':
       return usSubscription(await read(subscriptions));
+    case 'billing': {
+      // One bounded day, only when the user asks for billing details. Do not scan
+      // a seller's transaction history or forward any item or account identifiers.
+      const end = new Date(Math.min(Date.now(),dateStamp(input.date)+day-1)).toISOString();
+      const filter = 'transactionDate:['+input.date+'T00:00:00.000Z..'+end+']';
+      const params = new URLSearchParams({ limit:'200',filter });
+      return billingLines(await read(finances + 'billing_activity?' + params), input.date);
+    }
     case 'profile':
     case 'store': {
       const [info, tree, account] = await Promise.allSettled([

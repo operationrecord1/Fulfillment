@@ -12,7 +12,7 @@
     const simulation=model.simulation(storage,now);
     const read=simulation.read;
     const inventory=async()=>({store:'Sandbox Store',seller:'sandbox.seller',connected:true,
-      goal:read().goal,counts:{ACTIVE:listingCount,SCHEDULED:12,ENDED:21},sync:{}});
+      goal:read().goal,active_fixed_us:listingCount,counts:{ACTIVE:listingCount,SCHEDULED:12,ENDED:21},sync:{}});
     const subscription=async()=>{
       const {active}=read();
       return {subscribed:!!active,plan:active?{level:active.id,unit:'MONTH',duration:active.term==='annual'?12:1}:null};

@@ -288,6 +288,7 @@
       close(){closed=true;generation++;},
       store,subscription,
       billing:()=>memo('billing',()=>rpc('seller_hub_billing'),90000),
+      billingCheck:date=>memo('billing|'+date,()=>invoke('billing',{date}),300000),
       overview:()=>memo('overview',()=>rpc('seller_hub_store'),30000),
       branding(seller,revision){
         if(!seller||!revision)return Promise.resolve({});
@@ -459,7 +460,7 @@
   }
   const savedPhoto=value=>typeof value==='string'&&/^data:image\/(?:webp|png);base64,[A-Za-z0-9+/]+=*$/.test(value)?value:'';
   // The API supplies the name and logo. eBay exposes the billboard only as a CDN
-  // image, so keep its seller-specific link separate from the workspace drafts.
+  // image, so keep its seller-specific link separate from the workspace images.
   function storeIdentity(info,custom={},preview=false){
     const draft=preview?custom:{};
     return {
@@ -468,15 +469,16 @@
       banner:savedPhoto(draft.banner)||safeUrl(info?.banner,true)||safeUrl(custom.ebay_banner,true)
     };
   }
-  function storeCard(info,account,custom={},canEdit=true,preview=false){
-    const hasDraft=!!(custom.has_draft||custom.name||savedPhoto(custom.logo)||savedPhoto(custom.banner));
-    const {name,logo,banner}=storeIdentity(info,custom,preview&&hasDraft);
+  function storeCard(info,account,custom={},canEdit=true,preview=!!custom.revision){
+    const hasSaved=!!(custom.name||savedPhoto(custom.logo)||savedPhoto(custom.banner));
+    const {name,logo,banner}=storeIdentity(info,custom,preview&&hasSaved);
     const href=storefront(info?.url);
     const initials=name.trim().split(/\s+/u).slice(0,2).map(word=>Array.from(word)[0]).join('').toUpperCase();
     const disabled=canEdit?'':'disabled';
-    return `<section class="sh-profile" aria-label="${preview&&hasDraft?'Sourcefy draft':'Store profile'}">
+    return `<section class="sh-profile" aria-label="Store profile">
       ${banner?`<div class="sh-cover"><img src="${esc(banner)}" alt="${esc(name)} banner" referrerpolicy="no-referrer" draggable="false" decoding="async"></div>`:''}
       <div class="sh-profile-row">
+        <button type="button" class="sh-banner-edit" data-brand="banner" ${disabled}>${icon('photo')}Change banner</button>
         <button type="button" class="sh-avatar" data-brand="logo" ${disabled}>
           <span class="sh-avatar-circle" aria-hidden="true">${esc(initials)}${logo?`<img src="${esc(logo)}" alt="" referrerpolicy="no-referrer" draggable="false">`:''}</span>
           <span class="sh-avatar-label">${icon('camera')}Change logo</span>
@@ -485,10 +487,7 @@
           <div class="sh-store-title"><h2>${esc(name)}</h2>
             <button type="button" class="sh-name-edit" aria-label="Edit store name" data-brand="name" ${disabled}>${icon('pen')}</button>
           </div>
-          <div class="sh-image-actions">
-            <button type="button" class="sh-banner-edit" data-brand="banner" ${disabled}>${icon('photo')}Change banner</button>
-            ${hasDraft?`<button type="button" data-preview aria-pressed="${preview}">${icon('compare')}${preview?'Show eBay':'Preview draft'}</button>`:''}
-          </div>
+          ${hasSaved?`<button type="button" data-preview aria-pressed="${preview}">${icon('compare')}${preview?'Show eBay':'Show saved'}</button>`:''}
         </div>
         <div class="sh-store-actions">
           <a class="sh-button" data-go-listings href="#workspace/listings">${icon('listings')}View listings</a>
@@ -512,7 +511,7 @@
       </div>`;
     const identity = view.querySelector('.sh-identity'), cats = view.querySelector('.sh-categories');
     const inventory = view.querySelector('.sh-inventory'), plot = view.querySelector('.sh-chart');
-    let info,account,custom={},profileTicket=0,editor,editorOpening=false,connectionError,preview=false;
+    let info,account,custom={},profileTicket=0,editor,editorOpening=false,connectionError,preview=true,feedbackTimer;
     const stock = source.overview(), store = source.store();
     const live=()=>current()&&identity.isConnected;
     function paintProfile(error){
@@ -546,8 +545,7 @@
         if(!live()||editorOpening||editor?.open||!account?.seller)return;
         editorOpening=true;
         try{
-          if(custom.has_draft&&!await loadBrand(custom.revision))return;
-          const {openProfileEditor}=await import('./seller-store-editor.mjs?v=2');
+          const {openProfileEditor}=await import('./seller-store-editor.mjs?v=3');
           if(!live())return;
           const before=custom, seller=account.seller;
           editor=openProfileEditor({identity,field,file,icon,custom:before,...storeIdentity(info,before),
@@ -564,17 +562,23 @@
               if(!live())return;
               profileTicket++;
               custom={...before,[key]:value,revision};
-              preview=key!=='ebay_banner'&&!!value;
+              if(key==='ebay_banner')custom.banner=null;
+              preview=true;
               paintProfile();
+              const status=document.createElement('span');
+              status.className='sh-save-status';status.setAttribute('role','status');
+              identity.querySelector('.sh-profile-details')?.append(status);
+              status.textContent='Saved to Sourcefy';
+              clearTimeout(feedbackTimer);
+              feedbackTimer=setTimeout(()=>status.remove(),3200);
             }
           });
         }catch{
           if(live()&&!identity.querySelector('.sh-notice'))identity.insertAdjacentHTML('beforeend',errorNotice(new Error('profile_unavailable')));
         }finally{editorOpening=false;}
       };
-      identity.onclick=async e=>{
+      identity.onclick=e=>{
         if(e.target.closest('[data-preview]')){
-          if(custom.has_draft&&!await loadBrand(custom.revision))return;
           preview=!preview;
           paintProfile();
           identity.querySelector('[data-preview]')?.focus({preventScroll:true});
@@ -596,6 +600,7 @@
       identity.addEventListener('brand-change',e=>{
         if(!account?.seller||custom.revision===e.detail)return;
         source.invalidate('branding');
+        preview=true;
         loadBrand(e.detail||'latest');
       });
       identity.addEventListener('ebay-profile',()=>{
@@ -620,9 +625,9 @@
           <p>Sandbox · Sample seller</p></div><div class="sh-store-actions"><a class="sh-button" href="#workspace/sandbox/listings">View listings ${icon('right')}</a></div>`;
       }else{
         connectionError=profile.reason||catalog.reason||(!info&&profile.value?.subscribed?new Error('ebay_access'):null);
-        custom={ebay_banner:account?.ebay_banner,revision:account?.brand_revision,
-          has_draft:!!account?.brand_revision&&account.has_draft!==false};
-        paintProfile();
+        custom={ebay_banner:account?.ebay_banner,revision:account?.brand_revision};
+        if(account?.brand_revision&&account.has_draft!==false)loadBrand(account.brand_revision);
+        else paintProfile();
       }
       cats.innerHTML = '<h2>Store categories</h2>' + (profile.value?.subscribed === false ?
         `<p class="sh-muted">${sandbox?'No active Store subscription in this simulation.':'eBay reports no active Store subscription for this account.'}</p>` :
@@ -664,7 +669,7 @@
       plot.querySelector('[aria-pressed=true]').focus({preventScroll:true});
     };
     update();
-    return ()=>{profileTicket++;editor?.close();};
+    return ()=>{profileTicket++;clearTimeout(feedbackTimer);editor?.close();};
   }
 
   function payoutGroup(status){
@@ -1009,7 +1014,7 @@
         show(a.dataset.tab,a.dataset.tab==='reports'&&active==='reports'&&!state.reports.open);
       } else if (e.target.closest('.sh-refresh,[data-retry]')) {
         if(active==='store')source.refresh('store','subscription','overview','traffic','branding');
-        else if(active==='subscriptions')source.refresh('subscription','billing');
+        else if(active==='subscriptions')source.refresh('subscription','billing','overview');
         else if(active==='payments')source.refresh('funds',state.payments.kind);
         else if(state.reports.open)source.refresh(state.reports.kind);
         show(active,true);
@@ -1058,9 +1063,9 @@
         if(active==='store')view.querySelector('.sh-identity')?.dispatchEvent(new CustomEvent('brand-change',{detail:e.detail.revision}));
         return;
       }
-      if(active!=='store')return;
+      if(active!=='store'&&active!=='subscriptions')return;
       clearTimeout(inventoryTimer);
-      inventoryTimer=setTimeout(()=>view.querySelector('.sh-inventory')?.dispatchEvent(new Event('update-inventory')),250);
+      inventoryTimer=setTimeout(()=>view.querySelector('.sh-inventory,.sh-subscriptions')?.dispatchEvent(new Event('update-inventory')),350);
     },{signal:events.signal});
     show(tab);
     return {show,dispose() { epoch++;clearTimeout(inventoryTimer);events.abort();release?.();source.close();page.onclick=null; }};

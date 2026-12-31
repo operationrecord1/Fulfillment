@@ -51,7 +51,7 @@ export function openProfileEditor({identity,field,icon,custom,name,logo,banner,s
  const nameMode=field==='name',round=field==='logo';
  const title=nameMode?'Edit store name':'Change '+field;
  const baseImage=round?logo:banner;
- const resetText='Discard draft';
+ const resetText=nameMode||baseImage?'Use eBay '+field:'Remove '+field;
  const [width,height]=round?[300,300]:[1280,290];
  dialog.className='sh-dialog sh-brand-dialog'+(nameMode?' sh-edit-name':round?' sh-edit-logo':'');
  dialog.setAttribute('aria-labelledby','sh-brand-heading');
@@ -90,7 +90,8 @@ export function openProfileEditor({identity,field,icon,custom,name,logo,banner,s
    </div>
    <div class="sh-brand-footer">
     <button type="button" class="sh-button" data-close>Cancel</button>
-    <button type="submit" class="sh-button sh-primary" disabled>Save draft</button>
+    <span class="sh-save-scope">Saves to Sourcefy</span>
+    <button type="submit" class="sh-button sh-primary" disabled>Save</button>
    </div>
  </form>`;
  const q=s=>dialog.querySelector(s),form=q('form'),note=q('.sh-brand-note'),apply=q('[type=submit]'),restore=q('[data-default]');
@@ -117,7 +118,7 @@ export function openProfileEditor({identity,field,icon,custom,name,logo,banner,s
  function paint(){
    if(disposed)return;
    const locked=loading||saving||stale;
-   if(!saving)apply.textContent=linking?'Save link':revert?'Discard draft':'Save draft';
+   if(!saving)apply.textContent='Save';
    if(restore){restore.disabled=locked||revert;restore.hidden=linking}
    if(switchMode){
      linkField.hidden=!linking;link.disabled=locked;switchMode.disabled=locked;
@@ -211,7 +212,7 @@ export function openProfileEditor({identity,field,icon,custom,name,logo,banner,s
    finally{loading=false;paint()}
  }
  if(restore)restore.onclick=()=>{
-   revert=true;message('Confirm to remove this Sourcefy draft.');
+   revert=true;message('Save to '+(nameMode||baseImage?'restore the eBay '+field:'remove the '+field)+'.');
    if(input)input.value=name;
    else{bitmap?.close();bitmap=null;comparing=false;showOriginal(baseImage);q('.sh-pick-label').textContent='Choose file'}
    paint();
