@@ -41,7 +41,7 @@ function fixture(t, { compact = false, mobile = false } = {}) {
   feed(2);
   const toggle = find('.ws-disclosure'), link = find('a[data-page="commerce-dashboard"]');
   const click = selector => find(selector).dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true }));
-  return { w, root, find, click, toggle, link, navigations, feed };
+  return { w, root, find, click, toggle, link, navigations, feed, update };
 }
 
 test('Dashboard text, whitespace and icon navigate without changing the open or closed state', t => {
@@ -130,4 +130,81 @@ test('clicking the current Dashboard returns to the top without mounting a secon
   w.history.replaceState(null, '', '#workspace/dashboard/refunds');
   link.click();
   assert.deepEqual(navigations, ['#workspace/dashboard']);
+});
+
+const updates = [2, 11, 4, 12, 0, 8].map((key, i) => ({
+  key, route: ['return-requests', 'due-returns', 'refunds', 'due-tracking', 'ship', 'buyer-offers'][i], count: i + 1
+}));
+
+test('V7 keeps four rows above Show more and uses the full live total through refreshes', t => {
+  const { find, update, toggle, navigations } = fixture(t);
+  const more = find('.ws-more'), extra = find('#workspace-updates-extra');
+  update({ entries: updates, messageCount: 2 });
+  assert.equal(find('.ws-queue .ws-branch').nextElementSibling, find('.ws-tasks'));
+  assert.equal(find('.ws-top-tasks').childElementCount, 4);
+  assert.equal(extra.hidden, true);
+  assert.equal(more.textContent, 'Show 2 more');
+  assert.equal(toggle.firstChild.textContent, '21');
+  const row = find('[data-ws-task="8"]');
+  more.click();
+  assert.equal(more.textContent, 'Show fewer');
+  assert.equal(extra.hidden, false);
+  toggle.click();
+  toggle.click();
+  update({ entries: [...updates.slice(1), { ...updates[0], count: 3, partial: true }], messageCount: 0 });
+  assert.equal(toggle.firstChild.textContent, '23+');
+  assert.equal(extra.hidden, false);
+  assert.equal(find('[data-ws-task="8"]'), row);
+  more.click();
+  assert.equal(extra.hidden, true);
+  update({ entries: updates.slice(0, 4), messageCount: 0 });
+  assert.equal(more.hidden, true);
+  assert.equal(extra.childElementCount, 0);
+  update({ entries: [], messageCount: 0 });
+  assert.equal(toggle.hidden, true);
+  assert.equal(find('.ws-tasks').hidden, true);
+  assert.deepEqual(navigations, []);
+});
+
+test('only returns and refunds have eye buttons, using the current task route', t => {
+  const { root, update, navigations, find } = fixture(t);
+  update({ entries: updates, messageCount: 0 });
+  const eyes = Array.from(root.querySelectorAll('.ws-tasks .ws-peek'));
+  assert.deepEqual(eyes.map(b => b.getAttribute('aria-label')),
+    ['View return in Return Requests', 'View return in Due Returns', 'View refund in Due Refunds']);
+  eyes.forEach(b => b.click());
+  update({ entries: [{ ...updates[0], route: 'returns' }], messageCount: 0 });
+  find('.ws-peek').click();
+  assert.deepEqual(navigations, ['return-requests', 'due-returns', 'refunds', 'returns']);
+});
+
+test('a selected later group is revealed and Show fewer restores the Dashboard highlight', t => {
+  const { root, find, w, navigations, click } = fixture(t);
+  const chosen = [];
+  const side = w.WorkspaceSidebar.enterSandbox(root, { onTask: key => chosen.push(key) });
+  side.activate('dashboard');
+  side.update({ entries: updates, active: 8, messageCount: 0 });
+  const more = find('.ws-more');
+  assert.equal(more.getAttribute('aria-expanded'), 'true');
+  assert.equal(find('[data-ws-task="8"]').getAttribute('aria-current'), 'page');
+  assert.ok(find('.ws-branch.ws-child-selected'));
+  more.click();
+  side.update({ entries: updates, active: 8, messageCount: 0 });
+  assert.equal(more.getAttribute('aria-expanded'), 'false');
+  assert.equal(find('.ws-branch.ws-child-selected'), null);
+  click('[aria-label="View refund in Due Refunds"]');
+  assert.deepEqual(chosen, [4]);
+  assert.deepEqual(navigations, []);
+});
+
+test('the compact menu shows all groups and retains the independent count control', t => {
+  const { root, find, toggle, update, navigations } = fixture(t, { compact: true });
+  update({ entries: updates, messageCount: 0 });
+  toggle.click();
+  assert.equal(root.querySelectorAll('.ws-fly .ws-task').length, updates.length);
+  assert.equal(find('.ws-fly .ws-more'), null);
+  assert.equal(find('.ws-fly .ws-count').textContent, '21');
+  find('.ws-fly .ws-peek').click();
+  assert.equal(find('.ws-fly').hidden, true);
+  assert.deepEqual(navigations, ['return-requests']);
 });

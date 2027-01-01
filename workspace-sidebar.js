@@ -14,6 +14,9 @@ const glyphs={
   'search':'<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>',
   'camera':'<path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/>',
   'panel-left':'<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>',
+  'chevron-up':'<path d="m18 15-6-6-6 6"/>',
+  'chevron-down':'<path d="m6 9 6 6 6-6"/>',
+  'eye':'<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
   'chevron-right':'<path d="m9 18 6-6-6-6"/>',
   'chevrons-up-down':'<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>',
   'x':'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
@@ -88,14 +91,21 @@ function mount({root,nav,profile,userId,investor,client,store,onTask,onOrder}){
   a.querySelector('span').textContent=label;
   if(name==='settings')a.classList.remove('workspace-mobile-settings');else list.append(a);
  }
+ const queue=document.createElement('div');queue.className='ws-queue';
  const branch=document.createElement('div');branch.className='ws-branch';
  const children=document.createElement('div');children.className='ws-tasks';children.id='workspace-updates';children.hidden=true;
+ children.setAttribute('role','group');children.setAttribute('aria-label','Dashboard updates');
+ children.innerHTML='<div class="ws-trunk"><div class="ws-top-tasks"></div><div id="workspace-updates-extra" hidden></div>'+
+  '<button type="button" class="ws-more" aria-controls="workspace-updates-extra" aria-expanded="false" hidden></button></div>';
+ const trunk=children.firstChild,[firstRows,extra,more]=trunk.children;
+ const limit=4;
+ let showAll=false,selectedRow=null,fold;
  const disclosure=document.createElement('button');disclosure.type='button';disclosure.className='ws-disclosure';
  disclosure.setAttribute('aria-controls',children.id);disclosure.hidden=true;
  disclosure.innerHTML='<span class="ws-count"></span><span class="ws-caret">'+icon('chevron-right')+'</span>';
  const unread=document.createElement('span');unread.className='ws-count';unread.hidden=true;
  if(dash){
-  dash.before(branch);branch.append(dash,disclosure);branch.after(children);messages.append(unread);
+  dash.before(queue);queue.append(branch,children);branch.append(dash,disclosure);messages.append(unread);
  }
  const fly=document.createElement('div');fly.className='ws-fly';fly.hidden=true;fly.id='ws-dashboard-menu';
  fly.setAttribute('role','group');fly.setAttribute('aria-label','Dashboard updates');root.append(fly);
@@ -107,28 +117,40 @@ function mount({root,nav,profile,userId,investor,client,store,onTask,onOrder}){
   clearTimeout(delay);if(!tip.hidden)lastShown=performance.now();tip.hidden=true;tipTarget=null;
  }
  function showTip(e){
-  const target=e.target.closest('a,button');
-  if(!target||!fly.hidden||(!compact&&target!==toggle&&!target.matches('.ws-camera'))||e.pointerType==='touch')return;
+  const target=e.target.closest('.ws-peek, a, button');
+  const peek=target?.matches('.ws-peek');
+  if(!target||e.pointerType==='touch'||(!peek&&(!fly.hidden||(!compact&&target!==toggle&&!target.matches('.ws-camera')))))return;
   if(tipTarget===target)return;
   hideTip();tipTarget=target;
   const draw=()=>{
    if(!target.isConnected||!target.getClientRects().length)return;
    const r=target.getBoundingClientRect();
-   tip.textContent=target.getAttribute('aria-label');
+   tip.textContent=target.dataset.tip||target.getAttribute('aria-label');
+   if(peek){
+    tip.hidden=false;
+    const edge=(fly.contains(target)?fly:side).getBoundingClientRect().right+7;
+    const width=tip.offsetWidth,height=tip.offsetHeight,room=edge+width<=innerWidth-6;
+    tip.style.left=Math.max(6,Math.min(innerWidth-width-6,room?edge:r.left+(r.width-width)/2))+'px';
+    tip.style.top=Math.max(6,Math.min(innerHeight-height-6,room?r.top+(r.height-height)/2:r.top-height-4))+'px';
+    return;
+   }
    tip.style.left=(compact?r.right+8:Math.max(6,r.left-94))+'px';
    tip.style.top=Math.max(6,Math.min(innerHeight-36,compact?r.top+(r.height-30)/2:r.bottom+5))+'px';
    tip.hidden=false;
   };
   if(e.type==='focusin'||(lastShown&&performance.now()-lastShown<350))draw();else delay=setTimeout(draw,145);
  }
- side.addEventListener('pointerover',showTip,opts);
- side.addEventListener('pointerout',e=>{if(tipTarget&&!tipTarget.contains(e.relatedTarget))hideTip()},opts);
- side.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))showTip(e)},opts);
- side.addEventListener('focusout',hideTip,opts);
- side.addEventListener('pointerdown',hideTip,opts);
+ for(const host of [side,fly]){
+  host.addEventListener('pointerover',showTip,opts);
+  host.addEventListener('pointerout',e=>{if(tipTarget&&!tipTarget.contains(e.relatedTarget))hideTip()},opts);
+  host.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))showTip(e)},opts);
+  host.addEventListener('focusout',hideTip,opts);
+  host.addEventListener('pointerdown',hideTip,opts);
+  host.addEventListener('scroll',hideTip,opts);
+ }
  function closeFly(focus=false){
   if(fly.hidden)return;
-  fly.hidden=true;paintDisclosure();if(focus)disclosure.focus({preventScroll:true});
+  hideTip();fly.hidden=true;paintDisclosure();if(focus)disclosure.focus({preventScroll:true});
  }
  function drawer(open,focus=false){
   const visible=!desktop.matches&&open;
@@ -144,10 +166,15 @@ function mount({root,nav,profile,userId,investor,client,store,onTask,onOrder}){
   const child=id==='commerce-dashboard'&&active!=null&&active>=0;
   const title=child&&active===8?'Buyer Offers':sandbox?.title||original.get(selected)?.title||'Overview';
   if(crumb.textContent!==title)crumb.textContent=title;
-  branch.classList.toggle('ws-child-selected',child&&!children.hidden&&summary.entries.some(t=>t.key===active));
+  const previous=selectedRow;selectedRow=null;
   for(const btn of root.querySelectorAll('[data-ws-task]')){
-   if(child&&Number(btn.dataset.wsTask)===active)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
+   if(child&&Number(btn.dataset.wsTask)===active){
+    btn.setAttribute('aria-current','page');
+    if(children.contains(btn))selectedRow=btn;
+   }else btn.removeAttribute('aria-current');
   }
+  if(selectedRow&&selectedRow!==previous&&extra.contains(selectedRow))showAll=true;
+  paintMore();
   if(id!==activePage){activePage=id;closeFly();hideTip();
    if(selected&&selected!==page('settings')){
     const target=selected.getBoundingClientRect(),visible=list.getBoundingClientRect();
@@ -163,34 +190,88 @@ function mount({root,nav,profile,userId,investor,client,store,onTask,onOrder}){
   closeFly();drawer(false);hideTip();
   if(sandbox)sandbox.onTask(t.key);else onTask(t.route);
  }
- function taskButton(t){
+ function taskRow(t){
   const [label,name]=tasks[t.key];
+  const row=document.createElement('div');row.className='ws-entry';
   const button=document.createElement('button');button.type='button';button.className='ws-task';button.dataset.wsTask=t.key;
   button.innerHTML=icon(name)+'<span>'+label+'</span><span class="ws-count"></span>';
-  button.lastElementChild.textContent=countText(t.count,t.partial);
-  button.onclick=()=>openTask(t);return button;
+  row.append(button);
+  // The eye uses the existing return or refund view for the current workspace.
+  const view={2:'View return',11:'View return',4:'View refund'}[t.key];
+  if(view){
+   const peek=document.createElement('button');peek.type='button';peek.className='ws-peek';
+   peek.dataset.tip=view;peek.setAttribute('aria-label',view+' in '+label);
+   peek.innerHTML=icon('eye');row.append(peek);
+  }
+  return row;
  }
  function syncRows(host,entries){
-  // Preserve scroll position and keyboard focus on a background refresh.
-  const old=new Map(Array.from(host.children).map(b=>[Number(b.dataset.wsTask),b]));
+  // Keep the same controls through count changes, even across the four-row boundary.
+  const old=new Map(Array.from(host.querySelectorAll('[data-ws-task]'),b=>[Number(b.dataset.wsTask),b.parentElement]));
   for(const [index,t] of entries.entries()){
-   const button=old.get(t.key)||taskButton(t);old.delete(t.key);
-   const count=countText(t.count,t.partial);
-   if(button.lastElementChild.textContent!==count)button.lastElementChild.textContent=count;
-   button.onclick=()=>openTask(t);
-   if(host.children[index]!==button)host.insertBefore(button,host.children[index]||null);
+   const row=old.get(t.key)||taskRow(t);old.delete(t.key);
+   const button=row.firstElementChild,count=countText(t.count,t.partial);
+   if(button.lastElementChild.textContent!==count){
+    button.lastElementChild.textContent=count;
+    row.classList.toggle('ws-wide-count',count.length===3);
+    row.classList.toggle('ws-long-count',count.length>3);
+   }
+   for(const control of row.children)control.onclick=()=>openTask(t);
+   const target=host!==children?host:index<limit?firstRows:extra;
+   const at=target===extra?index-limit:index;
+   if(target.children[at]!==row)target.insertBefore(row,target.children[at]||null);
   }
-  for(const b of old.values())b.remove();
+  for(const row of old.values())row.remove();
+ }
+ function paintSelected(){
+  const visible=queue.classList.contains('ws-updates-open')&&selectedRow&&selectedRow.isConnected&&!selectedRow.closest('[hidden]');
+  branch.classList.toggle('ws-child-selected',!!visible);
+ }
+ function paintMore(){
+  const n=extra.childElementCount;
+  if(!n)showAll=false;
+  extra.hidden=!showAll;more.hidden=!n;
+  more.setAttribute('aria-expanded',String(showAll));
+  const label=showAll?'Show fewer':'Show '+n+' more';
+  if(n&&more.textContent!==label)more.innerHTML=icon(showAll?'chevron-up':'chevron-down')+'<span>'+label+'</span>';
+  paintSelected();
+ }
+ more.onclick=()=>{
+  showAll=!showAll;paintMore();
+  const box=list.getBoundingClientRect(),gap=more.getBoundingClientRect().bottom-box.bottom;
+  if(showAll&&gap>0)list.scrollTop+=Math.min(gap+6,Math.max(0,queue.getBoundingClientRect().top-box.top));
+ };
+ // Only the group changes height. Keep the page fixed and let a second click
+ // reverse from the current height, including partway through a transition.
+ function setFold(open,animate){
+  const wasOpen=queue.classList.contains('ws-updates-open');
+  if(wasOpen===open)return;
+  const moving=animate&&!motion.matches&&typeof children.animate==='function';
+  const start=moving?children.getBoundingClientRect().height:0;
+  fold?.cancel();fold=null;
+  if(!open&&children.contains(document.activeElement))disclosure.focus({preventScroll:true});
+  if(!open&&animate)list.scrollTop=0;
+  queue.classList.toggle('ws-updates-open',open);
+  children.toggleAttribute('inert',!open);
+  children.hidden=!open&&!moving;
+  if(!moving)return;
+  const end=open?trunk.offsetHeight:0;
+  if(start===end){children.hidden=!open;return}
+  const anim=children.animate([{height:start+'px'},{height:end+'px'}],{
+   duration:open?180:150,easing:'cubic-bezier(.23,1,.32,1)'
+  });
+  fold=anim;
+  anim.onfinish=()=>{if(fold===anim){children.hidden=!open;fold=null}};
  }
  // The link and the updates toggle are siblings. Toggling changes visibility
  // only, without rebuilding task rows or reloading the current workspace.
- function paintDisclosure(){
+ function paintDisclosure(animate=false){
   const open=compact?!fly.hidden:expanded&&!disclosure.hidden;
-  children.hidden=compact||!open;
+  setFold(!compact&&open,animate);
   disclosure.setAttribute('aria-controls',compact?fly.id:children.id);
   disclosure.setAttribute('aria-expanded',String(open));
   disclosure.setAttribute('aria-label',(open?'Hide':'Show')+' Dashboard updates, '+disclosure.firstChild.textContent+' pending');
-  branch.classList.toggle('ws-child-selected',!children.hidden&&!!children.querySelector('[aria-current="page"]'));
+  paintSelected();
  }
  function update(info){
   if(!dash||events.signal.aborted)return;
@@ -209,11 +290,11 @@ function mount({root,nav,profile,userId,investor,client,store,onTask,onOrder}){
   messages.classList.toggle('ws-has-tasks',!!messageCount);
   paintDisclosure();current();
  }
- disclosure.onclick=()=>{
+ disclosure.onclick=e=>{
   hideTip();
   if(compact){showFly();return}
   expanded=!expanded;
-  paintDisclosure();
+  paintDisclosure(e.detail>0);
   if(!sandbox){
    liveExpanded=expanded;
    try{localStorage.setItem(key+'.updates',expanded?'open':'closed')}catch{}
@@ -226,7 +307,7 @@ function mount({root,nav,profile,userId,investor,client,store,onTask,onOrder}){
   title.onclick=()=>openPage(dash);
   badge.textContent=disclosure.firstChild.textContent;badge.onclick=()=>closeFly(true);
   syncRows(fly.lastElementChild,summary.entries);fly.hidden=false;paintDisclosure();current();
-  fly.style.left=(side.getBoundingClientRect().right+6)+'px';
+  fly.style.left=(side.getBoundingClientRect().right+7)+'px';
   fly.style.top=Math.max(8,Math.min(dash.getBoundingClientRect().top-5,innerHeight-fly.offsetHeight-8))+'px';
   title.focus({preventScroll:true});
  }
@@ -311,7 +392,7 @@ function mount({root,nav,profile,userId,investor,client,store,onTask,onOrder}){
  function enterSandbox(context){
   if(investor||events.signal.aborted)return;
   unsubscribe?.();unsubscribe=null;search?.close();closeFly();drawer(false);
-  sandbox=context;context.wasCompact=saved;expanded=true;side.dataset.mode='sandbox';profile.hidden=true;exit.hidden=false;
+  sandbox=context;context.wasCompact=saved;context.wasShowingAll=showAll;showAll=false;expanded=true;side.dataset.mode='sandbox';profile.hidden=true;exit.hidden=false;
   for(const a of pages)a.setAttribute('href','#workspace/sandbox/'+testTab(a.dataset.page));
   update(empty());
   return {
@@ -331,7 +412,7 @@ function mount({root,nav,profile,userId,investor,client,store,onTask,onOrder}){
     sandbox=null;search?.close();hideTip();closeFly();drawer(false);
     for(const a of pages)a.setAttribute('href',original.get(a).href);
     delete side.dataset.mode;expanded=liveExpanded;saved=context.wasCompact;arrange();profile.hidden=false;exit.hidden=true;
-    update(empty());queueMicrotask(startFeed);
+    update(empty());showAll=context.wasShowingAll;queueMicrotask(startFeed);
    }
   };
  }
@@ -340,7 +421,7 @@ function mount({root,nav,profile,userId,investor,client,store,onTask,onOrder}){
  arrange();current();
  return {start:startFeed,dispose(){
   sessions.delete(root);events.abort();unsubscribe?.();observer.disconnect();search?.dispose();
-  animations.forEach(a=>a.cancel());hideTip();tip.remove();fly.remove();side.remove();shade.remove();menu.remove();crumb.remove();
+  fold?.cancel();animations.forEach(a=>a.cancel());hideTip();tip.remove();fly.remove();side.remove();shade.remove();menu.remove();crumb.remove();
   root.classList.remove('workspace-shell','ws-collapsed');
  }};
 }
