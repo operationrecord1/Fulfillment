@@ -75,31 +75,52 @@ body.order-workspace .om.workspace-shell>.om-head>.om-store-mark{display:none!im
  font:445 14px/20px var(--ws-font);letter-spacing:-.18px;white-space:nowrap;
  transition:background-color 95ms ease,color 95ms ease
 }
-.om.workspace-shell .workspace-sidebar .workspace-primary-nav a:hover,
-.om.workspace-shell .workspace-sidebar .ws-branch:hover>a{background:var(--ws-hover);color:#1c1d20}
+.om.workspace-shell .workspace-sidebar .workspace-primary-nav a:hover{background:var(--ws-hover);color:#1c1d20}
 .om.workspace-shell .workspace-sidebar .workspace-primary-nav a[aria-current=page],
 .om.workspace-shell .workspace-sidebar .ws-task[aria-current=page],.om.workspace-shell .ws-fly .ws-task[aria-current=page]{
  color:#1d1e20;background:var(--ws-active);font-weight:560
 }
-.om.workspace-shell .workspace-sidebar .ws-branch.ws-child-selected:not(:hover)>a{background:transparent;font-weight:500}
 .om.workspace-shell .workspace-sidebar :is(a,button):is([aria-current=page],:hover) svg{color:#1d1e20}
 .om.workspace-shell .workspace-sidebar .workspace-primary-nav a[data-page=settings]{margin:6px 0}
 .ws-link-label{min-width:0;text-overflow:ellipsis;overflow:hidden}
-.ws-branch{position:relative}
-.om.workspace-shell .ws-branch .ws-disclosure{
- position:absolute;right:4px;top:50%;transform:translateY(-50%);
- height:34px;min-width:36px;gap:6px;padding:0 7px;background:transparent
+/* Dashboard has two full-height hit areas, with no overlay or dead strip. */
+.ws-branch{position:relative;display:flex;align-items:center;border-radius:8px;transition:background-color 95ms ease}
+.om.workspace-shell .workspace-sidebar:not(.ws-compact) .ws-branch>a[data-page]{
+ flex:1 1 auto;min-width:0;gap:10px;background:transparent
 }
-.om.workspace-shell .ws-disclosure svg{width:16px;height:16px;transition:transform 130ms ease-out}
-.om.workspace-shell .ws-disclosure:hover svg{background:#0000000f;box-shadow:0 0 0 4px #0000000f;border-radius:50%}
-.om.workspace-shell .ws-disclosure[aria-expanded=true] svg{transform:rotate(90deg)}
-.ws-disclosure[aria-expanded=true] .ws-count{display:none}
+.om.workspace-shell .workspace-sidebar:not(.ws-compact) .ws-branch.ws-has-tasks>a{padding-right:2px}
+.ws-branch:has(.ws-disclosure[aria-expanded=true]){background:#f7f7f7}
+.om.workspace-shell .ws-branch:has(.ws-disclosure[aria-expanded=true])>a[data-page]{color:#1d1e20;font-weight:550}
+.workspace-sidebar:not(.ws-compact) .ws-branch:hover{background:var(--ws-hover)}
+.workspace-sidebar:not(.ws-compact) .ws-branch:not(.ws-child-selected):has(>a[aria-current=page]){background:var(--ws-active)}
+.om.workspace-shell .workspace-sidebar .ws-branch .ws-disclosure{
+ flex:none;height:var(--ws-item);min-width:65px;gap:5px;padding:0 6px 0 5px;background:transparent
+}
+/* Let the thin scrollbar take space from the button padding on short screens. */
+@media(max-height:660px){
+ .om.workspace-shell .workspace-sidebar:not(.ws-compact) .ws-branch .ws-disclosure{
+  --ws-row:calc(var(--ws-width) - 20px);
+  padding-right:clamp(6px,100% - var(--ws-row) + 16px,16px)
+ }
+}
+@media(max-height:660px) and (max-width:1024px){
+ .om.workspace-shell .workspace-sidebar:not(.ws-compact) .ws-branch .ws-disclosure{--ws-row:calc(min(290px,90vw) - 20px)}
+}
+.om.workspace-shell .ws-disclosure .ws-count,
+.om.workspace-shell .ws-fly .ws-count[type=button]{
+ display:inline-grid;place-items:center;min-width:23px;height:20px;padding:0 6px;border-radius:6px;
+ background:#2d2e31;color:white;font:540 12px/20px var(--ws-font);font-variant-numeric:tabular-nums;letter-spacing:0
+}
+.ws-caret{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;transition:background-color 95ms ease}
+.om.workspace-shell .ws-disclosure svg{width:16px;height:16px;stroke-width:2;color:#343437;transition:transform 115ms cubic-bezier(.23,1,.32,1)}
+.ws-disclosure:is(:hover,:focus-visible) .ws-caret{background:#1d1d1f14}
+.ws-disclosure:active .ws-caret{background:#1d1d1f20}
+.ws-disclosure[aria-expanded=true] svg{transform:rotate(90deg)}
 .ws-count{
  flex:none;margin-left:auto;min-width:20px;padding:0 6px;height:20px;
  background:#f0f0f1;color:#38393b;font:540 12px/20px var(--ws-font);
  letter-spacing:-.1px;text-align:center;border-radius:6px;font-variant-numeric:tabular-nums
 }
-.ws-disclosure .ws-count{min-width:22px}
 .ws-tasks{
  --route:#dedfe2;padding:0 0 2px 31px;max-height:max(105px,calc(100dvh - 9 * var(--ws-item) - 187px));
  overflow-y:auto;scrollbar-width:thin;scrollbar-color:#d7d7d9 transparent;overflow-anchor:none
@@ -157,12 +178,19 @@ body.order-workspace .om.workspace-shell>.om-head>.om-store-mark{display:none!im
 }
 .om.workspace-shell .workspace-sidebar.ws-compact .workspace-primary-nav a[data-page=settings]{margin-block:8px}
 .om.workspace-shell .workspace-sidebar.ws-compact .workspace-primary-nav a[aria-current=page]{border-radius:8px}
-.om.workspace-shell .ws-compact .ws-branch{display:flow-root}
-.om.workspace-shell .ws-compact .ws-branch:hover a:not(:hover){background:transparent}
-.ws-compact :is(.ws-has-tasks>a,a.ws-has-tasks):after{
+.om.workspace-shell .ws-compact .ws-branch{display:flow-root;background:transparent}
+.ws-compact .ws-branch>a:before{content:'';position:absolute;inset:calc((36px - var(--ws-item)) / 2) -10px}
+/* The existing compact dot is the updates control. The central icon is a link. */
+.om.workspace-shell .workspace-sidebar.ws-compact .ws-branch .ws-disclosure{
+ position:absolute;right:0;top:-2px;width:24px;height:24px;min-width:0;border-radius:50%;padding:0
+}
+.ws-compact .ws-disclosure .ws-caret{display:none}
+.om.workspace-shell .ws-compact .ws-branch .ws-disclosure:is(:hover,:focus-visible,[aria-expanded=true]){background:#1d1d1f12}
+.ws-compact .ws-disclosure:after,.ws-compact a.ws-has-tasks:after{
  content:'';position:absolute;top:1px;right:3px;width:7px;height:7px;
  background:#28292c;border:1.5px solid white;border-radius:50%;box-sizing:content-box
 }
+.ws-compact .ws-disclosure:after{top:calc((var(--ws-item) - 36px) / 2 + 3px);right:13px}
 .om.workspace-shell .ws-compact .ws-account{width:42px}
 .om.workspace-shell .ws-compact :is(.om-profile-trigger,.ws-exit){justify-content:center;padding:0!important}
 .ws-tooltip{
@@ -176,8 +204,10 @@ body.order-workspace .om.workspace-shell>.om-head>.om-store-mark{display:none!im
  box-shadow:0 10px 40px #16171a18,0 2px 5px #1011140a
 }
 .ws-fly{position:fixed;z-index:10015;padding:6px;width:247px;max-height:calc(100dvh - 16px);overflow:auto}
-.om.workspace-shell .ws-fly .ws-fly-title{width:100%;justify-content:flex-start;padding:9px 10px;font-weight:590}
-.ws-fly>div{padding-top:4px;margin-top:4px;border-top:1px solid var(--ws-line)}
+.om.workspace-shell .ws-fly .ws-fly-head{display:flex;align-items:center;gap:0;padding:0 10px 0 0}
+.om.workspace-shell .ws-fly .ws-fly-title{flex:1;justify-content:flex-start;padding:9px 10px;font-weight:590}
+.om.workspace-shell .ws-fly .ws-fly-head .ws-count{margin:0}
+.ws-fly>div:last-child{padding-top:4px;margin-top:4px;border-top:1px solid var(--ws-line)}
 .om.workspace-shell .ws-fly .ws-task{padding-left:10px}
 .ws-search-dialog{
  width:min(540px,calc(100vw - 24px));padding:0;margin:min(16vh,130px) auto auto;

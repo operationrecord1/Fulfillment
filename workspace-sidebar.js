@@ -92,7 +92,7 @@ function mount({root,nav,profile,userId,investor,client,store,onTask,onOrder}){
  const children=document.createElement('div');children.className='ws-tasks';children.id='workspace-updates';children.hidden=true;
  const disclosure=document.createElement('button');disclosure.type='button';disclosure.className='ws-disclosure';
  disclosure.setAttribute('aria-controls',children.id);disclosure.hidden=true;
- disclosure.innerHTML='<span class="ws-count"></span>'+icon('chevron-right');
+ disclosure.innerHTML='<span class="ws-count"></span><span class="ws-caret">'+icon('chevron-right')+'</span>';
  const unread=document.createElement('span');unread.className='ws-count';unread.hidden=true;
  if(dash){
   dash.before(branch);branch.append(dash,disclosure);branch.after(children);messages.append(unread);
@@ -128,7 +128,7 @@ function mount({root,nav,profile,userId,investor,client,store,onTask,onOrder}){
  side.addEventListener('pointerdown',hideTip,opts);
  function closeFly(focus=false){
   if(fly.hidden)return;
-  fly.hidden=true;dash.setAttribute('aria-expanded','false');if(focus)dash.focus({preventScroll:true});
+  fly.hidden=true;paintDisclosure();if(focus)disclosure.focus({preventScroll:true});
  }
  function drawer(open,focus=false){
   const visible=!desktop.matches&&open;
@@ -182,55 +182,64 @@ function mount({root,nav,profile,userId,investor,client,store,onTask,onOrder}){
   }
   for(const b of old.values())b.remove();
  }
+ // The link and the updates toggle are siblings. Toggling changes visibility
+ // only, without rebuilding task rows or reloading the current workspace.
+ function paintDisclosure(){
+  const open=compact?!fly.hidden:expanded&&!disclosure.hidden;
+  children.hidden=compact||!open;
+  disclosure.setAttribute('aria-controls',compact?fly.id:children.id);
+  disclosure.setAttribute('aria-expanded',String(open));
+  disclosure.setAttribute('aria-label',(open?'Hide':'Show')+' Dashboard updates, '+disclosure.firstChild.textContent+' pending');
+  branch.classList.toggle('ws-child-selected',!children.hidden&&!!children.querySelector('[aria-current="page"]'));
+ }
  function update(info){
   if(!dash||events.signal.aborted)return;
   summary=info;
   const {entries,messageCount,partialMessages}=info;
   const total=entries.reduce((n,t)=>n+t.count,0),text=countText(total,entries.some(t=>t.partial));
-  const open=expanded&&!!total&&!compact;
-  disclosure.hidden=compact||!total;disclosure.firstChild.textContent=text;
-  disclosure.setAttribute('aria-label',(open?'Hide':'Show')+' Dashboard updates, '+text+' pending');
-  disclosure.setAttribute('aria-expanded',String(open));
+  disclosure.hidden=!total;disclosure.firstChild.textContent=text;
   branch.classList.toggle('ws-has-tasks',!!total);
-  children.hidden=!open;syncRows(children,entries);
+  if(!compact||!total)closeFly();
+  syncRows(children,entries);
+  if(!fly.hidden){
+   fly.querySelector('.ws-count').textContent=text;
+   syncRows(fly.lastElementChild,entries);
+  }
   unread.hidden=!messageCount;unread.textContent=countText(messageCount,partialMessages);
   messages.classList.toggle('ws-has-tasks',!!messageCount);
-  if(compact&&total){
-   dash.setAttribute('aria-controls',fly.id);dash.setAttribute('aria-expanded',String(!fly.hidden));
-   if(!fly.hidden){
-    fly.querySelector('.ws-count').textContent=text;syncRows(fly.lastElementChild,entries);
-   }
-  }else{closeFly();dash.removeAttribute('aria-controls');dash.removeAttribute('aria-expanded')}
-  current();
+  paintDisclosure();current();
  }
  disclosure.onclick=()=>{
+  hideTip();
+  if(compact){showFly();return}
   expanded=!expanded;
+  paintDisclosure();
   if(!sandbox){
    liveExpanded=expanded;
    try{localStorage.setItem(key+'.updates',expanded?'open':'closed')}catch{}
   }
-  update(summary);
  };
  function showFly(){
-  if(!fly.hidden){closeFly();return}
-  hideTip();
-  fly.innerHTML='<button type="button" class="ws-fly-title">'+icon('layout-dashboard')+'Dashboard<span class="ws-count"></span></button><div></div>';
-  fly.firstElementChild.onclick=()=>navigate(dash);fly.hidden=false;update(summary);
+  if(!fly.hidden){closeFly(true);return}
+  fly.innerHTML='<div class="ws-fly-head"><button type="button" class="ws-fly-title">'+icon('layout-dashboard')+'Dashboard</button><button type="button" class="ws-count" aria-label="Hide Dashboard updates"></button></div><div></div>';
+  const title=fly.querySelector('.ws-fly-title'),badge=fly.querySelector('.ws-count');
+  title.onclick=()=>openPage(dash);
+  badge.textContent=disclosure.firstChild.textContent;badge.onclick=()=>closeFly(true);
+  syncRows(fly.lastElementChild,summary.entries);fly.hidden=false;paintDisclosure();current();
   fly.style.left=(side.getBoundingClientRect().right+6)+'px';
   fly.style.top=Math.max(8,Math.min(dash.getBoundingClientRect().top-5,innerHeight-fly.offsetHeight-8))+'px';
-  fly.firstElementChild.focus({preventScroll:true});
+  title.focus({preventScroll:true});
  }
- let direct=false;
- function navigate(a){direct=true;try{openPage(a)}finally{direct=false}}
  // A normal link still supports opening the page in another tab. In a test
  // workspace every link, including a modified click, stays under /sandbox.
  nav.addEventListener('click',e=>{
   const a=e.target.closest('a[data-page]');if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
   hideTip();
-  if(!direct&&a===dash&&compact&&summary.entries.length){
-   e.preventDefault();e.stopImmediatePropagation();showFly();return;
-  }
   closeFly();drawer(false);
+  if(a===dash&&!sandbox&&location.hash===dash.getAttribute('href')&&dash.hasAttribute('aria-current')){
+   const page=root.querySelector('.commerce-dashboard');
+   if(page){e.preventDefault();e.stopImmediatePropagation();page.scrollTop=0;return}
+  }
   if(sandbox){e.preventDefault();e.stopImmediatePropagation();sandbox.select(testTab(a.dataset.page))}
  },{capture:true,signal:events.signal});
 
@@ -262,17 +271,17 @@ function mount({root,nav,profile,userId,investor,client,store,onTask,onOrder}){
  desktop.addEventListener('change',()=>arrange(),opts);
  window.addEventListener('resize',()=>{hideTip();closeFly()},opts);
  list.addEventListener('scroll',()=>{hideTip();closeFly()},opts);
- document.addEventListener('pointerdown',e=>{if(!fly.contains(e.target)&&!dash?.contains(e.target))closeFly()},opts);
- document.addEventListener('focusin',e=>{if(!fly.contains(e.target)&&!dash?.contains(e.target))closeFly()},opts);
+ document.addEventListener('pointerdown',e=>{if(!fly.contains(e.target)&&!branch.contains(e.target))closeFly()},opts);
+ document.addEventListener('focusin',e=>{if(!fly.contains(e.target)&&!branch.contains(e.target))closeFly()},opts);
  const search=investor?null:window.WorkspaceSearch.mount({
   root,icon,context:()=>({client:sandbox?sandbox.client:client,store:sandbox?'sandbox-preview':store,sandbox:!!sandbox}),
   choices:()=>[
-   ...pages.map(a=>({label:a.getAttribute('aria-label'),alias:original.get(a).title,icon:pageIcons[a.dataset.page],go:()=>navigate(a)})),
+   ...pages.map(a=>({label:a.getAttribute('aria-label'),alias:original.get(a).title,icon:pageIcons[a.dataset.page],go:()=>openPage(a)})),
    ...summary.entries.map(t=>({label:tasks[t.key][0],icon:tasks[t.key][1],count:countText(t.count,t.partial),go:()=>openTask(t)}))
   ],
   go:(kind,id)=>{
    if(!sandbox&&kind==='orders')return onOrder(id);
-   navigate(page(kind));
+   openPage(page(kind));
    const box=root.querySelector('.ebay-workspace .ebay-filters input[type="search"]');
    if(box){box.value=id;box.dispatchEvent(new Event('input',{bubbles:true}));box.focus()}
   }
