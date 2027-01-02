@@ -9,6 +9,25 @@ const ResponseModel=(()=>{
   const pending='Needs Response';
   const open=(b,now)=>Boolean(b&&b.status===pending&&Number.isFinite(b.end)&&now<b.end);
 
+  // Both eBay bridges provide the current BestOffer.BuyerMessage with
+  // XML entity processing disabled. Never inherit notes from other rows.
+  function buyerNote(b){
+    const row=b?.raw??b;
+    if(!row||row.sent||row.error)return '';
+    let note=row.message;
+    if(b.raw&&typeof note==='object')note=note?.['#text'];
+    if(typeof note!=='string')return '';
+    if(b.raw){
+      const map={amp:'&',lt:'<',gt:'>',apos:"'",quot:'"'};
+      note=note.replace(/&(amp|lt|gt|apos|quot|#(?:x[\da-fA-F]+|\d+));/g,(match,key)=>{
+        if(map[key])return map[key];
+        const n=key[1]==='x'?parseInt(key.slice(2),16):Number(key.slice(1));
+        return n<=0x10ffff&&!(n>=0xd800&&n<=0xdfff)?String.fromCodePoint(n):match;
+      });
+    }
+    note=note.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,'').trim();
+    return /[^\s\p{Cf}]/u.test(note)?note:'';
+  }
   function range(b,list){
     const min=b.price+1,max=Number.isSafeInteger(list)?list-1:0;
     return {min,max,possible:min<=max};
@@ -71,6 +90,7 @@ const ResponseModel=(()=>{
   function apply(b,update){
     if(b.raw||!update?.event)return false;
     b.status=update.status;
+    if(update.event[0]==='Buyer made an offer')b.message=update.message??'';
     if(update.price!=null)b.price=update.price;
     if(update.end!=null)b.end=update.end;
     b.events.unshift(update.event);
@@ -126,6 +146,6 @@ const ResponseModel=(()=>{
     }
     return events;
   }
-  return {names,labels,states,pending,open,range,parse,presets,quote,summary,decide,reply,apply,eligibility,timeline};
+  return {names,labels,states,pending,open,buyerNote,range,parse,presets,quote,summary,decide,reply,apply,eligibility,timeline};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=ResponseModel;

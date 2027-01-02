@@ -30,7 +30,7 @@ window.SandboxOffers={mount(container,client,onState){
   });
   // A fast detail response can arrive before the iframe finishes loading.
   // Re-read the latest selected row at load instead of closing over its initial shell.
-  if(!frame){frame=document.createElement('iframe');frame.title='Real eBay Sandbox buyer offers';frame.src='./offer-desk-v7.html?v=29&live&sandboxApi';frame.onload=()=>{if(disposed)return;show();observer=new ResizeObserver(()=>{frame.style.height=(frame.contentDocument.body.offsetHeight+72)+'px'});observer.observe(frame.contentDocument.body)};$('#desk').append(frame);}else update();
+  if(!frame){frame=document.createElement('iframe');frame.title='Real eBay Sandbox buyer offers';frame.src='./offer-desk-v7.html?v=30&live&sandboxApi';frame.onload=()=>{if(disposed)return;show();observer=new ResizeObserver(()=>{frame.style.height=(frame.contentDocument.body.offsetHeight+72)+'px'});observer.observe(frame.contentDocument.body)};$('#desk').append(frame);}else update();
  }
  async function sync(force=false){
   if(busy||sending||disposed||!client||frame?.contentDocument?.querySelector('dialog[open],html[data-editing-costs],html[data-responding]'))return;if(!force&&Date.now()-stamp<60000)return;
@@ -39,7 +39,7 @@ window.SandboxOffers={mount(container,client,onState){
    const current=opened?(rows.find(r=>r.id===selected)||rows[0])?.item:null;
    const d=await call({action:'offers',...(current?{item_id:current}:{})});if(disposed)return;if(!Array.isArray(d.rows))throw Error('Offer list unavailable');
    const offset=SourcefyOfferClock.serverOffset(d.now);
-   partial=!!d.partial;rows=d.rows.map(r=>({...rows.find(old=>old.id===r.id),...r,offset,error:false}));username=d.username;stamp=Date.now();$('#empty').textContent='No active buyer offers returned by eBay Sandbox.';
+   partial=!!d.partial;rows=d.rows.map(r=>({...rows.find(old=>old.id===r.id),...r,message:r.message,offset,error:false}));username=d.username;stamp=Date.now();$('#empty').textContent='No active buyer offers returned by eBay Sandbox.';
    if(outcome&&selected===outcome.id){const h=await call({action:'offer_history',item_id:outcome.item,offer_id:outcome.id});if(outcome&&h.offer?.id===outcome.id)outcome={...h.offer,confirmedResponse:outcome.confirmedResponse,offset:SourcefyOfferClock.serverOffset(h.now)};}
    $('#seller').textContent='Connected seller: '+username;
    $('#status').textContent=(d.partial?'First 500 offer groups · ':'')+'Checked '+new Date(d.checked_at).toLocaleTimeString()+' · Updates every 60 seconds while this page is visible.';

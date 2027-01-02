@@ -152,7 +152,7 @@ if(!frame){
   labels=new MutationObserver(label);labels.observe(frame,{attributes:true,attributeFilter:['data-count']});label();
  }
 };
- frame.src='./offer-desk-v7.html?v=29&'+mode;
+ frame.src='./offer-desk-v7.html?v=30&'+mode;
  split.after(frame);
 }
 frame.update=()=>update?.(frame.contentWindow);
@@ -193,7 +193,7 @@ if(!complete)cache.partial.push(8);
 const retained=group(8).filter(row=>{
  const update=current.get(row.id);
  if(!update)return !complete;
- row.expires=update.expires;row.offset=offset;
+ row.expires=update.expires;row.offset=offset;row.message=update.message;
  current.delete(row.id);
  return true;
 });
