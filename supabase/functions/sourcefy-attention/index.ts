@@ -1,5 +1,6 @@
 import { XMLParser } from "npm:fast-xml-parser@5";
 import {withSiteCors, isSiteOrigin} from './site-origin.mjs';
+import {listingFacts} from './offer-listing.mjs';
 const base = Deno.env.get("SUPABASE_URL")!;
 const key =
   JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}").default ||
@@ -155,7 +156,7 @@ if(body.decision){
  const extra=decision==='Counter'?'<CounterOfferPrice currencyID="USD">'+(counter/100).toFixed(2)+'</CounterOfferPrice><CounterOfferQuantity>1</CounterOfferQuantity>':'';
  const result=await trading('RespondToBestOffer','<Action>'+decision+'</Action><BestOfferID>'+offerId+'</BestOfferID>'+extra+'<ItemID>'+offerItem+'</ItemID>');
  if(list(result.RespondToBestOffer?.BestOffer)[0]?.CallStatus!=='Success')return fail('Response not confirmed. Check eBay before retrying.');
- return Response.json({confirmed:true},{headers})
+ return Response.json({confirmed:true,now:Date.now()},{headers})
 }
 let partial:number[]=[];let out:any={},failed:number[]=[];
 async function load(k:number){
@@ -205,10 +206,14 @@ for(const o of out[k])o.destination=destination(addresses.get(o.id),{},verifiedF
 if(body.offerItem&&/^\d+$/.test(body.offerItem)&&out[k].some((o:any)=>o.item===body.offerItem)){
 const [rate,listing]=await Promise.all([
  promotion(body.offerItem).catch(()=>null),
- trading('GetItem','<ItemID>'+body.offerItem+'</ItemID><OutputSelector>Item.TopRatedListing</OutputSelector>').catch(()=>null)
+ trading('GetItem','<ItemID>'+body.offerItem+'</ItemID>'+
+  ['TopRatedListing','ListingDetails.StartTime','Quantity','SellingStatus.QuantitySold']
+    .map(field=>'<OutputSelector>Item.'+field+'</OutputSelector>').join('')).catch(()=>null)
 ]);
 const h=await trading('GetBestOffers',detail+'<ItemID>'+body.offerItem+'</ItemID><BestOfferStatus>All</BestOfferStatus>');
+const facts=listingFacts(listing?.Item);
 for(const o of out[k])if(o.item===body.offerItem){
+Object.assign(o,facts);
 o.ad=rate;
 o.topRatedPlus=listing?.Item?.TopRatedListing==='true';
 const match=list(h.BestOfferArray?.BestOffer).find(b=>b.BestOfferID===o.id);

@@ -46,7 +46,7 @@ const OfferDetails=(()=>{
       detail:`Shipping is charged once for ${qty(b.qty)} in this order.`
     });
     const result=[
-      {key:'total',label:'Total offer',value:q.gross,detail:`The buyer offered ${money(b.price)} per item for ${qty(b.qty)}.`},
+      {key:'total',label:b.totalLabel||'Total offer',value:q.gross,detail:b.negotiated?`${b.negotiated} for ${qty(b.qty)} at ${money(b.price)} each.`:`The buyer offered ${money(b.price)} per item for ${qty(b.qty)}.`},
       {key:'costs',label:'Total costs',value:q.total,
         detail:note||`${money(base)} for the product and ${money(q.total-base)} in other costs bring the total to ${money(q.total)}.`},
       {key:'profit',label,value:q.profit,detail:profitDetail}

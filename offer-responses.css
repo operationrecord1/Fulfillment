@@ -1,0 +1,438 @@
+/* Buyer Offers. The action dialog is adopted by the dashboard document. */
+@font-face{font-family:'Sourcefy Response';src:url('fonts/sourcefy-manrope.ttf') format('truetype');font-display:swap}
+@font-face{font-family:'Sourcefy Response Heading';src:url('fonts/inter-bold-reference.woff2') format('woff2');font-weight:700;font-display:swap}
+html.sf-offer-desk,dialog#decision {
+  --dc-ink:#242c36;--dc-text:#323d4b;--dc-sub:#626e7b;--dc-rule:#e5e9ef;
+  --dc-control:#d6dce3;--dc-hover:#f5f7fa;--dc-blue:#28589a;--dc-negative:#ae3440;
+  --dc-ease:cubic-bezier(.23,1,.32,1);--dc-shadow:0 1px 2px #182d470c;
+}
+.sr-decision{position:absolute;height:1px;width:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+html.sf-offer-desk .dc-icon {display:block;flex-shrink:0;pointer-events:none}
+html.sf-offer-desk :is(.dc-actions,.dc-history,.dc-outcome,.dc-facts,#decision) button:focus-visible{
+  outline:2px solid #3259c9;outline-offset:3px
+}
+
+html.sf-offer-desk aside dl.dc-facts dd {
+  text-align:left;display:block;margin:0;padding:0;color:var(--dc-ink);
+  font:715 1.125rem/1.35 'Sourcefy Response',M,Arial,sans-serif;letter-spacing:-.025em;overflow-wrap:anywhere;
+}
+html.sf-offer-desk dl.dc-facts time {color:inherit;font:inherit}
+html.sf-offer-desk .dc-facts .dc-price {
+  font:680 .96rem/1.5 'Sourcefy Response',M,Arial,sans-serif;color:var(--dc-blue);border:0;background:transparent;
+  padding:0;min-height:0;margin:0;box-shadow:none
+}
+/* Main actions. Confirmations use the same control sizes, radius and shadow. */
+html.sf-offer-desk .layout article>footer.dc-actions {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.36fr) minmax(0,1fr);
+  gap:10px;align-items:stretch;padding:0;background:none;border:0
+}
+html.sf-offer-desk .layout article>footer.dc-actions button.dc-btn,
+dialog#decision button.dc-btn {
+  --ink:var(--dc-text);--surface:#fff;--edge:var(--dc-control);
+  --hover:#f5f7fa;--hover-edge:#b5bec9;--pressed:#e9edf3;
+  margin:0;min-height:46px;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:11px 12px;border:1px solid var(--edge);box-shadow:var(--dc-shadow);
+  color:var(--ink);background:var(--surface);border-radius:9px;cursor:pointer;text-align:center;
+  font:650 .905rem/1.35 'Sourcefy Response',M,Arial,sans-serif;letter-spacing:-.012em;text-decoration:none;
+  transition:background-color .16s ease,border-color .16s ease,transform .16s var(--dc-ease),opacity .16s ease;
+}
+html.sf-offer-desk .layout article>footer.dc-actions button.dc-accept,
+dialog#decision button.dc-btn[data-submit] {
+  --ink:white;--surface:#242c36;--edge:transparent;--hover:#394556;--hover-edge:transparent;--pressed:#17202b;
+}
+html.sf-offer-desk .layout article>footer.dc-actions button.dc-accept svg {stroke-width:2}
+html.sf-offer-desk .layout article>footer.dc-actions button.dc-decline {
+  --ink:#a33540;--hover:#fff3f3;--hover-edge:#e7bfc3;--pressed:#fbe5e7;
+}
+dialog#decision[data-type="decline"] button.dc-btn[data-submit] {
+  --surface:#b53240;--hover:#a12b37;--pressed:#8c2330;
+}
+@media(hover:hover) and (pointer:fine){
+  html.sf-offer-desk .layout article>footer.dc-actions button.dc-btn:hover,
+  dialog#decision button.dc-btn:not(:disabled):hover {background:var(--hover);border-color:var(--hover-edge)}
+  html.sf-offer-desk .dc-facts .dc-price:hover{text-decoration:underline;text-underline-offset:3px}
+}
+html.sf-offer-desk .layout article>footer.dc-actions button.dc-btn:active,
+dialog#decision button.dc-btn:not(:disabled):active {background:var(--pressed);transform:scale(.97)}
+@media(min-width:841px) and (max-width:1040px){
+  html.sf-offer-desk .layout article>footer.dc-actions {gap:7px;grid-template-columns:1fr 1.42fr 1fr}
+  html.sf-offer-desk .layout article>footer.dc-actions button.dc-btn {gap:5px;padding-inline:5px;font-size:.875rem}
+  html.sf-offer-desk .layout article>footer.dc-actions button.dc-btn svg {width:16px;height:16px}
+}
+@media(max-width:840px){
+  html.sf-offer-desk .layout article>footer.dc-actions {margin-top:8px}
+  html.sf-offer-desk .layout article>footer.dc-actions button.dc-btn {padding-inline:7px;grid-column:auto}
+}
+@media(max-width:620px){
+  html.sf-offer-desk .layout article>footer.dc-actions {grid-template-columns:1fr 1fr;gap:8px}
+  html.sf-offer-desk .layout article>footer.dc-actions button.dc-btn {font-size:.875rem;gap:5px;padding-inline:6px}
+  html.sf-offer-desk .layout article>footer.dc-actions button.dc-accept {grid-column:1/-1}
+  html.sf-offer-desk .layout article>footer.dc-actions button.dc-counter svg{display:none}
+}
+@media(max-width:444px){
+  html.sf-offer-desk .layout article>footer.dc-actions {grid-template-columns:minmax(0,1fr)}
+  html.sf-offer-desk .layout article>footer.dc-actions button.dc-counter svg{display:block}
+}
+
+/* History keeps full event totals in a single right-aligned column. */
+html.sf-offer-desk article .dc-history {
+  display:block;min-width:0;color:var(--dc-ink);margin-top:24px;padding:19px 0 0;
+  border:0;border-top:1px solid var(--dc-rule);background:none;
+}
+.dc-history .dc-hist-head {display:flex;align-items:center;gap:10px;margin:0 0 8px}
+html.sf-offer-desk .dc-history .dc-hist-head h2 {
+  font:710 1.125rem/1.45 'Sourcefy Response',M,Arial,sans-serif;letter-spacing:-.42px;margin:0;color:#222d3c;
+}
+.dc-history .dc-count {
+  display:inline-flex;justify-content:center;align-items:center;min-width:23px;height:23px;
+  color:#576575;background:#f1f3f6;border-radius:7px;font:690 .8125rem/1 'Sourcefy Response',M,Arial,sans-serif;padding:0 6px;
+}
+html.sf-offer-desk .layout article :is(.dc-history,.dc-outcome) button.dc-text {
+  display:inline-flex;justify-content:center;align-items:center;gap:6px;
+  min-width:0;min-height:34px;box-shadow:none;cursor:pointer;margin:0;padding:6px 9px;
+  color:#4d5d6d;background:transparent;border:0;border-radius:7px;
+  font:625 .875rem/1.35 'Sourcefy Response',M,Arial,sans-serif;letter-spacing:-.06px;
+  transition:background-color .14s ease,color .14s ease,transform .16s var(--dc-ease);
+}
+html.sf-offer-desk .layout article .dc-history button[data-replay].dc-text {margin:0 -8px 0 auto}
+html.sf-offer-desk .layout article .dc-history button.dc-more {
+  margin:4px 0 0 30px;color:var(--dc-blue);
+}
+.dc-history button.dc-more[aria-expanded=true] svg {transform:rotate(180deg)}
+.dc-history ol {list-style:none;margin:0;padding:0}
+.dc-marker {
+  position:relative;z-index:1;display:grid;place-items:center;flex:none;
+  width:30px;height:30px;border-radius:50%;background:#f0f3f6;color:#637487;
+}
+.dc-event[data-type="pending"][aria-current="step"] .dc-marker {color:#fff;background:var(--dc-ink)}
+.dc-event[data-type="counter"] .dc-marker,.dc-outcome[data-outcome-type="counter"] .dc-marker {background:#e9f0ff;color:#345caa}
+.dc-event[data-type="accept"] .dc-marker,.dc-outcome[data-outcome-type="accept"] .dc-marker {background:#e3f5ed;color:#087448}
+.dc-event[data-type="decline"] .dc-marker,.dc-outcome[data-outcome-type="decline"] .dc-marker {background:#fbecee;color:#ac3f49}
+/* After a decision the response row becomes a receipt. Only local previews allow retries. */
+html.sf-offer-desk .layout article>footer.dc-outcome {
+  display:block;min-width:0;background:#f6f8fa;border:1px solid #e5e9ef;border-radius:11px;
+  padding:14px 15px;text-align:left;box-shadow:none;
+}
+.dc-outcome .dc-state {display:flex;align-items:center;gap:11px}
+.dc-outcome .dc-marker {width:36px;height:36px}
+.dc-outcome .dc-state-copy {min-width:0;display:grid;gap:3px;outline:none;overflow-wrap:anywhere}
+.dc-outcome .dc-state-copy strong {font:700 .97rem/1.4 'Sourcefy Response',M,Arial,sans-serif;letter-spacing:-.02em;color:var(--dc-ink)}
+.dc-outcome .dc-state-copy span {font:540 .875rem/1.4 'Sourcefy Response',M,Arial,sans-serif;color:var(--dc-sub)}
+html.sf-offer-desk .layout article .dc-outcome .dc-state button.dc-text {margin-left:auto;white-space:nowrap;flex:none}
+.dc-outcome .dc-play {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;border-top:1px solid #dce2e9;padding-top:12px}
+.dc-outcome .dc-play>span {font:600 .875rem/1.4 'Sourcefy Response',M,Arial,sans-serif;letter-spacing:-.01em;color:#526172}
+.dc-outcome .dc-play>div {display:flex;align-items:stretch;gap:6px;flex-wrap:wrap}
+html.sf-offer-desk .layout article .dc-outcome .dc-play button[data-reply] {
+  font:640 .875rem/1.35 'Sourcefy Response',M,Arial,sans-serif;letter-spacing:-.15px;padding:7px 10px;min-height:36px;
+  color:var(--dc-ink);background:#fff;border:1px solid var(--dc-control);border-radius:8px;
+  transition:background-color .16s ease,transform .16s var(--dc-ease);
+}
+@media(hover:hover) and (pointer:fine){
+  html.sf-offer-desk .layout article :is(.dc-history,.dc-outcome) button.dc-text:hover {background:#edf2f7;color:#243447}
+  html.sf-offer-desk .layout article .dc-outcome .dc-play button[data-reply]:hover{background:#ebf1f8}
+}
+html.sf-offer-desk .layout article :is(.dc-history,.dc-outcome) button:active {transform:scale(.97)}
+@media(max-width:510px){
+  .dc-outcome .dc-state {display:grid;grid-template-columns:36px 1fr}
+  html.sf-offer-desk .layout article .dc-outcome .dc-state button.dc-text {grid-column:2;justify-self:start;margin:0 0 0 -9px}
+  .dc-outcome .dc-play>div {width:100%}
+  html.sf-offer-desk .layout article .dc-outcome .dc-play button[data-reply] {flex:auto;min-height:42px}
+}
+
+/* The same quiet corner and light field treatment as the Sourcefy costs dialog. */
+html:has(#decision[open]) {overflow:hidden}
+dialog#decision {
+  position:fixed;inset:0;margin:auto;box-sizing:border-box;padding:0;
+  width:min(534px,calc(100% - 28px));max-width:none;max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);
+  border:0;border-radius:4px;box-shadow:0 25px 80px #131e312b,0 4px 16px #131e3114,0 0 0 1px #17212f0f;
+  overflow:auto;overscroll-behavior:contain;background:#fff;text-align:left;
+  color:var(--dc-ink);font:520 1rem/1.5 'Sourcefy Response',M,Arial,sans-serif;letter-spacing:normal;
+  animation:none;opacity:0;transform:scale(.975) translateY(6px);
+  transition:opacity .2s ease,transform .2s ease,display .2s allow-discrete,overlay .2s allow-discrete;
+}
+dialog#decision:not([open]) {pointer-events:none}
+dialog#decision[open] {display:block;opacity:1;transform:none;transition-duration:.25s}
+dialog#decision::backdrop {
+  background:rgb(20 30 45 / 32%);backdrop-filter:blur(3px);opacity:0;
+  transition:opacity .2s ease,display .2s allow-discrete,overlay .2s allow-discrete;
+}
+dialog#decision[open]::backdrop {opacity:1;transition-duration:.25s}
+@starting-style {
+  dialog#decision[open] {opacity:0;transform:scale(.975) translateY(6px)}
+  dialog#decision[open]::backdrop {opacity:0}
+}
+dialog#decision[open] {transition-timing-function:var(--dc-ease)}
+dialog#decision[data-keyboard="true"],dialog#decision[data-keyboard="true"]::backdrop {transition:none}
+dialog#decision [hidden] {display:none!important}
+#decision form {margin:0;padding:28px;display:block;min-width:0}
+#decision .dc-dialog-head {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px 10px}
+#decision .dc-dialog-head .dc-time {display:flex;align-items:center}
+#decision .dc-item>div:nth-child(2)>:is(span,strong),#decision #decision-summary {text-wrap:pretty}
+#decision #decision-title {margin:0;color:var(--dc-ink);font:700 1.5rem/1.25 'Sourcefy Response Heading','Sourcefy Response',M,Arial,sans-serif;letter-spacing:-.032em;text-align:left;outline:none}
+#decision #decision-summary {margin:7px 0 19px;font:520 .965rem/1.55 'Sourcefy Response',M,Arial,sans-serif;color:#56616f;text-align:left;overflow-wrap:anywhere}
+#decision .dc-item {display:grid;align-items:center;grid-template-columns:52px 1fr auto;gap:12px;padding:14px 0;border-block:1px solid var(--dc-rule);color:var(--dc-ink);text-align:left}
+#decision .dc-item img {display:block;object-fit:contain;width:52px;height:52px;background:white;mix-blend:normal;border-radius:4px}
+#decision .dc-item>div {display:grid;gap:4px;min-width:0}
+#decision .dc-item>div:nth-child(2) {overflow-wrap:anywhere}
+#decision .dc-item>div:last-child {justify-items:end;text-align:right;font-variant-numeric:tabular-nums}
+#decision .dc-item strong {font-size:.90625rem;font-weight:685;line-height:1.4;letter-spacing:-.018em;color:var(--dc-ink)}
+#decision .dc-item>div:last-child strong {font-size:1.05rem}
+#decision .dc-item span {font:570 .8125rem/1.4 'Sourcefy Response',M,Arial,sans-serif;color:var(--dc-sub)}
+#decision .dc-est,#decision .dc-counter-total {display:flex;justify-content:space-between;align-items:center;gap:10px;font-variant-numeric:tabular-nums}
+#decision .dc-est {margin-top:16px;border-radius:9px;padding:13px 15px;color:#435265;background:#f4f6f9}
+#decision .dc-est[data-key="positive"] {color:#087448;background:#edf8f3}
+#decision .dc-est[data-key="negative"] {color:#ad313e;background:#fff1f1}
+#decision .dc-est span,#decision .dc-counter-total span {display:block;color:inherit;font:650 .925rem/1.45 'Sourcefy Response',M,Arial,sans-serif;letter-spacing:-.012em}
+#decision .dc-est strong,#decision .dc-counter-total strong {font:730 1.25rem/1.35 'Sourcefy Response',M,Arial,sans-serif;letter-spacing:-.03em;color:inherit;white-space:nowrap}
+#decision .dc-est small {font:565 .8125rem/1.45 'Sourcefy Response',M,Arial,sans-serif;display:block;margin-top:2px;color:inherit}
+#decision .dc-commands {display:flex;align-items:stretch;justify-content:flex-end;gap:10px;margin:24px 0 0;padding:0;background:none}
+dialog#decision .dc-commands button.dc-btn {min-height:44px;padding-inline:20px}
+dialog#decision button.dc-btn:disabled {cursor:not-allowed;opacity:1;background:#e8ebef;border-color:transparent;color:#586374;transition:none;box-shadow:none}
+#decision .dc-notice {display:flex;align-items:center;justify-content:flex-start;gap:6px;color:var(--dc-sub);font:540 .78125rem/1.45 'Sourcefy Response',M,Arial,sans-serif;margin:18px 0 0}
+#decision .dc-expired,#decision .dc-warning {background:#fff2f2;color:var(--dc-negative);padding:12px;margin:16px 0 0;font:610 .875rem/1.45 'Sourcefy Response',M,Arial,sans-serif;border-radius:8px}
+#decision .dc-editor {margin-top:20px}
+#decision .dc-field-header {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;font:560 .825rem/1.4 'Sourcefy Response',M,Arial,sans-serif;color:var(--dc-sub)}
+#decision .dc-field-header label {font:680 .9375rem/1.5 'Sourcefy Response',M,Arial,sans-serif;color:var(--dc-ink);margin:0;padding:0}
+#decision .dc-field-header b {font-weight:680;color:var(--dc-text);font-variant-numeric:tabular-nums}
+#decision .dc-field {display:grid;grid-template-columns:minmax(113px,1fr) auto;align-items:center;gap:12px;margin-top:8px}
+#decision .dc-money {display:flex;align-items:center;gap:6px;border:1px solid #dce0e5;border-radius:9px;box-shadow:0 1px 2px #17203008;padding-inline:13px;min-width:0;background:white;transition:background-color .16s ease}
+#decision .dc-money>span {font:615 1.05rem/1.4 'Sourcefy Response',M,Arial,sans-serif;color:var(--dc-sub)}
+#decision .dc-money:focus-within {background:#f4f5f6}
+#decision input#dc-price {
+  display:block;flex:1 1 0%;width:0;min-width:0;height:46px;border:0;outline:0;background:transparent;
+  color:var(--dc-ink);margin:0;padding:0;box-shadow:none;border-radius:0;text-align:left;
+  font:695 1.125rem/1.4 'Sourcefy Response',M,Arial,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.01em
+}
+#decision input#dc-price::selection {background:#d8e5f4;color:#162638}
+#decision input#dc-price:disabled {color:#848c96}
+#decision .dc-presets {display:flex;align-items:stretch;gap:6px}
+#decision .dc-presets button {
+  display:flex;align-items:center;justify-content:center;min-height:41px;padding:7px 10px;margin:0;
+  font:640 .84rem/1.3 'Sourcefy Response',M,Arial,sans-serif;font-variant-numeric:tabular-nums;border:1px solid var(--dc-control);
+  border-radius:8px;color:var(--dc-text);background:white;box-shadow:var(--dc-shadow);
+  transition:background-color .16s ease,transform .16s var(--dc-ease),border-color .16s ease;
+}
+#decision .dc-presets button[aria-pressed="true"] {background:#edf3fa;border-color:#b9cce4;color:#214f83;box-shadow:none}
+@media (hover:hover) and (pointer:fine){
+  #decision .dc-presets button:not(:disabled):not([aria-pressed="true"]):hover {background:var(--dc-hover);border-color:#b2bcc8}
+  #decision .dc-presets button:not(:disabled)[aria-pressed="true"]:hover {background:#e3edf8}
+}
+#decision .dc-presets button:not(:disabled):active {transform:scale(.97)}
+#decision .dc-presets button:disabled {cursor:not-allowed;opacity:.6}
+#decision .dc-hint,#decision #dc-error {margin:7px 0 0;font:545 .8125rem/1.45 'Sourcefy Response',M,Arial,sans-serif;color:var(--dc-sub)}
+#decision #dc-error {color:var(--dc-negative)}
+#decision .dc-counter-preview {border-top:1px solid var(--dc-rule);margin-top:19px;padding-top:15px}
+#decision .dc-counter-total {color:var(--dc-ink);padding:0 1px}
+#decision .dc-counter-total strong {font-size:1.125rem}
+#decision .dc-counter-preview .dc-est,#decision .dc-subtle {margin-top:12px}
+#decision .dc-subtle {display:flex;align-items:center;min-height:68px;font:540 .875rem/1.5 'Sourcefy Response',M,Arial,sans-serif;color:var(--dc-sub);background:#f6f8fa;padding:12px;border-radius:9px}
+@media (max-width:485px) {
+  #decision form {padding:21px 18px 18px}
+  #decision #decision-title {font-size:1.325rem}
+  #decision #decision-summary {font-size:.9rem;margin-bottom:14px}
+  #decision .dc-item {gap:10px;grid-template-columns:42px 1fr auto;padding:12px 0}
+  #decision .dc-item img {width:42px;height:42px}
+  #decision .dc-item strong {font-size:.83rem}
+  #decision .dc-item>div:last-child strong {font-size:1rem}
+  #decision .dc-item span {font-size:.77rem}
+  #decision .dc-field {grid-template-columns:minmax(0,1fr);gap:8px}
+  #decision .dc-field-header label {font-size:.875rem}
+  #decision .dc-field-header {font-size:.78rem}
+  #decision .dc-presets button {flex:1;min-height:40px;min-width:0;padding:5px;font-size:.84rem}
+  #decision .dc-commands {margin-top:18px;gap:8px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.85fr)}
+  dialog#decision .dc-commands button.dc-btn {padding:10px 6px;font-size:.875rem}
+  #decision .dc-notice {margin-top:14px;font-size:.75rem}
+  #decision .dc-counter-preview {margin-top:14px;padding-top:12px}
+  #decision .dc-est {padding:11px 12px}
+  #decision .dc-editor {margin-top:16px}
+  #decision .dc-est strong {font-size:1.125rem}
+}
+@media (max-width:365px) {
+  #decision .dc-field-header label span {display:none}
+  #decision .dc-field-header label::first-letter {text-transform:uppercase}
+  #decision form {padding:17px 14px}
+  #decision .dc-item {grid-template-columns:36px auto;gap:8px}
+  #decision .dc-item img {width:36px;height:36px}
+  #decision .dc-item>div:last-child {grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+  #decision .dc-commands button.dc-btn {letter-spacing:-.025em}
+  #decision .dc-notice {font-size:.72rem;gap:4px}
+}
+@media(max-height:665px) {
+  #decision form {padding-block:16px}
+  #decision .dc-commands {margin-top:14px}
+  #decision #decision-summary {margin:4px 0 10px}
+  #decision .dc-item {padding-block:9px}
+  #decision .dc-editor,#decision .dc-counter-preview {margin-top:11px}
+  #decision .dc-counter-preview {padding-top:9px}
+  #decision .dc-est {margin-top:8px;padding-block:8px}
+  #decision .dc-notice {margin-top:10px}
+}
+@media(max-height:610px) and (max-width:485px) {
+  #decision .dc-field-header {gap:2px 7px}
+  #decision .dc-item {grid-template-columns:35px 1fr auto}
+  #decision .dc-item img {width:35px;height:35px}
+  #decision .dc-item>div:last-child {grid-column:auto;display:grid}
+  #decision .dc-item span {font-size:.73rem}
+  #decision .dc-presets button {min-height:37px}
+  #decision .dc-est small {margin:0}
+  #decision .dc-money #dc-price {height:41px}
+  #decision .dc-field {margin-top:5px;gap:6px}
+  #decision .dc-item>div:last-child span {font-size:.70rem}
+  #decision .dc-field-header label {font-size:.83rem}
+  #decision .dc-field-header span {font-size:.75rem}
+  #decision form {padding-block:13px}
+  #decision .dc-item {padding-block:7px}
+  #decision .dc-notice {margin-top:8px}
+  #decision .dc-item>div {gap:2px}
+}
+@media (prefers-reduced-motion:reduce) {
+  dialog#decision,dialog#decision::backdrop {transition:opacity 90ms ease;transform:none!important}
+  html.sf-offer-desk .layout :is(.dc-actions,.dc-history,.dc-outcome) :is(button,svg),
+  dialog#decision :is(button,.dc-money) {transition:none!important;transform:none!important;animation:none!important}
+  html.sf-offer-desk .dc-event {animation:none!important}
+}
+@media (forced-colors:active) {
+  dialog#decision,#decision .dc-money,#decision .dc-est,#decision .dc-presets button[aria-pressed="true"] {border:2px solid ButtonText}
+  #decision .dc-money:focus-within {outline:2px solid Highlight}
+}
+/* V18 follows the existing pricing and marketplace alignment. */
+html.sf-offer-desk .layout>aside dl.dc-facts {
+  display:block;width:100%;padding:6px 0 0;margin:18px 0 0;
+  border:0;border-top:1px solid var(--dc-rule);min-width:0;
+  container:listing / inline-size;
+}
+html.sf-offer-desk .layout>aside dl.dc-facts>.sq-fact {
+  display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;
+  justify-items:stretch;gap:8px;padding:9px 0;min-height:42px;
+  line-height:1.45;background:none;margin:0;border:0;
+}
+html.sf-offer-desk .layout>aside dl.dc-facts>.sq-fact+.sq-fact {border-top:1px solid #f0f2f5}
+html.sf-offer-desk .layout>aside dl.dc-facts>.sq-fact dt {
+  display:flex;align-items:center;gap:9px;margin:0;
+  font:550 .90625rem/1.45 'Sourcefy Response',M,Arial,sans-serif;letter-spacing:-.012em;color:#566270;
+}
+html.sf-offer-desk .layout>aside dl.dc-facts>.sq-fact dt svg {color:#778392;stroke-width:1.65}
+html.sf-offer-desk .layout>aside dl.dc-facts>.sq-fact dd {
+  justify-self:end;text-align:right;min-width:0;
+  font:655 .96875rem/1.45 'Sourcefy Response',M,Arial,sans-serif;color:#273241;letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums;
+}
+html.sf-offer-desk .layout>aside dl.dc-facts>.sq-fact time {
+  display:flex;align-items:baseline;justify-content:flex-end;flex-wrap:wrap;gap:2px 7px;
+  white-space:nowrap;font-size:.9375rem;
+}
+html.sf-offer-desk .sq-fact time small {
+  font:530 .8125rem/1.45 'Sourcefy Response',M,Arial,sans-serif;letter-spacing:-.01em;color:var(--dc-sub);
+}
+html.sf-offer-desk .sq-fact time small::before {content:"·";color:#768390;margin-right:7px}
+html.sf-offer-desk .layout>aside dl.dc-facts>.sq-fact dd .dc-price {
+  display:inline-flex;align-items:center;padding:7px 9px;min-height:36px;margin:-7px -8px -7px 0;
+  color:var(--dc-blue);font:630 .90625rem/1.35 'Sourcefy Response',M,Arial,sans-serif;border-radius:7px;
+  text-decoration:none;transition:background-color .16s ease,transform .16s var(--dc-ease);
+}
+@container listing (max-width:327px){
+  html.sf-offer-desk .layout>aside dl.dc-facts>.sq-fact dt {font-size:.875rem;gap:6px}
+  html.sf-offer-desk .layout>aside dl.dc-facts>.sq-fact dd {font-size:.9375rem}
+  html.sf-offer-desk .layout>aside dl.dc-facts>.sq-fact time {font-size:.875rem;column-gap:5px}
+  html.sf-offer-desk .sq-fact time small {font-size:.785rem}
+  html.sf-offer-desk .sq-fact time small::before {margin-right:5px}
+}
+@container listing (max-width:274px){
+  html.sf-offer-desk .layout>aside dl.dc-facts>.sq-fact time {flex-direction:column;align-items:flex-end}
+  html.sf-offer-desk .sq-fact time small::before {display:none}
+}
+@media(max-width:840px){
+  html.sf-offer-desk .layout>aside dl.dc-facts {margin-top:0;padding-top:4px}
+}
+/* The marker describes the event. Actor identity stays in the text. */
+html.sf-offer-desk .dc-history {scroll-margin-top:94px}
+html.sf-offer-desk .dc-history .dc-hist-head {margin-bottom:7px}
+html.sf-offer-desk .dc-history .dc-event.sq-event {
+  display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:12px;
+  align-items:center;padding:10px 0;position:relative;
+}
+html.sf-offer-desk .sq-event[data-type="offer"] .dc-marker {background:#f0f3f6;color:#536579}
+html.sf-offer-desk .sq-event[data-type="offer"][aria-current="step"] .dc-marker {background:var(--dc-ink);color:#fff}
+html.sf-offer-desk .dc-history .sq-event:not(:last-child)::after,
+html.sf-offer-desk .dc-history-content:has(.sq-more) .sq-event:last-child::after {
+  content:"";position:absolute;left:14.5px;width:0;top:calc(50% + 18px);height:calc(50% - 18px);
+  border:0;border-left:1px solid #dce2e9;
+}
+html.sf-offer-desk .dc-history .sq-event:not(:first-child)::before,
+html.sf-offer-desk .dc-history #sq-older .sq-event:first-child::before {
+  content:"";position:absolute;left:14.5px;top:0;height:calc(50% - 18px);border-left:1px solid #dce2e9;
+}
+html.sf-offer-desk .dc-history .sq-who,html.sf-offer-desk .dc-history .sq-amount {
+  display:grid;align-content:center;row-gap:3px;min-width:0;
+}
+html.sf-offer-desk .sq-who>div {
+  font:520 .9375rem/1.45 'Sourcefy Response',M,Arial,sans-serif;letter-spacing:-.012em;
+  overflow-wrap:anywhere;color:#465263;text-wrap:pretty;
+}
+html.sf-offer-desk .sq-who>div strong {
+  font:685 1em/1.45 'Sourcefy Response',M,Arial,sans-serif;color:var(--dc-ink);letter-spacing:-.015em;
+}
+html.sf-offer-desk .sq-amount {text-align:right;justify-items:end;font-variant-numeric:tabular-nums}
+html.sf-offer-desk .sq-amount strong {
+  font:675 1rem/1.36 'Sourcefy Response',M,Arial,sans-serif;letter-spacing:-.023em;color:#273241;
+}
+html.sf-offer-desk .sq-event .sq-amount small,html.sf-offer-desk .sq-event .sq-who time {
+  color:#647180;font:515 .8125rem/1.45 'Sourcefy Response',M,Arial,sans-serif;letter-spacing:-.006em;
+  padding:0;margin:0;font-variant-numeric:tabular-nums;
+}
+html.sf-offer-desk .sq-event .sq-amount small {white-space:nowrap}
+html.sf-offer-desk .dc-history #sq-older {overflow:hidden;overflow-anchor:none}
+html.sf-offer-desk .dc-history #sq-older[hidden] {display:none}
+html.sf-offer-desk .layout article .dc-history button.dc-more.sq-more {
+  position:relative;min-height:40px;margin:0;padding:5px 10px 5px 0;
+  gap:12px;color:#335e91;font-weight:620;text-align:left;scroll-margin:100px 0 16px;
+  overflow-anchor:none;
+}
+html.sf-offer-desk .sq-more::before {
+  content:"";position:absolute;left:14.5px;top:0;height:calc(50% - 15px);border-left:1px solid #dce2e9;
+}
+html.sf-offer-desk .sq-more .sq-marker {
+  display:grid;place-items:center;min-width:26px;height:26px;margin:0 2px;
+  border-radius:50%;background:#f0f4f9;transition:background-color .16s ease;
+}
+html.sf-offer-desk .sq-more .sq-marker svg {stroke-width:2}
+@media(hover:hover) and (pointer:fine){
+  html.sf-offer-desk .layout>aside dl.dc-facts>.sq-fact dd .dc-price:hover {background:#eff4fa}
+  html.sf-offer-desk .layout article .dc-history button.dc-more.sq-more:hover {color:#234f86;background:transparent}
+  html.sf-offer-desk .layout article .dc-history button.dc-more.sq-more:hover .sq-marker {background:#e0eaf6}
+}
+html.sf-offer-desk .layout>aside dl.dc-facts>.sq-fact dd .dc-price:active {transform:scale(.97)}
+@media(max-width:525px),(min-width:841px) and (max-width:930px){
+  html.sf-offer-desk .dc-history .dc-event.sq-event {gap:9px}
+  html.sf-offer-desk .sq-who>div {font-size:.875rem}
+  html.sf-offer-desk .sq-amount strong {font-size:.9375rem}
+  html.sf-offer-desk .sq-event .sq-amount small,html.sf-offer-desk .sq-event .sq-who time {font-size:.76rem}
+  html.sf-offer-desk .layout article .dc-history button.dc-more.sq-more {gap:9px;min-height:44px}
+}
+@media(max-width:370px){
+  html.sf-offer-desk .dc-history .dc-event.sq-event {gap:8px}
+  html.sf-offer-desk .sq-who>div {font-size:.85rem;letter-spacing:-.015em}
+  html.sf-offer-desk .sq-who>div strong {white-space:normal}
+}
+@media(prefers-reduced-motion:reduce){
+  html.sf-offer-desk .layout>aside dl.dc-facts>.sq-fact dd .dc-price,html.sf-offer-desk .sq-more .sq-marker {transition:none}
+  html.sf-offer-desk .layout>aside dl.dc-facts>.sq-fact dd .dc-price:active {transform:none}
+}
+@media(forced-colors:active){
+  html.sf-offer-desk .sq-event .dc-marker,html.sf-offer-desk .sq-more .sq-marker {outline:1px solid ButtonText}
+}
+
+#decision, #decision * {box-sizing:border-box}
+#decision .dc-icon {display:block;flex-shrink:0;pointer-events:none}
+#decision button:focus-visible {outline:2px solid #3259c9;outline-offset:3px}
+#decision .dc-item.no-photo {grid-template-columns:minmax(0,1fr) auto}
+#decision .dc-item.no-photo>div:nth-child(2) {grid-column:1}
+#decision .dc-item.no-photo>div:last-child {grid-column:2;grid-row:1}
+#decision .dc-notice {align-items:flex-start}
+#decision .dc-notice svg {margin-top:2px}
+html.sf-offer-desk .sq-event .sq-ref {color:#647180;font:515 .8125rem/1.45 'Sourcefy Response',M,Arial,sans-serif;overflow-wrap:anywhere}
+html.sf-offer-desk .sq-amount {overflow-wrap:anywhere}
+html.sf-offer-desk .layout article>footer.dc-actions button.dc-btn:disabled {opacity:.55;cursor:not-allowed;transform:none;background:var(--surface);border-color:var(--edge)}
+html.sf-offer-desk .dc-review {grid-column:1/-1;margin:0;font:560 .8625rem/1.5 'Sourcefy Response',M,Arial,sans-serif;color:var(--dc-sub)}
+html.sf-offer-desk .dc-review a {color:var(--dc-blue);text-underline-offset:3px}
+html.sf-offer-desk .dc-review a:hover {text-decoration:underline}

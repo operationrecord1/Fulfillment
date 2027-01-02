@@ -16,10 +16,11 @@ const SourcefyOfferPrices = (() => {
   }
   function previousOffer(b, demo) {
     if (demo) {
-      const previous = b.events.filter(e => e[0] === 'Buyer made an offer')[1];
+      const previous = b.events.filter(e => e[0] === 'Buyer made an offer')[b.negotiated?0:1];
       return previous ? { price: previous[1], qty: previous[3] || b.qty } : null;
     }
     const row = b.raw;
+    if(b.negotiated)return {price:amount(row.price),qty:count(row.qty)};
     if (row.error || !Array.isArray(row.history) || !row.buyer) return undefined;
     // Use the same newest-first eBay ID ordering as Offer History. Comparing
     // decimal strings also handles IDs that cannot safely fit in a JS number.
@@ -80,8 +81,8 @@ const SourcefyOfferPrices = (() => {
           <table aria-label="Offer and listing prices">
             ${multiple ? '<thead><tr><td></td><th scope="col">Per item</th><th scope="col">Total</th></tr></thead>' : ''}
             <tbody>
-              ${row('offer','Buyer’s offer',b.price,b.qty,total)}
-              ${row('previous','Previous offer',previous?.price,previous?.qty,previous && previous.price * previous.qty,previous === null ? 'No prior offer' : 'Unavailable')}
+              ${row('offer',b.negotiated||'Buyer’s offer',b.price,b.qty,total)}
+              ${row('previous',b.negotiated?'Buyer’s offer':'Previous offer',previous?.price,previous?.qty,previous && previous.price * previous.qty,previous === null ? 'No prior offer' : 'Unavailable')}
               ${row('list','List price',list,b.qty,listTotal,'Unavailable')}
             </tbody>
           </table>
@@ -97,10 +98,10 @@ const SourcefyOfferPrices = (() => {
     const wide = money(total).length > 8 || (list && money(list).length > 8) || qty > 999;
     const availability = available === null ? '' : available === qty ? 'All available' :
       available < qty ? `Only ${available} available` : `${available} available`;
-    return `<section class="offer-terms sf-offer-prices" aria-label="Buyer’s offer">
+    return `<section class="offer-terms sf-offer-prices" aria-label="${b.negotiated||'Buyer’s offer'}">
       <dl class="offer-figures${wide?' wide-amounts':''}">
         <div class="offer-each">
-          <dt>Offer per item</dt>
+          <dt>${b.perItem||'Offer per item'}</dt>
           <dd class="figure">${money(b.price)}</dd>
           <dd class="context">List price <span>${list ? money(list) : 'unavailable'}</span></dd>
         </div>
@@ -110,7 +111,7 @@ const SourcefyOfferPrices = (() => {
           ${availability ? `<dd class="context">${availability}</dd>` : ''}
         </div>
         <div class="offer-sum">
-          <dt>Total offer</dt>
+          <dt>${b.totalLabel||'Total offer'}</dt>
           <dd class="figure">${money(total)}</dd>
           <dd class="context">
             <button type="button" class="compare-list" aria-label="${discount}${list ? ', compare prices' : ''}" aria-expanded="${open}" aria-controls="price-reveal">

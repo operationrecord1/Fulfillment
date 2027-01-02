@@ -149,7 +149,7 @@ if(!frame){
   labels=new MutationObserver(label);labels.observe(frame,{attributes:true,attributeFilter:['data-count']});label();
  }
 };
- frame.src='./offer-desk-v7.html?v=27&'+mode;
+ frame.src='./offer-desk-v7.html?v=28&'+mode;
  split.after(frame);
 }
 frame.update=()=>update?.(frame.contentWindow);
@@ -169,7 +169,7 @@ const group=k=>getGroup(cache,k);
 const taskName=k=>k===13?'Return Requests':k===14?'Orders to Ship':types[k]?.[0]||'Dashboard';
 const date=v=>v?new Date(v).toLocaleString('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' PT':'';
 function pic(r){return /^https:\/\/i\.ebayimg\.com\//.test(r.image)?'<img loading="lazy" alt="" src="'+escape(r.image)+'">':''}
-let checking=false;
+let checking=false,outcome=null;
 async function checkOffer(r){
 if(checking||disposeSignal.aborted)return;
 checking=true;
@@ -221,12 +221,15 @@ let hint=k===10?'eBay feedback queue · first page':k===5&&rows.every(x=>x.statu
 if(!k){let deadlines=rows.map(r=>Date.parse(r.due)-Date.now());let late=deadlines.filter(d=>d<0).length;hint=deadlines.filter(d=>d>=0&&d<=86400000).length+' due within 24h'+(late?' · '+late+' overdue':'')}
 return '<button data-k="'+k+'"><span><b>'+name+'</b><small>'+hint+'</small></span><strong>'+rows.length+(cache.partial?.includes(k)?'+':'')+'</strong><i>›</i></button>'
 }).join('')||'<p>'+(loading?'Loading store activity…':'No confirmed pending tasks')+'</p>';
+if(active!==8)outcome=null;
 if(active<0){desk(root,null);return}
-let rows=group(active),r=rows.find(x=>x.id===selected)||rows[0];
+const rows=group(active);
+const display=outcome?[outcome,...rows.filter(x=>x.id!==outcome.id)]:rows;
+const r=display.find(x=>x.id===selected)||display[0];
 $('#title').textContent=taskName(active)+' · '+rows.length+(cache.partial?.includes(active)?' shown · more on eBay':'');
 $('#list').innerHTML=rows.map((x,i)=>'<button data-row="'+i+'" aria-pressed="'+(x===r)+'">'+pic(x)+'<span><b>'+escape(x.title||x.item||x.id)+'</b><small>'+escape(x.id)+' · '+escape(active===0?'Awaiting shipment':String(x.status||'').replaceAll('_',' '))+'</small></span></button>').join('');
-desk(root,active===8&&r?'live':null,w=>w.showStore?.(rows,r.id,{
- store,select:id=>{selected=id;render()},
+desk(root,active===8&&r?'live':null,w=>w.showStore?.(display,r.id,{
+ store,select:id=>{outcome=null;selected=id;render()},
  // Only the live store bridge can persist supplier links. The database
  // rejects changes when another session has already linked the listing.
  async saveSupplier(item,asin){
@@ -244,12 +247,19 @@ desk(root,active===8&&r?'live':null,w=>w.showStore?.(rows,r.id,{
  const row=group(8).find(x=>x.id===id);
  if(!row||row!==r||disposeSignal.aborted||active!==8)throw Error('Offer changed. Refresh and review again.');
  const {data,error}=await client.functions.invoke('sourcefy-attention',{body:{store_id:store,decision,counter,offerItem:row.item,offerId:id,price:+row.price,quantity:+row.qty,confirm:true}});
- if(error||!data?.confirmed)throw Error(data?.error||'Unconfirmed. Check eBay before retrying.')
+ if(error||data?.confirmed!==true)throw Error(data?.error||'Unconfirmed. Check eBay before retrying.');
+ return data;
  },
- done(id,decision){cache.extra[8]=group(8).filter(x=>x.id!==id);selected=null;render();$('#notice').textContent='eBay confirmed · '+decision}
+ done(id,decision,confirmedResponse){
+   if(disposeSignal.aborted||active!==8||id!==r.id)return;
+   // Keep the confirmed response visible, outside the active queue and badge count.
+   outcome={...r,status:{Accept:'SellerAccept',Counter:'Countered',Decline:'Declined'}[decision],confirmedResponse};
+   cache.extra[8]=group(8).filter(x=>x.id!==id);
+   selected=id;render();$('#notice').textContent='eBay confirmed · '+decision;
+ }
 }));
 if(active===8&&r){
- if(!loading&&Date.now()-(r.checked||0)>60000)checkOffer(r);
+ if(r!==outcome&&!loading&&Date.now()-(r.checked||0)>60000)checkOffer(r);
  return
 }
 $('#detail').innerHTML=!r?'No pending records':('<div class="product">'+pic(r)+'<h2>'+escape(r.title||r.item||r.id)+'</h2></div><dl>'+[['Reference',r.id],['Order ID',r.order!==r.id?r.order:null],['Product ID',r.item],['Buyer',r.buyer],['Quantity',r.qty],['Order total',r.price&&[r.price,r.currency].join(' ')],['Status',active===0?'Awaiting shipment':String(r.status||'').replaceAll('_',' ')],['Sourcefy',active===0&&r.status!=='NOT_STARTED'&&r.status],['Ship by',[0,12,14].includes(active)&&date(r.due)],['Response date',date(r.respond)]].filter(x=>x[1]).map(([l,v])=>'<dt>'+l+'</dt><dd>'+escape(v)+'</dd>').join('')+'</dl><a href="'+urls[active]+'">'+(urls[active].startsWith('#')?'Open '+(active===7?'Messages':'Orders'):'Open eBay')+' →</a>');
@@ -270,14 +280,14 @@ await Promise.all([primary,ordersOnly?Promise.resolve():readExtras(cache,client,
 $('.grid').onclick=e=>{let b=e.target.closest('[data-k]');if(!b)return;active=+b.dataset.k;history.pushState({...history.state,workspaceDepth:(history.state?.workspaceDepth||0)+1,taskView:true},"","#workspace/dashboard/"+routes[active]);selected=null;render();root.host.scrollTop=0};
 $('#list').onclick=e=>{let b=e.target.closest('[data-row]');if(b){selected=group(active)[+b.dataset.row].id;render()}};
 $('#close').onclick=()=>{if(history.state?.taskView){history.back();return}history.replaceState(history.state,'','#workspace/dashboard');active=-1;render()};
-const watch=setInterval(()=>{if(active===8&&!$('#offers7')?.contentDocument?.querySelector('dialog[open],html[data-editing-costs]')&&!document.hidden&&!loading&&!checking&&group(8).length){const r=group(8).find(x=>x.id===selected)||group(8)[0];if(Date.now()-(r.checked||0)>60000)checkOffer(r)}},15000);
+const watch=setInterval(()=>{if(active===8&&!$('#offers7')?.contentDocument?.querySelector('dialog[open],html[data-editing-costs],html[data-responding]')&&!document.hidden&&!loading&&!checking&&group(8).length){const r=group(8).find(x=>x.id===selected)||group(8)[0];if(Date.now()-(r.checked||0)>60000)checkOffer(r)}},15000);
 disposeSignal.addEventListener('abort',()=>clearInterval(watch));
 $('#refresh').onclick=()=>sync(true);
 const current=()=>{if(!document.hidden&&!loading&&active!==8&&(Date.now()-cache.readAt>60000||Date.now()-cache.last>300000))sync()};
 const keepFresh=setInterval(current,60000);
 document.addEventListener('visibilitychange',current,{signal:disposeSignal});
 disposeSignal.addEventListener('abort',()=>clearInterval(keepFresh));
-window.addEventListener('focus',()=>{if(active===8&&group(8).length&&!$('#offers7')?.contentDocument?.querySelector('dialog[open],html[data-editing-costs]')&&!loading)checkOffer(group(8).find(x=>x.id===selected)||group(8)[0]);else if(Date.now()-cache.last>300000)sync()},{signal:disposeSignal});
+window.addEventListener('focus',()=>{if(active===8&&$('#offers7')?.contentDocument?.querySelector('dialog[open],html[data-editing-costs],html[data-responding]'))return;if(active===8&&group(8).length&&!loading)checkOffer(group(8).find(x=>x.id===selected)||group(8)[0]);else if(Date.now()-cache.last>300000)sync()},{signal:disposeSignal});
 sync()
 }
 

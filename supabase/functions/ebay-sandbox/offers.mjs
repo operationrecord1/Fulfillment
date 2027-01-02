@@ -1,4 +1,5 @@
 import {trading,ownItem,xmlEscape,SandboxError} from './provider.mjs';
+import {listingFacts} from '../sourcefy-attention/offer-listing.mjs';
 const list=x=>x==null?[]:Array.isArray(x)?x:[x];
 const text=x=>String(x?.['#text']??x??'');
 function destination(a={}){
@@ -25,7 +26,7 @@ export function verifyReceipt(result){
 }
 export function confirmedStatus(decision,status){return ({Accept:['Accepted','SellerAccept','PendingBuyerPayment'],Counter:['Countered'],Decline:['Declined']})[decision]?.includes(status)===true;}
 export function mapOffer(b,item){
- return {id:text(b.BestOfferID),item:text(item.ItemID),title:text(item.Title),current:text(item.BuyItNowPrice),
+ return {...listingFacts(item),id:text(b.BestOfferID),item:text(item.ItemID),title:text(item.Title),current:text(item.BuyItNowPrice),
  currency:b.Price?.['@_currencyID']||item.BuyItNowPrice?.['@_currencyID']||text(item.Currency),
  price:text(b.Price),qty:Number(b.Quantity),buyer:text(b.Buyer?.UserID),status:text(b.Status),
  expires:text(b.ExpirationTime),message:text(b.BuyerMessage),destination:destination(b.Buyer?.ShippingAddress),
@@ -50,6 +51,7 @@ export async function getOffers(token,username,parse,itemId,fetcher=fetch){
   const history=list(detail.BestOfferArray?.BestOffer).map(b=>mapOffer(b,item));
   for(const r of rows.filter(r=>r.item===itemId)){
    const current=history.find(h=>h.id===r.id);if(current)Object.assign(r,current);
+   else Object.assign(r,listingFacts(item));
    r.image=text(list(item.PictureDetails?.PictureURL)[0]||item.PictureDetails?.GalleryURL);
    r.title=text(item.Title);r.current=text(item.SellingStatus?.CurrentPrice||item.BuyItNowPrice);
    r.history=history.filter(h=>h.id!==r.id&&h.buyer===r.buyer);r.checked=now;
