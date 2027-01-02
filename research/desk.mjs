@@ -1,3 +1,4 @@
+import { createGrid } from './grid-controls.mjs?v=1'
 import { photoQueue } from './photos.mjs?v=1'
 import { layout, icon } from './view.mjs?v=3'
 import {
@@ -283,6 +284,33 @@ export async function mount({ page: host, client, storeId, signal }) {
     },
   })
 
+  // Grid-only actions keep their own product separate from the bulk selection.
+  const cards = createGrid({
+    root, storeId, signal, imageOf, alertLabel, notify, details, photos,
+    targets: () => ['ready to list', 'needs review']
+      .map(name => work.find(w => w.name.toLowerCase() === name && w.id !== page))
+      .filter(Boolean),
+    transfer: async (product, target) => {
+      if (writing || saving || loading) return
+      writing = true
+      main.inert = outside.inert = true
+      try {
+        const saved = await rpc('transfer', {
+          page, ids: [product.id], dest: target.id, name: '', move: false,
+        })
+        if (signal.aborted) return
+        const refreshed = await refresh({ preserve: true })
+        if (refreshed) notify((saved.added ? 'Copied to ' : 'Already in ') + target.name)
+      } catch (error) {
+        fail(error)
+      } finally {
+        main.inert = outside.inert = false
+        writing = false
+        if (pending > revision) wake(pending)
+      }
+    },
+  })
+
   function go(x, body, cls) {
     const h = destUrl(x),
       attr = 'class="' + cls + '" title="' + safe(x.t) + '"'
@@ -401,6 +429,8 @@ export async function mount({ page: host, client, storeId, signal }) {
         '" ' +
         (active ? 'checked' : '') +
         '>'
+    const first = highlighted.find((v) => x.labels.includes(v)) || x.labels[0]
+    if (mode === 1) return cards.renderCard(x, { box, active, category: first })
     const pic = go(x, imageOf(x), 'thumb'),
       title = go(x, safe(x.t), 'itemTitle')
     const info = button(
@@ -409,7 +439,6 @@ export async function mount({ page: host, client, storeId, signal }) {
       'peek',
     )
     const trail = x.rowNo ? x.sheet + ' · Row ' + fmt(x.rowNo) : x.supplier
-    const first = highlighted.find((v) => x.labels.includes(v)) || x.labels[0]
     const additional = x.labels.length - 1
     const sub =
       '<div class="byline">' +
@@ -522,6 +551,7 @@ export async function mount({ page: host, client, storeId, signal }) {
       selectedCats.map((name) => button('data-remove-label="' + safe(name) + '"', safe(name) + icon('x'))).join('') +
       other.map(([k, v]) => button('data-rm="' + k + '"', labels[k] + ' · ' + safe(v) + icon('x'))).join('') +
       (selectedCats.length || other.length ? button('id="reset"', 'Clear all') : '')
+    cards.beforeDraw()
     const rows = list.map(row).join(''),
       empty = currentTab().count === 0
     const tip = empty
@@ -540,12 +570,13 @@ export async function mount({ page: host, client, storeId, signal }) {
           : button('data-tab=""', 'All Products', 'outline')) +
         '</div>'
       : mode
-        ? '<div id="grid" class="' + (mode === 2 ? 'photos' : '') + '">' + rows + '</div>'
+        ? '<div id="grid" class="' + (mode === 2 ? 'photos' : 'rg-grid') + '">' + rows + '</div>'
         : '<table aria-label="Research products"><thead><tr>' +
           columnNames.map((h) => '<th scope="col">' + h + '</th>').join('') +
           '</tr></thead><tbody>' +
           rows +
           '</tbody></table>'
+    if (mode === 1) cards.afterDraw(picked.size > 0)
     photos.render()
     $('scroll').scrollTop = 0
     pager()
@@ -942,55 +973,62 @@ export async function mount({ page: host, client, storeId, signal }) {
       x.rowNo || x.preview
         ? ''
         : '<details id="moreDetails"><summary>Product information</summary><p>Loading…</p></details>'
-    popup(
-      'Quick View',
-      '<div class="navline">' +
-        button('id="before" aria-label="Previous product" ' + (!idx ? 'disabled' : ''), icon('chevron-left')) +
-        fmt(idx + 1) +
-        ' of ' +
-        fmt(total) +
-        button(
-          'id="after" aria-label="Next product" ' + (idx === total - 1 ? 'disabled' : ''),
-          icon('chevron-right'),
-        ) +
-        '</div>' +
-        go(x, imageOf(x), 'hero') +
-        terms(x) +
-        go(x, safe(x.t), 'fullTitle') +
-        '<div class="link-row">' +
-        links(x) +
-        (!api.sandbox && !x.rowNo
-          ? button(
-              'id="recheck" title="Check this ASIN using the supplier link"',
-              icon('refresh-cw') + 'Check Supplier',
-              'checkSource',
-            )
-          : '') +
-        '</div><div class="cost">' +
-        price(x) +
-        '<span>' +
-        (x.r ? stars(x) : '') +
-        (x.c ? ' ' + safe(fmt(x.c)) + ' ratings' : '') +
-        '</span></div>' +
-        issueTexts(x)
-          .map((t) => '<p class="explain">' + icon('triangle-alert') + safe(t) + '</p>')
-          .join('') +
-        '<section class="productCategories"><div><h3>Categories</h3>' +
-        button('id="editCategories"', x.labels.length ? 'Edit Categories' : 'Add Categories') +
-        '</div><div>' +
-        x.labels.map((name) => button('data-show-category="' + safe(name) + '"', safe(name))).join('') +
-        '</div></section><div class="detail">' +
-        Object.entries(meta)
-          .map(([k, v]) => '<div><small>' + safe(k) + '</small>' + safe(v || 'Not reported') + '</div>')
-          .join('') +
-        dup +
-        more +
-        '</div><div class="flex bottom">' +
-        button('id="pick"', picked.has(x.id) ? 'Deselect' : 'Select Product', 'outline') +
-        (destUrl(x) ? go(x, 'Open Product' + icon('arrow-up-right'), 'primary') : '') +
-        '</div>',
-    )
-    modal.className = 'drawer'
+    if (mode === 1) {
+      cards.show(x, {
+        index: idx, total, selected: picked.has(x.id), duplicates: dup, more,
+        recheck: !api.sandbox && !x.rowNo,
+      })
+    } else {
+      popup(
+        'Quick View',
+        '<div class="navline">' +
+          button('id="before" aria-label="Previous product" ' + (!idx ? 'disabled' : ''), icon('chevron-left')) +
+          fmt(idx + 1) +
+          ' of ' +
+          fmt(total) +
+          button(
+            'id="after" aria-label="Next product" ' + (idx === total - 1 ? 'disabled' : ''),
+            icon('chevron-right'),
+          ) +
+          '</div>' +
+          go(x, imageOf(x), 'hero') +
+          terms(x) +
+          go(x, safe(x.t), 'fullTitle') +
+          '<div class="link-row">' +
+          links(x) +
+          (!api.sandbox && !x.rowNo
+            ? button(
+                'id="recheck" title="Check this ASIN using the supplier link"',
+                icon('refresh-cw') + 'Check Supplier',
+                'checkSource',
+              )
+            : '') +
+          '</div><div class="cost">' +
+          price(x) +
+          '<span>' +
+          (x.r ? stars(x) : '') +
+          (x.c ? ' ' + safe(fmt(x.c)) + ' ratings' : '') +
+          '</span></div>' +
+          issueTexts(x)
+            .map((t) => '<p class="explain">' + icon('triangle-alert') + safe(t) + '</p>')
+            .join('') +
+          '<section class="productCategories"><div><h3>Categories</h3>' +
+          button('id="editCategories"', x.labels.length ? 'Edit Categories' : 'Add Categories') +
+          '</div><div>' +
+          x.labels.map((name) => button('data-show-category="' + safe(name) + '"', safe(name))).join('') +
+          '</div></section><div class="detail">' +
+          Object.entries(meta)
+            .map(([k, v]) => '<div><small>' + safe(k) + '</small>' + safe(v || 'Not reported') + '</div>')
+            .join('') +
+          dup +
+          more +
+          '</div><div class="flex bottom">' +
+          button('id="pick"', picked.has(x.id) ? 'Deselect' : 'Select Product', 'outline') +
+          (destUrl(x) ? go(x, 'Open Product' + icon('arrow-up-right'), 'primary') : '') +
+          '</div>',
+      )
+      modal.className = 'drawer'
+    }
     $('editCategories').onclick = () => openCategories(x)
     for (const b of modal.querySelectorAll('[data-show-category]')) b.onclick = () => {
       const name = b.dataset.showCategory
@@ -1003,7 +1041,12 @@ export async function mount({ page: host, client, storeId, signal }) {
     modal.scrollTop = 0
     $('pick').onclick = () => {
       toggle(x.id)
-      $('pick').textContent = picked.has(x.id) ? 'Deselect' : 'Select Product'
+      if (cards.isPreview()) {
+        const selected = picked.has(x.id)
+        $('pick').setAttribute('aria-pressed', selected)
+        $('pick').title = selected ? 'Deselect product' : 'Select product'
+        $('pick').setAttribute('aria-label', $('pick').title)
+      } else $('pick').textContent = picked.has(x.id) ? 'Deselect' : 'Select Product'
     }
     if ($('recheck')) $('recheck').onclick = () => singleProduct(x.a)
     const moreDetails = $('moreDetails')
@@ -1062,7 +1105,7 @@ export async function mount({ page: host, client, storeId, signal }) {
           return
         }
       }
-      if (modal.open && modal.classList.contains('drawer')) details(list[i - offset])
+      if (modal.open && (modal.classList.contains('drawer') || cards.isPreview())) details(list[i - offset])
     }
     $('before').onclick = () => step(idx - 1)
     $('after').onclick = () => step(idx + 1)
@@ -1129,6 +1172,7 @@ export async function mount({ page: host, client, storeId, signal }) {
     syncBoxes()
   }
   function syncBoxes() {
+    if (mode === 1) $('grid')?.classList.toggle('rg-has-selection', picked.size > 0)
     for (const e of root.querySelectorAll('[data-id]')) {
       const selected = picked.has(e.dataset.id)
       e.classList.toggle(mode ? 'picked' : 'sel', selected)
@@ -1144,18 +1188,25 @@ export async function mount({ page: host, client, storeId, signal }) {
   }
   $('results').onclick = (e) => {
     const tr = e.target.closest('[data-id]')
-    if (tr && !e.target.closest('input,label,a')) details(list.find((x) => x.id === tr.dataset.id))
+    if (!tr || e.target.closest('input,label,a')) return
+    const product = list.find((x) => x.id === tr.dataset.id)
+    if (!product) return
+    if (mode === 1) cards.click(e, product)
+    else details(product)
   }
   modal.oncancel = (e) => {
     if (writing || saving) e.preventDefault()
   }
   modal.onkeydown = (e) => {
-    if (!modal.classList.contains('drawer')) return
+    if (!modal.classList.contains('drawer') && !cards.isPreview()) return
     if (e.key === 'ArrowRight') $('after').click()
     if (e.key === 'ArrowLeft') $('before').click()
   }
   modal.onclick = (e) => {
-    if (!writing && !saving && e.target === modal && e.clientX < modal.getBoundingClientRect().left) modal.close()
+    if (writing || saving || e.target !== modal) return
+    const bounds = modal.getBoundingClientRect()
+    if (e.clientX < bounds.left || (cards.isPreview() &&
+      (e.clientX > bounds.right || e.clientY < bounds.top || e.clientY > bounds.bottom))) modal.close()
   }
   const sheets = importTools({
     $,

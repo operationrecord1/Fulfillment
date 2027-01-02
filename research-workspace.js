@@ -1,6 +1,6 @@
 /* Keep Research isolated from the Orders/Listing CSS. Only load it when its route is open. */
 ;(function () {
-  const entry = new URL('research/desk.mjs?v=26.12.29.1', document.currentScript.src)
+  const entry = new URL('research/desk.mjs?v=27.01.02.1', document.currentScript.src)
   window.ResearchWorkspace = {
     mount(page, client, storeId) {
       const controller = new AbortController()
