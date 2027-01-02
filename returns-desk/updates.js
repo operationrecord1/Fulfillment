@@ -2,7 +2,10 @@
 // Carrier events run on a visible desk. A dialog, history replay or pointer press freezes the countdown.
 const updates=(()=>{
   let last=performance.now(),pressed=false,timer=null;
-  const jobs=()=>openCases().filter(x=>playback.read(x)?.running);
+  // A case can stay on screen after providing its label removes it from
+  // the due queue. Continue that case's preview until the next selection.
+  const visibleCases=()=>ReturnPreview.withCurrent(openCases(),c);
+  const jobs=()=>visibleCases().filter(x=>playback.read(x)?.running);
   function paintClock(){
     const node=$('.playUpdates[aria-pressed=true] span');
     const job=playback.read(c);
@@ -19,8 +22,8 @@ const updates=(()=>{
   }
   function tick(now=performance.now()){
     const dt=Math.max(0,now-last);last=now;
-    if(document.hidden||pressed||replay||sheet.open)return;
-    const rows=openCases(),changed=[];
+    if(document.hidden||pressed||replay||sheet.open||window.frameElement?.getClientRects().length===0)return;
+    const rows=visibleCases(),changed=[];
     playback.tick(rows,dt,x=>{
       const problem=journal.apply(group,x,'advance');
       if(!problem){changed.push(x);if(x!==c)unseen.add(x)}

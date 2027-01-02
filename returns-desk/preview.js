@@ -110,6 +110,7 @@ const ReturnPreview=((data,flow)=>{
     }
     return {toggle,read,tick,clear:x=>jobs.delete(x),reset:()=>jobs.clear()};
   }
-  return {context,moves,nextScan,duration,makeJournal,createPlayback};
+  const withCurrent=(rows,x)=>moves(x)&&!rows.includes(x)?[...rows,x]:rows;
+  return {context,moves,nextScan,duration,makeJournal,createPlayback,withCurrent};
 })(typeof module!=='undefined'?require('./cases.js'):Returns,typeof module!=='undefined'?require('./flow.js'):ReturnFlow);
 if(typeof module!=='undefined')module.exports=ReturnPreview;

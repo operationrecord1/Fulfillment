@@ -211,6 +211,18 @@ test('early refund retains a label already provided',()=>{
   assert.deepEqual(flow.milestones(x).map(s=>s.label),['Requested','Return label','Refunded']);
 });
 const P=require('../returns-desk/preview.js');
+test('a just-labelled return can play the shipment preview without re-entering Due Returns',()=>{
+  const x=sample('charger'),other=sample('overdue'),player=P.createPlayback();
+  next(x,'label','waiting',{...track,method:'Upload a label',file:'label.pdf',fee:485});
+  const due=[other];
+  player.toggle(x);
+  assert.deepEqual(P.withCurrent([x],x),[x]);
+  player.tick(P.withCurrent(due,x),P.duration,r=>next(r,'advance','transit'));
+  assert.equal(x.stage,'transit');
+  assert.equal(other.stage,'label');
+  assert.deepEqual(due,[other]);
+  assert.deepEqual(P.withCurrent([],null),[]);
+});
 const store=()=>({raw:null,getItem(){return this.raw},setItem(k,v){this.raw=v},removeItem(){this.raw=null}});
 test('all step descriptions are readable and complete',()=>{
   for(const key of keyset){

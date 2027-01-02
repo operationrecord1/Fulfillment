@@ -74,7 +74,7 @@ window.SourcefyReturnDesk=(()=>{
         node.addEventListener(event,schedule,{signal:lifetime.signal,passive:true});
       fit();
     },{once:true,signal:lifetime.signal});
-    const params=new URLSearchParams({v:'3.2',section});
+    const params=new URLSearchParams({v:'3.3',section});
     if(mode==='sandbox'){
       params.set('queue',initial.group);
       if(initial.active)params.set('case',initial.active);
