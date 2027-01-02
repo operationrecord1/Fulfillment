@@ -5,6 +5,8 @@ const Returns=(()=>{
   const text=v=>typeof v==='string'||typeof v==='number'?String(v).trim():'';
   const stamp=v=>Number.isFinite(Date.parse(v))?Date.parse(v):null;
   const qty=v=>Number.isSafeInteger(+v)&&+v>0?+v:null;
+  // Keep the thumbnail in the picker. Prefer the same eBay photo at display size.
+  const displayImage=url=>url.replace(/\/s-l(?:64|80|96|140|160|200|225|300)\.(jpg|png|webp)(?=\?|$)/i,'/s-l500.$1');
   const date=(when,year=false)=>when==null?'Unavailable':new Date(when).toLocaleDateString('en-US',{
     month:'short',day:'numeric',...(year?{year:'numeric'}:{}),timeZone:tz});
   const time=when=>new Date(when).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:tz})+' PT';
@@ -138,7 +140,7 @@ const Returns=(()=>{
   const next=(rows,key)=>rows.length<2?null:rows[(rows.findIndex(x=>x.key===key)+1)%rows.length];
   const total=x=>x.flow==='replace'?null:x.buyerAmount;
   const usd=formatted=>formatted??'Unavailable';
-  return {read,states,stageOf,date,time,money,deadlines,milestones,match,next,total,usd,isClosed:()=>false};
+  return {read,states,stageOf,date,time,money,deadlines,milestones,match,next,total,usd,displayImage,isClosed:()=>false};
 })();
 const ReturnFlow=Returns;
 if(typeof module!=='undefined')module.exports=Returns;

@@ -13,11 +13,22 @@ const button=(doKey,content,cls='control',props='')=>`<button type="button" clas
 const pair=(title,value,cls='')=>`<div class="pair ${cls}"><dt>${title}</dt><dd>${value}</dd></div>`;
 const copy=(what,value)=>!value?'Unavailable':button('copy',`<span>${escapeText(value)}</span>${icon('copy',15)}`,'copy',`data-value="${escapeText(value)}" aria-label="Copy ${what} ${escapeText(value)}" title="Copy ${what}"`);
 const imageUrl=p=>sandbox?'assets/'+p.image+'.jpg':p.image;
-const imageMarkup=(p,large)=>imageUrl(p)?`<img src="${escapeText(imageUrl(p))}" alt="${large?escapeText(p.short):''}" ${large?'fetchpriority="high" width="460" height="300"':'width="50" height="50"'}>`:icon('box',large?44:24);
+function imageMarkup(p,large){
+  const original=imageUrl(p);
+  if(!original)return icon('box',large?44:24);
+  const src=large&&!sandbox?Returns.displayImage(original):original;
+  const backup=src!==original?` data-fallback="${escapeText(original)}"`:'';
+  return `<img src="${escapeText(src)}"${backup} alt="${large?escapeText(p.short):''}" ${large?'fetchpriority="high" width="460" height="300"':'width="50" height="50"'}>`;
+}
 const thumb=x=>`<span class="thumb">${imageMarkup(x.product,false)}</span>`;
 document.addEventListener('error',event=>{
   const img=event.target;
-  if(img instanceof HTMLImageElement&&img.closest('.hero,.thumb'))img.outerHTML=icon('box',img.closest('.hero')?44:24);
+  if(!(img instanceof HTMLImageElement)||!img.closest('.hero,.thumb'))return;
+  if(img.dataset.fallback){
+    const fallback=img.dataset.fallback;
+    img.removeAttribute('data-fallback');
+    img.src=fallback;
+  }else img.outerHTML=icon('box',img.closest('.hero')?44:24);
 },true);
 const fullDate=t=>date(t,true)+' · '+time(t);
 const requestName=x=>x.flow==='replace'?'Replacement':'Return';

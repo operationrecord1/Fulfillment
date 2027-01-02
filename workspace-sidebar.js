@@ -162,7 +162,10 @@ function mount({root,nav,profile,userId,investor,client,store,onTask,onOrder}){
  function current(){
   const selected=pages.find(a=>a.hasAttribute('aria-current'));
   const id=selected?.dataset.page||'dashboard';
-  const active=sandbox?summary.active:summary.entries.find(t=>location.hash==='#workspace/dashboard/'+t.route)?.key;
+  // The combined grid route can stay open while sidebar counts split into
+  // Return Requests and Due Returns, or disappear after the last resolution.
+  const returnTask={'#workspace/dashboard/returns':2,'#workspace/dashboard/return-requests':2,'#workspace/dashboard/due-returns':11}[location.hash];
+  const active=sandbox?summary.active:returnTask??summary.entries.find(t=>location.hash==='#workspace/dashboard/'+t.route)?.key;
   const child=id==='commerce-dashboard'&&active!=null&&active>=0;
   const returnsTitle=child&&active===11?'Due Returns':child&&active===2?
    (location.hash.endsWith('/return-requests')?'Return Requests':'Open returns & replacements'):'';

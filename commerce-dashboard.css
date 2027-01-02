@@ -4,3 +4,15 @@
 .commerce-dashboard[data-return-page="true"]{padding-top:82px;background:white}
 @media(max-width:760px){.commerce-dashboard[data-return-page="true"]{padding:76px 14px 22px;scrollbar-gutter:auto}}
 .sandbox-workspace [data-sandbox-panel="dashboard"]:has([data-return-page="true"]:not([hidden])){background:#fff}
+/* The outer workspace owns the heading and the demo selector. Keep both
+   legible without changing header sizes on any other dashboard task. */
+@media(max-width:760px){
+ body.order-workspace .om.workspace-shell:has(.commerce-dashboard[data-return-page="true"],[data-sandbox-panel="dashboard"]:not([hidden]) [data-return-page="true"]:not([hidden]))>.om-head .ws-current-page{
+  min-width:0;white-space:normal;font-size:clamp(17px,4.8vw,22px);line-height:1.16;text-wrap:balance
+ }
+ body.order-workspace .om.workspace-shell:has([data-sandbox-panel="dashboard"]:not([hidden]) [data-return-page="true"]:not([hidden]))>.om-head .ws-tools{flex:0 0 112px}
+ body.order-workspace .om.workspace-shell .sandbox-workspace .sandbox-inner [data-sandbox-panel="dashboard"]:has([data-return-page="true"]:not([hidden])){padding-inline:2px!important}
+}
+@media(max-width:440px){
+ body.order-workspace .om.workspace-shell:has([data-sandbox-panel="dashboard"]:not([hidden]) [data-return-page="true"]:not([hidden]))>.om-head .ws-current-page{font-size:clamp(15px,4.6vw,18px)}
+}

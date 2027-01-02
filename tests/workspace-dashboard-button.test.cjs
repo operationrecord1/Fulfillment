@@ -59,6 +59,20 @@ test('Dashboard text, whitespace and icon navigate without changing the open or 
   assert.deepEqual(navigations, Array(6).fill('#workspace/dashboard'));
 });
 
+test('return page titles survive a split queue and an empty refresh', t => {
+  const { w, find, link, feed } = fixture(t);
+  find('a[data-page="orders"]').removeAttribute('aria-current');
+  link.setAttribute('aria-current', 'page');
+  for (const [route, title] of [['returns', 'Open returns & replacements'],
+    ['return-requests', 'Return Requests'], ['due-returns', 'Due Returns']]) {
+    w.history.replaceState({}, '', '#workspace/dashboard/' + route);
+    for (const n of [2, 0]) {
+      feed(n);
+      assert.equal(find('.ws-current-page').textContent, title);
+    }
+  }
+});
+
 test('count and arrow only toggle the mounted task list, including after store updates', t => {
   const { click, toggle, navigations, feed, find } = fixture(t);
   const first = find('.ws-task');

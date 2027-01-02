@@ -66,6 +66,8 @@ test('marketplace URLs accept only validated IDs and https eBay images',()=>{
     assert.equal(x.product.image,'');assert.equal(x.link,'https://www.ebay.com/sh/ord/return');
   }
   assert.equal(R.read(storeCase({image:'https://i.ebayimg.com/p.png'})).product.image,'https://i.ebayimg.com/p.png');
+  assert.equal(R.displayImage('https://i.ebayimg.com/images/g/item/s-l140.jpg'),'https://i.ebayimg.com/images/g/item/s-l500.jpg');
+  assert.equal(R.displayImage('https://i.ebayimg.com/images/g/item/s-l1600.jpg'),'https://i.ebayimg.com/images/g/item/s-l1600.jpg');
 });
 function renderHarness(){
   const el=()=>({dataset:{mode:'store'},addEventListener(){},classList:{remove(){},toggle(){}},setAttribute(){},innerHTML:''});

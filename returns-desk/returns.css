@@ -619,6 +619,12 @@ dialog .dialogBody{min-height:0}
   .metrics .pair:first-child dd{max-width:100%}
 }
 .empty:has([data-do="refresh"])>.icon{color:#a45c0d}
+.actions{align-items:stretch}
+@media(max-width:385px){
+  #refresh{font-size:0;gap:0;min-width:32px}
+  .actions .control:is(a){padding-inline:6px;font-size:.8125rem;gap:5px}
+  .actions .control:is(a) .icon{width:14px}
+}
 body[data-mode="store"] .steps{margin-inline:0}
 @media(min-width:876px){.steps{margin-inline:0}}
 @media(max-width:580px){
