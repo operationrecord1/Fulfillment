@@ -509,12 +509,13 @@ if(live||sandbox){
  const add=document.createElement('button');add.textContent='Receive offer';add.onclick=()=>window.receiveDemo();$('.top').append(add)
  }
 }
-window.receiveDemo=()=>{
+window.receiveDemo=(selectNew=true)=>{
  if(!sandbox||live||dlg.open||CostEditor.opened)return;
  if(mode===3){scene.selectedIndex=0;reset()}
  const t=Date.now(),price=4200+(++serial%5)*100;
  buyers.unshift({name:'demo.buyer'+serial,address:'Austin, TX, 78701',status:'Needs Response',message:'Would you consider this price?',qty:1,price,end:t+86400000,events:[['Buyer made an offer',price,t]]});
- idx=0;render()
+ // Seed extra buyers without displacing the selected preview scenario.
+ idx=selectNew?0:idx+1;render()
 };
 function setListing(b){
  const item=b.raw.item,asin=/^[A-Z0-9]{10}$/.test(b.raw.asin||'')?b.raw.asin:'';

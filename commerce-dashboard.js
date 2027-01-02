@@ -143,13 +143,13 @@ if(!frame){
   // Replay the selected number of simulated offers once, before reporting
   // the embedded demo's count. Never seed live or connected Sandbox offers.
   const missing=Math.min(500,demoCount)-Number(frame.dataset.count||1);
-  for(let i=0;i<missing;i++)frame.contentWindow.receiveDemo?.();
+  for(let i=0;i<missing;i++)frame.contentWindow.receiveDemo?.(false);
   frame.demoReady=true;
   const label=()=>{root.querySelector('#title').textContent='Offers from Buyer · '+frame.dataset.count};
   labels=new MutationObserver(label);labels.observe(frame,{attributes:true,attributeFilter:['data-count']});label();
  }
 };
- frame.src='./offer-desk-v7.html?v=28&'+mode;
+ frame.src='./offer-desk-v7.html?v=29&'+mode;
  split.after(frame);
 }
 frame.update=()=>update?.(frame.contentWindow);
@@ -169,20 +169,24 @@ const group=k=>getGroup(cache,k);
 const taskName=k=>k===13?'Return Requests':k===14?'Orders to Ship':types[k]?.[0]||'Dashboard';
 const date=v=>v?new Date(v).toLocaleString('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' PT':'';
 function pic(r){return /^https:\/\/i\.ebayimg\.com\//.test(r.image)?'<img loading="lazy" alt="" src="'+escape(r.image)+'">':''}
-let checking=false,outcome=null;
+let checking=false,outcome=null,lastOfferCheck=0;
 async function checkOffer(r){
 if(checking||disposeSignal.aborted)return;
-checking=true;
+checking=true;lastOfferCheck=Date.now();
 try{
-const {data,error}=await client.functions.invoke('sourcefy-attention',{body:{store_id:store,offersOnly:true,offerItem:r.item}});
+const {data,error}=await client.functions.invoke('sourcefy-attention',{body:{store_id:store,offersOnly:true,offerItem:r?.item}});
+if(disposeSignal.aborted)return;
 if(error||!Array.isArray(data?.out?.[8])||data.failed?.includes(8))throw Error();
 const offset=SourcefyOfferClock.serverOffset(data.now);
 for(const offer of data.out[8])offer.offset=offset;
 const current=new Map(data.out[8].map(x=>[x.id,x]));
-const fresh=current.get(r.id);
+const fresh=current.get(r?.id);
 // One complete eBay response retires all superseded timers. A partial
 // response cannot prove an offer missing from this page has ended.
 const complete=Array.isArray(data.partial)&&!data.partial.includes(8);
+cache.failed=cache.failed.filter(k=>k!==8);
+cache.partial=(cache.partial||[]).filter(k=>k!==8);
+if(!complete)cache.partial.push(8);
 const retained=group(8).filter(row=>{
  const update=current.get(row.id);
  if(!update)return !complete;
@@ -190,14 +194,29 @@ const retained=group(8).filter(row=>{
  current.delete(row.id);
  return true;
 });
-cache.extra[8]=retained.concat([...current.values()]);
+const added=[...current.values()];
+if(added.length){
+ // New offers can appear without a full dashboard reload. Get the same
+ // local product metadata as the first dashboard read.
+ const items=[...new Set(added.map(x=>x.item).filter(Boolean).map(String))].slice(0,500);
+ if(items.length)try{
+   const {data:info}=await client.rpc('sourcefy_attention',{target:store,items});
+   for(const row of added)if(info?.[row.item])Object.assign(row,info[row.item]);
+ }catch{} // Optional thumbnails must not block current offers.
+}
+if(disposeSignal.aborted)return;
+cache.extra[8]=retained.concat(added);
+if(!r)return;
 if(!fresh){if(!complete)throw Error();return}
 if(!r.asin){
  const links=await client.rpc('ebay_supplier_products_get',{target:store,item_ids:[r.item]});
  if(!links.error)r.asin=links.data?.[r.item];
 }
 Object.assign(r,fresh,{error:false,checked:Date.now(),history:fresh.history||[]});
-}catch{r.error=true;r.checked=Date.now()}
+}catch{
+ if(r){r.error=true;r.checked=Date.now()}
+ else if(!cache.failed.includes(8))cache.failed.push(8);
+}
 finally{checking=false;render()}
 }
 function render(){
@@ -262,7 +281,7 @@ if(active===8&&r){
  if(r!==outcome&&!loading&&Date.now()-(r.checked||0)>60000)checkOffer(r);
  return
 }
-$('#detail').innerHTML=!r?'No pending records':('<div class="product">'+pic(r)+'<h2>'+escape(r.title||r.item||r.id)+'</h2></div><dl>'+[['Reference',r.id],['Order ID',r.order!==r.id?r.order:null],['Product ID',r.item],['Buyer',r.buyer],['Quantity',r.qty],['Order total',r.price&&[r.price,r.currency].join(' ')],['Status',active===0?'Awaiting shipment':String(r.status||'').replaceAll('_',' ')],['Sourcefy',active===0&&r.status!=='NOT_STARTED'&&r.status],['Ship by',[0,12,14].includes(active)&&date(r.due)],['Response date',date(r.respond)]].filter(x=>x[1]).map(([l,v])=>'<dt>'+l+'</dt><dd>'+escape(v)+'</dd>').join('')+'</dl><a href="'+urls[active]+'">'+(urls[active].startsWith('#')?'Open '+(active===7?'Messages':'Orders'):'Open eBay')+' →</a>');
+$('#detail').innerHTML=!r?(active===8&&cache.failed.includes(8)?'Unable to check offers. Waiting for the next refresh.':'No pending records'):('<div class="product">'+pic(r)+'<h2>'+escape(r.title||r.item||r.id)+'</h2></div><dl>'+[['Reference',r.id],['Order ID',r.order!==r.id?r.order:null],['Product ID',r.item],['Buyer',r.buyer],['Quantity',r.qty],['Order total',r.price&&[r.price,r.currency].join(' ')],['Status',active===0?'Awaiting shipment':String(r.status||'').replaceAll('_',' ')],['Sourcefy',active===0&&r.status!=='NOT_STARTED'&&r.status],['Ship by',[0,12,14].includes(active)&&date(r.due)],['Response date',date(r.respond)]].filter(x=>x[1]).map(([l,v])=>'<dt>'+l+'</dt><dd>'+escape(v)+'</dd>').join('')+'</dl><a href="'+urls[active]+'">'+(urls[active].startsWith('#')?'Open '+(active===7?'Messages':'Orders'):'Open eBay')+' →</a>');
 }
 let timer;
 function schedule(){clearTimeout(timer);timer=setTimeout(()=>loading?schedule():sync(false,true),900)}
@@ -280,7 +299,16 @@ await Promise.all([primary,ordersOnly?Promise.resolve():readExtras(cache,client,
 $('.grid').onclick=e=>{let b=e.target.closest('[data-k]');if(!b)return;active=+b.dataset.k;history.pushState({...history.state,workspaceDepth:(history.state?.workspaceDepth||0)+1,taskView:true},"","#workspace/dashboard/"+routes[active]);selected=null;render();root.host.scrollTop=0};
 $('#list').onclick=e=>{let b=e.target.closest('[data-row]');if(b){selected=group(active)[+b.dataset.row].id;render()}};
 $('#close').onclick=()=>{if(history.state?.taskView){history.back();return}history.replaceState(history.state,'','#workspace/dashboard');active=-1;render()};
-const watch=setInterval(()=>{if(active===8&&!$('#offers7')?.contentDocument?.querySelector('dialog[open],html[data-editing-costs],html[data-responding]')&&!document.hidden&&!loading&&!checking&&group(8).length){const r=group(8).find(x=>x.id===selected)||group(8)[0];if(Date.now()-(r.checked||0)>60000)checkOffer(r)}},15000);
+// Keep the visible Buyer Offers page current even if it started empty.
+function refreshOffers(){
+ if(active!==8||document.hidden||loading||checking||disposeSignal.aborted||
+    $('#offers7')?.contentDocument?.querySelector('dialog[open],html[data-editing-costs],html[data-responding]'))return;
+ const rows=group(8),r=rows.find(x=>x.id===selected)||rows[0];
+ const checked=r?r.checked||0:Math.max(lastOfferCheck,cache.last);
+ if(Date.now()-checked>=60000)void checkOffer(r);
+}
+const watch=setInterval(refreshOffers,15000);
+document.addEventListener('visibilitychange',refreshOffers,{signal:disposeSignal});
 disposeSignal.addEventListener('abort',()=>clearInterval(watch));
 $('#refresh').onclick=()=>sync(true);
 const current=()=>{if(!document.hidden&&!loading&&active!==8&&(Date.now()-cache.readAt>60000||Date.now()-cache.last>300000))sync()};

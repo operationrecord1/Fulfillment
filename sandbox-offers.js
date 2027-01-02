@@ -30,7 +30,7 @@ window.SandboxOffers={mount(container,client,onState){
   });
   // A fast detail response can arrive before the iframe finishes loading.
   // Re-read the latest selected row at load instead of closing over its initial shell.
-  if(!frame){frame=document.createElement('iframe');frame.title='Real eBay Sandbox buyer offers';frame.src='./offer-desk-v7.html?v=28&live&sandboxApi';frame.onload=()=>{if(disposed)return;show();observer=new ResizeObserver(()=>{frame.style.height=(frame.contentDocument.body.offsetHeight+72)+'px'});observer.observe(frame.contentDocument.body)};$('#desk').append(frame);}else update();
+  if(!frame){frame=document.createElement('iframe');frame.title='Real eBay Sandbox buyer offers';frame.src='./offer-desk-v7.html?v=29&live&sandboxApi';frame.onload=()=>{if(disposed)return;show();observer=new ResizeObserver(()=>{frame.style.height=(frame.contentDocument.body.offsetHeight+72)+'px'});observer.observe(frame.contentDocument.body)};$('#desk').append(frame);}else update();
  }
  async function sync(force=false){
   if(busy||sending||disposed||!client||frame?.contentDocument?.querySelector('dialog[open],html[data-editing-costs],html[data-responding]'))return;if(!force&&Date.now()-stamp<60000)return;

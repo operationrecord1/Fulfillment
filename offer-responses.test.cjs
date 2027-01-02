@@ -124,3 +124,37 @@ test('Both dashboards load the same revision and suppress rechecks while confirm
   for(const asset of ['offer-response-model.js','offer-sequence.js','offer-responses.js','offer-responses.css'])assert.ok(desk.includes(asset+'?v='));
   assert.doesNotMatch(desk,/onclick="act\(|<dialog id=modal/);
 });
+
+test('An empty visible store refreshes only offers and picks up the first buyer with product metadata',async()=>{
+  const source=fs.readFileSync('commerce-dashboard.js','utf8');
+  const section=(start,end)=>source.slice(source.indexOf(start),source.indexOf(end,source.indexOf(start)));
+  const check=section('async function checkOffer(r)','function render()');
+  const poll=section('function refreshOffers()','const watch=setInterval(refreshOffers');
+  const cache={extra:{8:[]},last:1000,failed:[8,9],partial:[8]};
+  const clock={now:()=>61000},doc={hidden:true},calls=[];
+  const client={
+    functions:{async invoke(name,{body}){
+      calls.push([name,body]);return {data:{out:{8:[{...offer,checked:null}]},partial:[],failed:[]}};
+    }},
+    async rpc(name,{items}){assert.equal(name,'sourcefy_attention');assert.deepEqual(items,['118']);return {data:{118:{title:'Test title',image:'thumb'}}}}
+  };
+  const run=Function('client','cache','document','Date',`
+    let active=8,checking=false,loading=false,selected,lastOfferCheck=0;
+    const store='test',disposeSignal={aborted:false},group=k=>cache.extra[k],render=()=>{};
+    const SourcefyOfferClock={serverOffset:()=>0},$=()=>null;
+    ${check}
+    ${poll}
+    return refreshOffers;
+  `)(client,cache,doc,clock);
+  run();assert.equal(calls.length,0);
+  doc.hidden=false;clock.now=()=>60999;run();assert.equal(calls.length,0);
+  clock.now=()=>61000;run();run();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(calls.length,1);
+  assert.equal(calls[0][0],'sourcefy-attention');
+  assert.deepEqual(JSON.parse(JSON.stringify(calls[0][1])),{store_id:'test',offersOnly:true});
+  assert.deepEqual(cache.failed,[9]);
+  assert.deepEqual(cache.partial,[]);
+  assert.equal(cache.extra[8][0].id,offer.id);
+  assert.equal(cache.extra[8][0].image,'thumb');
+});
