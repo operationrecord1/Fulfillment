@@ -3,22 +3,27 @@
 const listingIcons = {
   external: '<path d="M6 18 18 6M7 6h11v11"/>',
   next: '<path d="m9 5 7 7-7 7"/>',
-  active: '<rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/>',
-  drafts: '<path d="M13 3H6.5A2.5 2.5 0 0 0 4 5.5v13A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V10z"/><path d="M13 3v5a2 2 0 0 0 2 2h5M8 13h8m-8 4h5"/>',
-  performance: '<path d="M4 4v14a2 2 0 0 0 2 2h15M8 15l4-5 3 2.5L21 5"/>',
   revisions: '<path d="M3 11a9 9 0 1 1 2.5 7.2M3 5.5V11h5.5M12 7v5l3 1.8"/>',
-  add: '<path d="M5 12h14M12 5v14"/>',
-  down: '<path d="m6 9 6 6 6-6"/>',
-  single: '<path d="m12 2 9 5v10l-9 5-9-5V7Zm0 10 9-5m-9 5v10m0-10L3 7m4.5-2.5L16.5 9.5"/>',
-  multiple: '<path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/>',
-  untracked: '<path d="m14.6 5.7 1.5-1.5a3 3 0 1 1 4.2 4.2l-2.5 2.5a3 3 0 0 1-4.3 0m-4.1 7.4-1.5 1.5a3 3 0 1 1-4.2-4.2l2.5-2.5a3 3 0 0 1 4.3 0M6 4l2 2m2-4 .5 2M3 8l2 .5M18 20l-2-2m-2 4-.5-2m7.5-4-2-.5"/>',
   finder: '<circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5 5"/>',
   hold: '<path d="M12 2 4 5v6c0 5.1 3.7 8.8 8 11 4.3-2.2 8-5.9 8-11V5zM12 7v5m0 3h.01"/>',
   sync: '<path d="M4 10a8 8 0 0 1 14-3l2 3M20 5v5h-5M20 14a8 8 0 0 1-14 3l-2-3M4 19v-5h5"/>'
 }
-function listingIcon(name, size = 16) {
-  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true" focusable="false">'+listingIcons[name]+'</svg>'
+const menuIcons = {
+  add: '<path d="M5 12h14M12 5v14"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  active: '<path d="M2.5 5.4 4.3 7.2 7.2 3.9 M10.5 5.6H21 M2.5 12l1.8 1.8 2.9-3.3 M10.5 12.2H21 M2.5 18.6l1.8 1.8 2.9-3.3 M10.5 18.8H21"/>',
+  drafts: '<path d="M19 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4 M8 7.5h6 M8 11.5h3.5 M12.9 21l.7-3.6 6.1-6.1a1.4 1.4 0 0 1 2 0l.3.3a1.4 1.4 0 0 1 0 2l-6.1 6.1Z M18.5 12.5l2.3 2.3"/>',
+  performance: '<path d="M3 3.5v15A2 2 0 0 0 5 20.5h16 M7 14l4.6-5 3.6 2.8 5.8-7 M16.5 4.8H21v4.6"/>',
+  revisions: '<path d="M3 4.5V10h5.5 M3.4 9.6A9.1 9.1 0 1 1 4.2 17 M12 7.2v5l3.5 2.2"/>',
+  single: '<path d="M11 2.6a2 2 0 0 1 2 0l7 4a2 2 0 0 1 1 1.7v7.5a2 2 0 0 1-1 1.7l-7 4a2 2 0 0 1-2 0l-7-4a2 2 0 0 1-1-1.7V8.3a2 2 0 0 1 1-1.7Z M3.4 7.2l8.6 4.9 8.6-4.9 M12 12.1v9.5 M7.5 4.6l9 5.1v3.2"/>',
+  multiple: '<path d="M3.1 7.1 12 2.5l8.9 4.6a.7.7 0 0 1 0 1.2L12 13 3.1 8.3a.7.7 0 0 1 0-1.2Z M2.8 12.1 12 17l9.2-4.9 M2.8 16.4 12 21.3l9.2-4.9"/>',
+  untracked: '<path d="M12 6.5l2.3-2.3a4.1 4.1 0 0 1 5.8 5.8l-2.4 2.4 M12 17.5l-2.3 2.3a4.1 4.1 0 0 1-5.8-5.8l2.4-2.4 M3.8 4.1l3 3 M8.8 2.3v2.2 M2 9h2.3 M20.2 19.9l-3-3 M15.2 21.7v-2.2 M22 15h-2.3"/>',
+  finder: '<path d="M18.8 10.7a8 8 0 1 1-16 0 8 8 0 1 1 16 0Z M16.5 16.4l4.8 4.8 M10.8 7.1q.45 3.2 3.6 3.6-3.15.45-3.6 3.6-.45-3.15-3.6-3.6 3.15-.4 3.6-3.6Z"/>'
 }
+function listingIcon(name, size = 16, stroke = 1.7, icons = listingIcons) {
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="'+stroke+'" aria-hidden="true" focusable="false">'+icons[name]+'</svg>'
+}
+const menuIcon = (name,size,stroke)=>listingIcon(name,size,stroke,menuIcons)
 
 const listingPages = [
   ['active', 'Active Listings', '#workspace/listings'],
@@ -43,12 +48,12 @@ function listingMenu(page='active') {
   const current=key=>key===page?' aria-current="page"':''
   return `<nav class="listing-subnav sf-listing-nav" aria-label="Listing pages">
     <div class="sf-listing-sections">
-      ${listingPages.map(([key,name,href])=>`<a href="${href}" data-ls-page="${key}"${current(key)}>${listingIcon(key,17)}<span>${name}</span></a>`).join('')}
+      ${listingPages.map(([key,name,href])=>`<a href="${href}" data-ls-page="${key}" aria-label="${name}"${current(key)}>${menuIcon(key,19,1.85)}<span>${name}</span></a>`).join('')}
     </div>
     <div class="sf-listing-create">
-      <button type="button" class="sf-create-trigger" aria-expanded="false" aria-haspopup="menu" aria-controls="sf-create-choices">${listingIcon('add',17)}<span>Create Listing</span>${listingIcon('down',15)}</button>
-      <div role="menu" aria-label="Create Listing" id="sf-create-choices" hidden>
-        ${listingActions.map(([key,name,href])=>`<a role="menuitem" href="${href}" data-ls-action="${key}" tabindex="-1"${current(key)}>${listingIcon(key,18)}<span>${name}</span>${key==='finder'?'<small>Research</small>':''}</a>`).join('')}
+      <button type="button" class="sf-create-trigger" aria-expanded="false" aria-haspopup="menu" aria-controls="sf-create-choices">${menuIcon('add',18,2)}<span>Create Listing</span>${menuIcon('down',16,2)}</button>
+      <div role="menu" aria-orientation="vertical" aria-label="Create Listing" id="sf-create-choices" hidden>
+        ${listingActions.map(([key,name,href])=>`<a role="menuitem" href="${href}" data-ls-action="${key}" tabindex="-1"${current(key)}>${menuIcon(key,21,1.6)}<span>${name}</span>${key==='finder'?'<small>Research</small>':''}</a>`).join('')}
       </div>
     </div>
   </nav>`

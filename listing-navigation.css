@@ -40,11 +40,11 @@
   position:relative;
   z-index:25;
   display:flex;
-  flex-wrap:wrap;
+  flex-wrap:nowrap;
   align-items:center;
   justify-content:space-between;
-  gap:12px;
-  padding:12px 6px;
+  gap:8px;
+  padding:11px 6px;
   background:#fff;
   color:var(--ls-ink);
   font:500 14px/20px var(--ls-face);
@@ -53,9 +53,10 @@
 }
 .om .sf-listing-sections {
   display:flex;
-  flex-wrap:wrap;
+  flex-wrap:nowrap;
   align-items:center;
-  gap:3px;
+  gap:4px;
+  min-width:0;
 }
 .om .sf-listing-sections a,
 .om .sf-listing-create .sf-create-trigger,
@@ -79,11 +80,7 @@
   white-space:nowrap;
   box-sizing:border-box;
 }
-.om .sf-listing-sections a:hover,
-.om .sf-listing-create [role=menuitem]:is(:hover,:focus-visible) { background:#f5f6f7;color:var(--ls-ink) }
-.om .sf-listing-sections a[aria-current=page] { color:#17191c;background:#edeef0;font-weight:650 }
-.om .sf-listing-create { position:relative;flex:none }
-.om .sf-listing-create .sf-create-trigger,.om .sf-batch-start button {
+.om .sf-batch-start button {
   min-height:39px;
   padding-inline:15px 13px;
   gap:8px;
@@ -92,31 +89,78 @@
   font-weight:600;
   box-shadow:0 1px 2px #1112;
 }
-.om .sf-listing-create .sf-create-trigger:is(:hover,[aria-expanded=true]),.om .sf-batch-start button:hover {background:#36383c;color:#fff}
-.om .sf-listing-create .sf-create-trigger:active,.om .sf-batch-start button:active {transform:scale(.985)}
-.om .sf-create-trigger svg:last-child {margin-left:4px;transition:transform .22s var(--ls-ease)}
+.om .sf-batch-start button:hover {background:#36383c;color:#fff}
+.om .sf-batch-start button:active {transform:scale(.985)}
+.om .sf-listing-sections a,
+.om .sf-listing-create .sf-create-trigger {
+  flex:none;
+  height:41px;
+  padding-inline:15px;
+  gap:9px;
+  border-radius:12px;
+  color:#55595f;
+  font-size:14px;
+  font-weight:525;
+  letter-spacing:-.019em;
+}
+/* Hover changes the surface only. Icons and text stay in place. */
+.om .sf-listing-nav :is(a,button) {transition-property:background-color,box-shadow}
+.om .sf-listing-sections a:hover,
+.om .sf-listing-create [role=menuitem]:is(:hover,:focus-visible) {background:#f1f2f4}
+.om .sf-listing-sections a[aria-current=page] {color:#161719;background:#edeef0;font-weight:630}
+.om .sf-listing-sections a[aria-current=page]:hover {background:#e8e9eb}
+.om .sf-listing-create {position:relative;flex:none}
+.om .sf-listing-create .sf-create-trigger {
+  padding-inline:16px;
+  gap:8px;
+  background:#191a1c;
+  color:#fff;
+  font-weight:570;
+  letter-spacing:-.012em;
+  box-shadow:0 1px 2px #12131812;
+}
+.om .sf-listing-create .sf-create-trigger:hover {background:#303134}
+.om .sf-listing-create .sf-create-trigger[aria-expanded=true] {
+  background:#0d0e10;
+  box-shadow:0 0 0 3px #17191d14;
+}
+.om .sf-create-trigger svg:last-child {margin-left:4px;transition:transform .21s var(--ls-ease)}
 .om .sf-create-trigger[aria-expanded=true] svg:last-child {transform:rotate(180deg)}
 .om .sf-listing-create [role=menu] {
   position:absolute;
   z-index:60;
   right:0;
-  top:calc(100% + 7px);
-  width:min(255px,calc(100vw - 36px));
-  padding:5px;
-  border:1px solid var(--ls-line);
-  border-radius:13px;
-  background:white;
-  box-shadow:0 14px 32px #14171c16,0 2px 7px #14171c0b;
-  transform-origin:top right;
-  animation:listing-menu-in .18s var(--ls-ease);
+  top:calc(100% + 8px);
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  width:252px;
+  max-width:100cqi;
+  padding:6px;
+  border:1px solid #dedfe2;
+  border-radius:14px;
+  background:#fff;
+  box-shadow:0 12px 34px #14181e17,0 2px 6px #14181e0a;
+  animation:listing-menu-in .15s var(--ls-ease);
   box-sizing:border-box;
 }
-.om .sf-listing-create [role=menu].sf-above {top:auto;bottom:calc(100% + 7px);transform-origin:bottom right}
-@keyframes listing-menu-in {from {opacity:0;transform:translateY(-3px) scale(.985)} to {opacity:1;transform:none}}
-.om .sf-listing-create [role=menuitem] {width:100%;justify-content:flex-start;min-height:42px;padding:0 11px;gap:11px;color:#272a2f;font-weight:500}
-.om .sf-listing-create [role=menuitem] svg {color:var(--ls-sub)}
-.om .sf-listing-create [role=menuitem]:focus-visible {outline:1px solid #bbc0c8;outline-offset:-2px}
-.om .sf-listing-create [role=menuitem] small {margin-left:auto;font:500 11px var(--ls-face);color:var(--ls-sub)}
+.om .sf-listing-create [role=menu].sf-above {top:auto;bottom:calc(100% + 8px)}
+@keyframes listing-menu-in {from {opacity:0} to {opacity:1}}
+.om .sf-listing-create [role=menuitem] {
+  justify-content:flex-start;
+  width:100%;
+  min-height:47px;
+  padding:8px 14px;
+  gap:13px;
+  color:#222428;
+  border-radius:9px;
+  font-size:14px;
+  font-weight:555;
+  letter-spacing:-.017em;
+}
+.om .sf-listing-create [role=menuitem] svg {color:#393d42}
+.om .sf-listing-create [role=menuitem]:focus-visible {outline:2px solid #44474c;outline-offset:-2px}
+.om .sf-listing-create [role=menuitem] small {margin-left:auto;font:500 11.5px var(--ls-face);letter-spacing:normal;color:var(--ls-sub)}
 .om .sf-listing-create [role=menuitem][aria-current] {background:var(--ls-muted);font-weight:600}
 .om .sf-listing-builder [hidden],.om .sf-listing-nav [hidden],.om .sf-listing-tools [hidden] {display:none!important}
 .om .ebay-workspace.commerce-listings .ebay-toolbar {
@@ -282,20 +326,58 @@
 .om .sf-queue-progress{padding:8px 10px 14px;font-size:13px}
 .om .sf-queue-progress span{color:var(--ls-sub);margin-right:auto}
 
-@container listing-nav (max-width:825px) {
- .om .sf-listing-sections {display:grid;grid-template-columns:auto auto;gap:3px}
- .om .sf-listing-sections a {justify-content:flex-start;padding-inline:10px}
+@container listing-nav (max-width:865px) {
+ .om .sf-listing-sections {gap:2px}
+ .om .sf-listing-sections a,.om .sf-listing-create .sf-create-trigger {font-size:13.25px;gap:7px;padding-inline:11px;height:39px;border-radius:10px}
+ .om .sf-listing-sections svg {width:18px;height:18px}
 }
-@container listing-nav (max-width:555px) {
- .om .sf-listing-sections,.om .sf-listing-create {flex-basis:100%;width:100%}
- .om .sf-listing-sections {grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr)}
- .om .sf-listing-sections a{font-size:12px;padding:0 8px;gap:6px}
- .om .sf-listing-create .sf-create-trigger {width:100%;min-height:38px}
- .om .sf-listing-create [role=menu]{width:100%}
+@container listing-nav (max-width:765px) {
+ .om .sf-listing-sections a,.om .sf-listing-create .sf-create-trigger {font-size:12.75px;gap:5px;padding-inline:8px}
+ .om .sf-create-trigger svg:last-child {margin-left:1px}
+ .om .sf-listing-sections svg {width:17px;height:17px}
 }
-@container listing-nav (max-width:370px) {
- .om .sf-listing-sections a {padding-inline:3px;justify-content:center;font-size:clamp(10px,3.38cqi,12px)}
- .om .sf-listing-sections svg {display:none}
+@container listing-nav (max-width:650px) {
+ .om .sf-listing-sections a:not([aria-current]) svg {display:none}
+}
+@container listing-nav (max-width:580px) {
+ .om .sf-listing-sections {gap:3px}
+ .om .sf-listing-sections a:not([aria-current]) svg {display:block}
+ .om .sf-listing-sections svg {width:20px;height:20px}
+ .om .sf-listing-sections a {padding-inline:9px;gap:6px}
+ .om .sf-listing-sections a:not([aria-current]) span {display:none}
+ .om .sf-listing-create .sf-create-trigger {padding-inline:10px;gap:6px}
+}
+@container listing-nav (max-width:465px) {
+ .om .sf-listing-sections a {padding-inline:clamp(9px,calc((100cqi - 252px)/8),14px)}
+ .om .sf-listing-sections a[aria-current] span {display:none}
+}
+@container listing-nav (max-width:330px) {
+ .om .sf-listing-sections {gap:1px}
+ .om .sf-listing-sections a {padding-inline:8px}
+ .om .sf-listing-create .sf-create-trigger {padding-inline:9px;font-size:12.5px;gap:4px}
+}
+@container listing-nav (max-width:304px) {
+ .om .sf-create-trigger svg:first-child {display:none}
+ .om .sf-listing-sections a {padding-inline:7px}
+}
+@container listing-nav (max-width:268px) {
+ .om .sf-listing-sections a {padding-inline:5px}
+ .om .sf-listing-create .sf-create-trigger {padding-inline:6px;gap:2px}
+ .om .sf-listing-create [role=menuitem] {gap:9px;padding-inline:10px}
+}
+/* The mobile footer and Sandbox tabs each leave about 120px below the trigger at 320px high. */
+@media(max-height:420px) {
+ .om .sf-listing-create [role=menu] {
+   gap:0;
+   padding:3px;
+   max-height:max(60px,calc(100dvh - 201px));
+   overflow-y:auto;
+ }
+ .om .sf-listing-create [role=menu]:not(.sf-above) {top:calc(100% + 4px)}
+ .om .sf-listing-create [role=menuitem] {
+   min-height:clamp(27px,25dvh - 52.25px,47px);
+   padding-block:3px;
+ }
 }
 @container listing-stock (max-width:900px) {
  .om .ebay-workspace.commerce-listings .ebay-filters {flex:1 1 100%;width:100%}
