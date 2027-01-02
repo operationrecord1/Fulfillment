@@ -164,7 +164,9 @@ function mount({root,nav,profile,userId,investor,client,store,onTask,onOrder}){
   const id=selected?.dataset.page||'dashboard';
   const active=sandbox?summary.active:summary.entries.find(t=>location.hash==='#workspace/dashboard/'+t.route)?.key;
   const child=id==='commerce-dashboard'&&active!=null&&active>=0;
-  const title=child&&active===8?'Buyer Offers':sandbox?.title||original.get(selected)?.title||'Overview';
+  const returnsTitle=child&&active===11?'Due Returns':child&&active===2?
+   (location.hash.endsWith('/return-requests')?'Return Requests':'Open returns & replacements'):'';
+  const title=returnsTitle||(child&&active===8?'Buyer Offers':sandbox?.title||original.get(selected)?.title||'Overview');
   if(crumb.textContent!==title)crumb.textContent=title;
   const previous=selectedRow;selectedRow=null;
   for(const btn of root.querySelectorAll('[data-ws-task]')){

@@ -1,3 +1,6 @@
 .commerce-dashboard{padding:88px clamp(16px,3vw,46px) 40px;background:#fff;min-width:0;overflow:auto;scrollbar-gutter:stable;height:100%;box-sizing:border-box;overflow-anchor:none}
 .commerce-dashboard[data-offer-page="true"]{background:#fff;padding-top:78px}
 @media(min-width:1025px){.om.workspace-shell .sandbox-workspace:has([data-sandbox-panel="dashboard"]:not([hidden])){left:288px}.om.workspace-shell.ws-collapsed .sandbox-workspace:has([data-sandbox-panel="dashboard"]:not([hidden])){left:54px}}
+.commerce-dashboard[data-return-page="true"]{padding-top:82px;background:white}
+@media(max-width:760px){.commerce-dashboard[data-return-page="true"]{padding:76px 14px 22px;scrollbar-gutter:auto}}
+.sandbox-workspace [data-sandbox-panel="dashboard"]:has([data-return-page="true"]:not([hidden])){background:#fff}

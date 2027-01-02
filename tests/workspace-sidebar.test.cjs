@@ -51,6 +51,22 @@ test('the live menu splits tasks without duplicating shipments or open returns',
  assert.equal(state.entries.reduce((n,t)=>n+t.count,0),12);
  stop();
 });
+test('label deadlines, shipped returns and older closed records stay in their proper queues',async()=>{
+ const f=fixture();
+ f.payload.rows=[
+  {k:2,status:'RETURN_LABEL_PENDING',returnInfo:{status:'WAITING_FOR_RETURN_LABEL'}},
+  {k:2,status:'ITEM_READY_TO_SHIP',returnInfo:{status:'READY_FOR_SHIPPING',actions:['SELLER_MARK_AS_RECEIVED']}},
+  {k:2,status:'ITEM_READY_TO_SHIP',returnInfo:{status:'READY_FOR_SHIPPING'}},
+  {k:2,status:'CLOSED'},{k:2,status:'REPLACEMENT_CLOSED'},{k:2,status:'ITEM_DELIVERED',returnInfo:{status:'CLOSED'}}
+ ];
+ let state;
+ const stop=f.subscribe(info=>state=info);await tick();
+ const counts=()=>Object.fromEntries(state.entries.map(t=>[t.route,t.count]));
+ assert.deepEqual(counts(),{'return-requests':2,'due-returns':1});
+ f.payload.rows[0]={k:2,status:'ITEM_READY_TO_SHIP'};
+ f.signal('shop');await f.flush();
+ assert.deepEqual(counts(),{returns:3});stop();
+});
 test('empty and unavailable categories produce no phantom rows',async()=>{
  const f=fixture();
  f.payload.out={5:[],6:[{}],7:[{}],8:[{}]};f.payload.failed=[6,7,8];

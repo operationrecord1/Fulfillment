@@ -31,7 +31,10 @@ const snapshots=new WeakMap();
 // The page and its sidebar share one read per store. Only counts leave this module.
 const routes=['ship','issues','returns','cancellations','refunds','inquiries','disputes','messages','buyer-offers','eligible','feedback','due-returns','due-tracking','return-requests','shipping'];
 const daily=[2,11,4,12],cases=[8,6,5,3],workOrder=[...daily,0,...cases,1];
-const pendingReturn=r=>/^(?:DUE_RETURN|RETURN_DUE|RETURN_LABEL_REQUIRED|WAITING_FOR_SELLER_LABEL|SELLER_LABEL_PENDING|RETURN_LABEL_PENDING|LABEL_REQUIRED|SELLER_ACTION_REQUIRED)$/.test(String(r.status||'').replace(/[ -]+/g,'_').toUpperCase());
+const returnPage=k=>k===2||k===11||k===13;
+// A label may already exist even when sellerResponseDue still says PROVIDE_LABEL.
+// Only an outstanding label state belongs in Due Returns.
+const pendingReturn=r=>/^(?:DUE_RETURN|RETURN_DUE|RETURN_LABEL_REQUIRED|WAITING_FOR_(?:SELLER|RETURN)_LABEL|SELLER_LABEL_PENDING|(?:RETURN|REPLACEMENT)_LABEL_(?:PENDING|REQUESTED)(?:_TIMEOUT)?|LABEL_REQUIRED|SELLER_ACTION_REQUIRED)$/.test(String(r.status||r.returnInfo?.status||'').replace(/[ -]+/g,'_').toUpperCase());
 // An unstarted paid shipment is due for tracking at its ship-by time.
 // IN_PROGRESS is ambiguous for multi-parcel orders, so keep those in Orders to Ship.
 const pendingTracking=r=>r.trackingPending===true||r.status==='Due Tracking'||
@@ -66,7 +69,7 @@ function readPrimary(c,client){
   try{
    const {data,error}=await client.rpc('sourcefy_attention',{target:c.store});
    if(error||!Array.isArray(data?.rows))throw Error();
-   c.rows=data.rows;c.stamp=data.stamp;c.unavailable=false;c.readAt=Date.now();
+   c.rows=data.rows.filter(row=>row.k!==2||![row.status,row.returnInfo?.status].some(s=>s==='CLOSED'||s==='REPLACEMENT_CLOSED'));c.stamp=data.stamp;c.unavailable=false;c.readAt=Date.now();
   }catch{c.unavailable=true}
  })().finally(()=>{c.primary=null;publish(c)});
  return c.primary;
@@ -225,10 +228,11 @@ publish(cache);
 const grid=$('.grid'),section=$('section');
 root.host.dataset.offerPage=String(active===8);
 const pageLabel=root.host.closest('.om')?.querySelector('.ws-current-page');
-if(pageLabel)pageLabel.textContent=active===8?'Buyer Offers':'Dashboard';
-$('.head').hidden=active===8;
-$('#health').hidden=active===8;
-section.querySelector('.heading').hidden=active===8&&group(8).length>0;
+const returns=returnPage(active);
+if(pageLabel)pageLabel.textContent=returns?taskName(active):active===8?'Buyer Offers':'Dashboard';
+$('.head').hidden=active===8||returns;
+$('#health').hidden=active===8||returns;
+section.querySelector('.heading').hidden=returns||active===8&&group(8).length>0;
 $('#close').hidden=active===8;
 grid.hidden=active>=0;$('.heading').hidden=active>=0;section.hidden=active<0;
 $('#notice').textContent=loading?'Checking store…':failed?'Sync unavailable · Check again':cache.stamp?'Orders synced '+date(cache.stamp):'No synced orders';
@@ -241,6 +245,14 @@ if(!k){let deadlines=rows.map(r=>Date.parse(r.due)-Date.now());let late=deadline
 return '<button data-k="'+k+'"><span><b>'+name+'</b><small>'+hint+'</small></span><strong>'+rows.length+(cache.partial?.includes(k)?'+':'')+'</strong><i>›</i></button>'
 }).join('')||'<p>'+(loading?'Loading store activity…':'No confirmed pending tasks')+'</p>';
 if(active!==8)outcome=null;
+if(returns){
+ desk(root,null);
+ window.SourcefyReturnDesk.mount(root,{mode:'live',key:active,name:taskName(active),
+  records:group(active).map(r=>({...r,needsLabel:pendingReturn(r)})),checked:cache.readAt,loading,
+  failed:!!cache.unavailable,refresh:()=>sync(true,true),back:()=>$('#close').click()});
+ return;
+}
+window.SourcefyReturnDesk?.release(root);
 if(active<0){desk(root,null);return}
 const rows=group(active);
 const display=outcome?[outcome,...rows.filter(x=>x.id!==outcome.id)]:rows;
@@ -350,16 +362,33 @@ $('.head .tools').innerHTML='<a href="https://resolution.ebay.com/rw/regulatory/
 $('.head').insertAdjacentHTML('afterend','<small id="health"></small>');
 $('#close').textContent='← Dashboard';
 connect(root,client,store,ac.signal);
-return ()=>{ac.abort();desk(root,null)}
+return ()=>{ac.abort();desk(root,null);window.SourcefyReturnDesk?.release(root)}
 }
 let rows,serial,active,selected,pending,offerWatch=null;
+const previews=new Map();
+const previewCount=key=>previews.get(key)?.count??rows.filter(r=>r.k===key).length;
+function clearPreviews(){
+ window.SourcefyReturnDesk?.release(root);previews.clear();
+}
+function previewReturns(key){
+ const count=previewCount(key);
+ const initial=previews.get(key)||{group:key===11?(count>1?'labels':'due'):count===2?'requests':'open'};
+ window.SourcefyReturnDesk.mount(root,{mode:'sandbox',key,name:types[key][0],initial,
+   report(n,group,which){
+    if(active!==key||!Number.isInteger(n)||n<0||n>500)return;
+    previews.set(key,{count:n,group,active:which});
+    report();
+   }
+ });
+}
 function report(){
  if(!onTasks)return;
- const entries=workOrder.map(key=>({key,route:routes[key],count:rows.filter(r=>r.k===key).length})).filter(g=>g.count);
+ const entries=workOrder.map(key=>({key,route:routes[key],count:previewCount(key)})).filter(g=>g.count);
  onTasks({entries,active:active>=0&&selected?active:-1,messageCount:rows.filter(r=>r.k===7).length});
 }
 function scenario(name){
  if(!['daily','cases','all','none'].includes(name))return;
+ clearPreviews();
  offerWatch?.disconnect();offerWatch=null;desk(root,null);selected=null;active=-1;serial=100;rows=[];
  log.replaceChildren();
  if(name==='all'){reset();return;}
@@ -371,19 +400,21 @@ function choose(key){
  if(rows.some(r=>r.k===key))open(key);
 }
 function add(k,p=k%products.length,hours=8){rows.unshift({id:++serial,k,p,hours,created:Date.now()})}
-function reset(){offerWatch?.disconnect();offerWatch=null;selected=null;serial=100;rows=[];types.forEach((_,k)=>add(k));add(0,3,32);add(0,4,3);add(1,2);add(1,6);active=-1;render('')}
+function reset(){clearPreviews();offerWatch?.disconnect();offerWatch=null;selected=null;serial=100;rows=[];types.forEach((_,k)=>add(k));add(2);add(0,3,32);add(0,4,3);add(1,2);add(1,6);active=-1;render('')}
 function image(r){return '<img alt="'+products[r.p][0]+'" src="https://i.ebayimg.com/images/g/'+products[r.p][1]+'/s-l140.jpg">'}
 function open(k){$('.grid').hidden=true;$('.heading').hidden=true;active=k;selected=rows.find(r=>r.k===k);render('');const shell=container.closest('.sandbox-workspace');if(shell)shell.scrollTop=0;else $('section').scrollIntoView({block:'nearest'})}
 function render(msg){
  report();
-$('.head').hidden=active===8;$('#close').hidden=active===8;$('section .heading').hidden=active===8;
+const focused=active===8||returnPage(active);
+$('.head').hidden=focused;$('#close').hidden=focused;$('section .heading').hidden=focused;
 $('.grid').hidden=!!selected&&active>=0;$('.heading').hidden=$('.grid').hidden;$('#notice').textContent=msg;
 $('.grid').innerHTML=types.map(([name,hint],k)=>{
 const group=rows.filter(r=>r.k===k);
 if(!group.length)return '';
 if(k===0)hint=group.filter(r=>r.hours<=24).length+' due within 24h';
+if(returnPage(k))hint=previewCount(k)===0?'No open cases · Preview scenarios':'Preview return scenarios';
 if(k===1)hint=group.filter(r=>r.p!==6).length+' revisable';
-return `<button data-k="${k}" aria-pressed="${k===active}"><span><b>${name}</b><small>${hint}</small></span><strong>${group.length}</strong><i>›</i></button>`}).join('')||'<p>All caught up</p>';
+return `<button data-k="${k}" aria-pressed="${k===active}"><span><b>${name}</b><small>${hint}</small></span><strong>${previewCount(k)}</strong><i>›</i></button>`}).join('')||'<p>All caught up</p>';
 $('section').hidden=!selected||active<0;
 const frame=desk(root,active===8&&selected?'sandbox':null,null,rows.filter(r=>r.k===8).length);
 offerWatch?.disconnect();offerWatch=null;
@@ -399,6 +430,8 @@ if(frame&&onTasks){
  };
  offerWatch=new MutationObserver(reflect);offerWatch.observe(frame,{attributes:true,attributeFilter:['data-count']});reflect();
 }
+if(returnPage(active)&&selected){previewReturns(active);return}
+window.SourcefyReturnDesk?.release(root);
 if($('section').hidden)return;
 const group=rows.filter(r=>r.k===active);
 $('#title').textContent=types[active][0]+' · '+group.length;
@@ -417,7 +450,7 @@ $('.grid').onclick=e=>{const b=e.target.closest('[data-k]');if(b)open(+b.dataset
 $('#list').onclick=e=>{const b=e.target.closest('[data-id]');if(b){selected=rows.find(r=>r.id===+b.dataset.id);render('')}};
 $('#close').onclick=()=>{active=-1;render('')};
 $('#close').textContent='← Dashboard';$('#reset').onclick=()=>{desk(root,null);reset();log.replaceChildren()};
-if(sandbox)$('#add').onclick=()=>{const k=+$('select').value;if(k===8&&active===8&&$('#offers7')){$('#offers7').contentWindow.receiveDemo?.();return}add(k);open(k);$('#title').textContent+=' · Added DEMO-'+serial};
+if(sandbox)$('#add').onclick=()=>{const k=+$('select').value;if(k===8&&active===8&&$('#offers7')){$('#offers7').contentWindow.receiveDemo?.();return}if(returnPage(k))previews.delete(k);add(k);open(k);$('#title').textContent+=' · Added DEMO-'+serial};
 const log=document.createElement('div');log.setAttribute('aria-live','polite');root.append(log);
 const dlg=$('dialog');
 $('#cancel').onclick=()=>dlg.close();
@@ -440,7 +473,7 @@ selected=rows.find(r=>r.k===active);
 const entry=document.createElement('p');entry.style.cssText='margin-top:12px;padding:14px;background:#f4f7f6;overflow-wrap:anywhere';entry.textContent='DEMO-'+id+' · '+pending+' simulated'+(draft?' · '+draft:'');log.prepend(entry);active=-1;render('Demo updated')
 };
 reset();
-const release=()=>{offerWatch?.disconnect();desk(root,null);if(dlg.open)dlg.close()};
+const release=()=>{clearPreviews();offerWatch?.disconnect();desk(root,null);if(dlg.open)dlg.close()};
 return Object.assign(release,{choose,scenario});
 }};
 })();

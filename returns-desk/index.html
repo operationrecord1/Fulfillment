@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Review return reasons and order details. Try return labels, refunds, tracking, and replacements in a private Sourcefy sandbox.">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; script-src 'self'; style-src 'self'">
+<title>Open returns &amp; replacements · Sandbox · Sourcefy</title>
+<link rel="icon" href="assets/sourcefy.svg">
+<link rel="preload" href="assets/sourcefy-manrope.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="assets/inter-bold-reference.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="returns.css?v=3.1">
+<script defer src="icons.js?v=3.1"></script>
+<script defer src="cases.js?v=3.1"></script>
+<script defer src="flow.js?v=3.1"></script>
+<script defer src="preview.js?v=3.1"></script>
+<script defer src="workspace.js?v=3.1"></script>
+<script defer src="dialogs.js?v=3.1"></script>
+<script defer src="demo.js?v=3.1"></script>
+<script defer src="actions.js?v=3.1"></script>
+<script defer src="updates.js?v=3.1"></script>
+</head>
+<body data-mode="sandbox">
+<main class="shell">
+  <h1 id="pageName" class="sr">Open returns &amp; replacements</h1>
+  <div class="deskTools">
+    <nav class="rail" id="queue" aria-label="Open returns"></nav>
+    <div class="tools">
+      <label class="scenarioPick control">
+        <span id="scenarioIcon"></span><span id="scenarioName"></span><span id="scenarioArrow"></span>
+        <select id="scenarios" aria-label="Preview scenario"></select>
+      </label>
+      <button class="quiet" data-do="reset" id="reset" aria-label="Reset preview" title="Reset preview"></button>
+    </div>
+  </div>
+  <div id="panel" aria-live="off"></div>
+  <footer class="foot"><span id="sessionNote">Sample data. Changes stay in this tab until you reset or close it.</span><button class="bare" data-do="scenarios" aria-haspopup="dialog">Explore scenarios</button></footer>
+</main>
+<dialog id="sheet" aria-labelledby="sheet-title"></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+<noscript>Enable JavaScript to try the Sourcefy returns preview.</noscript>
+</body>
+</html>
